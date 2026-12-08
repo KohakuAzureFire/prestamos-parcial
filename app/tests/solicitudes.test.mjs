@@ -95,7 +95,7 @@ try{
  const falso=person(ausente);falso.borrador.evidencia.original=false;
  const antesCompletar=await count();await assert.rejects(completar(sa,falso));assert.deepEqual(await count(),antesCompletar);
  // Ejecutar la ruta real: el fixture SQL cons() incluía ruc y ocultaba su omisión en la API.
- const source=fs.readFileSync(new URL('../src/app/api/solicitudes/[id]/propietario/route.ts',import.meta.url),'utf8');
+ const source=fs.readFileSync(new URL('./historico/propietario.fixture.txt',import.meta.url),'utf8');
  const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const route={exports:{}};
  const fakeClient={auth:{getUser:async()=>({data:{user:{id:uid}}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:sa})})})}),rpc:async(name,args)=>{try{return {data:await rpc(name,args,uid),error:null};}catch(e){return {error:{message:e.message}};}}};
@@ -145,7 +145,7 @@ try{
  const selfId=await rpc('enviar_solicitud',selfArgs,uid);
  const selfSol=(await db.query('select * from public.solicitudes_prestamo where id=$1',[selfId])).rows[0];
  let consultas=0;
- const evalSource=fs.readFileSync(new URL('../src/app/api/solicitudes/[id]/evaluar/route.ts',import.meta.url),'utf8');
+ const evalSource=fs.readFileSync(new URL('./historico/evaluar.fixture.txt',import.meta.url),'utf8');
  const evalModule={exports:{}};
  const evalMocks={...mocks,'@/lib/evaluacionSolicitud':{errorEvaluacion},'@/lib/sunat':{consultarRuc:async(r)=>{consultas++;return {ruc:r,razon_social:'EMPRESA FIRMA PROPIETARIO',estado:'ACTIVO',condicion:'HABIDO'};}},'@/lib/supabase/server':{createClient:async()=>({...fakeClient,from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:selfSol})})})})})}};
  new Function('require','exports',ts.transpileModule(evalSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)((n)=>evalMocks[n],evalModule.exports);

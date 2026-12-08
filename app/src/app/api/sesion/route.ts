@@ -10,9 +10,8 @@ async function ejecutar(request: NextRequest, accion: string) {
     return responder({ ok: false, motivo: 'origen' }, 403);
   }
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return responder({ ok: false, motivo: 'invalida' }, 401);
   const { data, error } = await supabase.rpc('control_sesion', { p_accion: accion });
+  if(error&&['42501','PGRST301','PGRST302','PGRST303'].includes(error.code))return responder({ok:false,motivo:'invalida'},401);
   if (error) return responder({ ok: false, motivo: 'servicio', mensaje: 'No se pudo validar la sesión. Comprueba que el control de sesiones esté activado.' }, 503);
   return responder(data, data?.ok ? 200 : 401);
 }

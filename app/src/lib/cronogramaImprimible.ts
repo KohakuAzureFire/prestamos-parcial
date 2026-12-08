@@ -1,4 +1,4 @@
-import { escapar } from './contrato';
+const escapar=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 export interface CronogramaImprimible {
   identidad_contrato?: {nombres:string;apellidos?:string|null;ruc?:string|null;dni?:string|null}|null;
   id: string; fecha_prestamo: string; monto: number; plazo_meses: number;

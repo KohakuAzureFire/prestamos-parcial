@@ -19,6 +19,7 @@ await db.exec(`create table auth.sessions(id uuid primary key,user_id uuid,creat
 create function auth.jwt() returns jsonb language sql stable as $$select nullif(current_setting('request.jwt.claims',true),'')::jsonb$$;
 grant execute on function auth.jwt() to authenticated;`);
 await db.exec(fs.readFileSync(new URL('../scripts/control_sesiones.sql',import.meta.url),'utf8'));
+await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261208225500_simplificar_sesion_panel_examen.sql',import.meta.url),'utf8'));
 const jwt=(uid,sid)=>[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:uid,session_id:sid,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+7200})).toString('base64url'),'local-test-signature'].join('.');
 const usuario=id=>({id,email:id===users.trujillo?'trujillo@test.local':'chimbote@test.local',aud:'authenticated',role:'authenticated',app_metadata:{provider:'email'},user_metadata:{},created_at:new Date().toISOString()});
 const rows=async(uid,sid,sql,args=[])=> (await asUser(uid,tx=>tx.query(sql,args),sid)).rows;
@@ -29,6 +30,7 @@ http.createServer(async(req,res)=>{res.setHeader('Access-Control-Allow-Origin',r
  const token=(req.headers.authorization||'').replace(/^Bearer /,'');let uid=users.chimbote,sid;try{const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url'));uid=claims.sub||uid;sid=claims.session_id;}catch{}
  const send=(status,data)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));};
  if(url.pathname==='/__metricas'){if(req.method==='DELETE')for(const k of Object.keys(metricas))delete metricas[k];send(200,metricas);return;}
+ if(process.env.QA_LATENCIA_MS)await new Promise(r=>setTimeout(r,Number(process.env.QA_LATENCIA_MS)));
  const recurso=req.method+' '+url.pathname;metricas[recurso]=(metricas[recurso]||0)+1;
  try{
  if(url.pathname==='/auth/v1/token'){uid=args.email?.startsWith('trujillo')?users.trujillo:users.chimbote;sid=randomUUID();await db.query('insert into auth.sessions values($1,$2,clock_timestamp())',[sid,uid]);send(200,{access_token:jwt(uid,sid),refresh_token:'local-refresh',token_type:'bearer',expires_in:7200,expires_at:Math.floor(Date.now()/1000)+7200,user:usuario(uid)});return;}

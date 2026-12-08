@@ -1,6 +1,6 @@
 # Sistema de préstamos para el examen final
 
-Versión de trabajo del 8 de diciembre de 2026, optimizada sobre `3871aac`. Prioriza cartera mensual, colores y mora con amortizaciones. Los medios de pago digitales son una demostración de registro manual, sin integración bancaria. Requisitos y precisiones: [REQUISITOS.md](../docs/REQUISITOS.md) y [Word](../docs/Sprint_1_Sistema_Prestamos.docx). Pruebas: [tests/README.md](tests/README.md).
+Versión de trabajo del 8 de diciembre de 2026, simplificada sobre `afe38df`. Prioriza cartera mensual, colores y mora con amortizaciones. Los medios de pago digitales son una demostración de registro manual, sin integración bancaria. Requisitos y precisiones: [REQUISITOS.md](../docs/REQUISITOS.md) y [Word](../docs/Sprint_1_Sistema_Prestamos.docx). Pruebas: [tests/README.md](tests/README.md).
 
 ## Preparar el proyecto
 
@@ -48,19 +48,23 @@ El cambio del reloj y los cobros/préstamos comparten el bloqueo transaccional. 
 
 La migración completa solo nombres vacíos: Lucía Torres Valdivia (Trujillo), Carlos Mendoza Ramos (Chimbote), Jorge Silva Paredes (Chiclayo), María Fernández Ruiz (Piura) y Pedro Castillo Vega (Tumbes). Conserva nombres personalizados, claves, correos y sucursales.
 
-## Optimización del flujo del examen
+## Flujo mínimo del examen
 
-Los cuatro puntos, sus reglas y permisos se conservan. No se cachean saldos ni identidades entre peticiones. final_panel reúne asesor/sucursal/reloj; React.cache evita repetir esa consulta en layout y página dentro del mismo render. final_cartera_ligera selecciona candidatos antes del cálculo, evalúa un resumen por préstamo y entrega solo campos de la lista. El detalle mantiene su cronograma completo y reutiliza el resumen para la cotización.
+Se conservan cartera mensual y morosos de la sucursal, búsqueda de excepciones, colores, mora con amortizaciones y cobros con efectivo/Yape/transferencia y constancia PDF. Se mantiene el registro manual DNI/RUC y el reloj de pruebas.
 
-El PDF de constancia se importa al descargar. Los enlaces no precargan pantallas especulativamente; el login va directo a Préstamos. Se retira la animación inicial y date-fns sin uso. El proxy delega /api/sesion al handler que ya autentica y valida origen/sesión, evitando un getUser duplicado. Sondeos visibles cada 30 s, sin repetir una respuesta reciente; no cambia el límite de inactividad de 15 minutos ni el reloj real.
+Se retiran de Next las secciones anteriores de clientes, solicitudes, representaciones y configuración; las APIs de RENIEC/SUNAT/certificados/solicitudes y el contrato Word. También 25 componentes antiguos y sus estilos. El generador histórico de contratos y los snapshots de endpoints bajo tests/historico solo sirven para regresión; no se publican como rutas. PizZip queda como dependencia de desarrollo para esas pruebas. Los datos y RPC históricos se conservan para no romper operaciones previas.
 
-Medición aislada con build de producción: Nuevo préstamo, 14→5 consultas; constancia, 352 730→209 259 bytes comprimidos iniciales de JavaScript. Una lista de 20 préstamos de 60 cuotas baja de aproximadamente 554 KB a 9,9 KB JSON. La red y el arranque de servicios pueden variar; estos valores no prometen un tiempo absoluto remoto.
+El proxy usa getClaims para verificar JWT y renovar cookies. En proyectos con claves simétricas todavía consulta Auth; no se presupone validación sin red. La autorización central de cada RPC conserva asesor activo, sesión única, vencimiento y permisos. Se evita la consulta control_sesion previa a cada pantalla; final_panel devuelve el vencimiento real. El endpoint de sesión confía en la verificación JWT de PostgREST y el RPC protegido, conserva control de origen y no permite acceso anónimo.
+
+Se retiran contador, sondeos sin actividad, recargas por minuto y refresh duplicado después de navegar. Solo actividad real envía un latido como máximo cada minuto; el vencimiento se comprueba con hora real. La cartera se refresca al volver a la pestaña, buscar o pulsar Actualizar. Loading permite mostrar el cambio de página mientras llegan datos. No se cachean saldos ni identidades entre usuarios.
+
+Medición Chromium aislada con build de producción y 120 ms simulados por consulta: Nuevo préstamo pasó de 5 a 2 consultas y 1,26 a 0,86 s hasta quedar inactivo en red. Cartera y constancia: 6 a 3 consultas. CSS fuente: 55,7 a 30,9 KB. No garantiza el mismo tiempo remoto.
+
+Las funciones de Vercel se sitúan en pdx1 (Oregón), junto a Supabase us-west-2. Se usa una sola región para evitar el trayecto anterior desde iad1 (Virginia) por cada consulta. La mejora remota debe comprobarse tras desplegar; no está incluida en la medición local.
 
 ## Migración de esta actualización
 
-`supabase/migrations/20261208222753_optimizar_cartera_y_contexto_panel.sql` agrega dos RPC de lectura, un índice y reutilización del resumen en el detalle. No cambia importes, personas, pagos ni cronogramas. Se aplica una vez después de fechas_prueba_busqueda_simple_nombres_asesores, ya publicada con versión remota 20261208193102. No repetir las dos migraciones anteriores ni limpiar tablas.
-
-Las funciones públicas son invoker; las implementaciones privadas comprueban asesor/sesión y mantienen búsqueda exacta entre sucursales. El RPC anterior de cartera permanece compatible mientras se coordina código/esquema. El código nuevo requiere los RPC nuevos. No se cambian claves, cuentas, contratos ni el modo de pruebas. La entrega local por sí sola no acredita la publicación remota.
+Aplicar una vez supabase/migrations/20261208225500_simplificar_sesion_panel_examen.sql después de optimizar_cartera_y_contexto_panel, publicada con versión 20261208224336. Solo amplía final_panel con el vencimiento de sesión; requiere el control de sesiones ya instalado. Publicar el esquema antes de activar el código para que el componente reciba ese vencimiento. No limpiar tablas ni repetir migraciones anteriores.
 
 ## Publicación
 

@@ -26,6 +26,19 @@ try {
  await assert.rejects(rpc('final_panel',{},randomUUID()),/autorización/);
  assert.equal((await asUser(users.chimbote,tx=>tx.query('select count(*)::int n from public.prestamos where id=$1',[optimized[0].id]))).rows[0].n,0,'Búsqueda explícita mantiene RLS');
  assert.equal((await db.query("select has_function_privilege('anon','public.final_panel()','EXECUTE') or has_function_privilege('anon','public.final_cartera_ligera(jsonb)','EXECUTE') exposed")).rows[0].exposed,false);
+ await db.exec(`create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz);
+create function auth.jwt() returns jsonb language sql stable as $$select nullif(current_setting('request.jwt.claims',true),'')::jsonb$$;
+grant execute on function auth.jwt() to authenticated;`);
+ await db.exec(fs.readFileSync(new URL('../scripts/control_sesiones.sql',import.meta.url),'utf8'));
+ const sid=randomUUID();await db.query('insert into auth.sessions values($1,$2,clock_timestamp())',[sid,users.trujillo]);
+ await rpc('control_sesion',{p_accion:'iniciar'},users.trujillo,sid);
+ await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261208225500_simplificar_sesion_panel_examen.sql',import.meta.url),'utf8'));
+ const guarded=await rpc('final_panel',{},users.trujillo,sid);assert.equal(guarded.sesion.ok,true);assert.ok(Date.parse(guarded.sesion.vence)>Date.parse(guarded.sesion.servidor));
+ const sinSesion={...guarded};delete sinSesion.sesion;assert.deepEqual(sinSesion,panel,'El panel solo añade el vencimiento de sesión');
+ await assert.rejects(rpc('final_panel',{},users.trujillo),/Sesión/);
+ await db.query("update private.sesiones_asesor set ultima_actividad=clock_timestamp()-interval '16 minutes'");
+ for(const name of ['final_panel','final_cartera_ligera'])await assert.rejects(rpc(name,{},users.trujillo,sid),/inactividad/);
+ console.log('PASS: panel con vencimiento real, JWT y sesión obligatoria; cartera rechaza inactividad sin depender del proxy.');
  console.log('MEDICION CARTERA: '+JSON.stringify({loans:20,installmentsPerLoan:60,beforeBytes,afterBytes,beforeMs,afterMs}));
  console.log('PASS: OPTIMIZACIÓN — resultados, colores, búsquedas, saldos, RLS y reloj equivalentes; respuesta reducida y panel por asesor.');
 } finally {await db.close();}

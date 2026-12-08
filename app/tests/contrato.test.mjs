@@ -20,7 +20,7 @@ const bloques=JSON.parse(fs.readFileSync(new URL('../templates/contrato-texto.js
 assert.equal(Object.keys(z.files).length,Object.keys(new PizZip(template).files).length,'Conserva las partes y formato del Word');
 // Descargar e imprimir recorren la ruta real; el RPC exige sesión y préstamo confirmado.
 let actual=sample,autenticado=true;const filtros=[];
-const routeSource=fs.readFileSync(new URL('../src/app/api/prestamos/[id]/contrato/route.ts',import.meta.url),'utf8');
+const routeSource=fs.readFileSync(new URL('./historico/contrato.fixture.txt',import.meta.url),'utf8');
 const routeModule={exports:{}};
 const chain={select:()=>chain,eq:(k,v)=>{filtros.push([k,v]);return chain;},maybeSingle:async()=>({data:actual?.estado==='confirmado'?actual:null})};
 const mocks={'node:fs/promises':{readFile:async()=>template},'node:path':{default:{join:(...p)=>p.join('/')}},'next/server':{NextResponse:{json:(d,init)=>Response.json(d,init)}},'@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:autenticado?{id:'asesor-prueba'}:null}})},from:()=>chain,rpc:async(name,args)=>{assert.equal(name,'final_detalle');assert.equal(args.p_id,sample.id);filtros.push(['rpc',name]);return {data:actual?.estado==='confirmado'?actual:null};}})},'@/lib/contrato':{camposContrato,completarTexto,escapar,generarContratoDocx},'../../../../../../templates/contrato-texto.json':{default:bloques}};

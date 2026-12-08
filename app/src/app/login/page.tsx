@@ -34,8 +34,7 @@ export default function LoginPage() {
         const response = await fetch('/api/sesion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'iniciar' }) });
         const estado = await response.json();
         if (!response.ok || !estado.ok) throw new Error(estado.mensaje || mensajesSesion[estado.motivo] || 'No se pudo iniciar la sesión.');
-        router.push('/dashboard/prestamos');
-        router.refresh();
+        router.replace('/dashboard/prestamos');
       } catch (err) {
         await supabase.auth.signOut({ scope: 'local' });
         setError(err instanceof Error ? err.message : 'No se pudo iniciar la sesión.');

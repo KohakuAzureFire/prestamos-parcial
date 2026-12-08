@@ -4,7 +4,7 @@ import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import type {RelojPruebas} from '@/lib/examenFinal';
 
-interface Panel {asesor:{id:string;nombre_completo:string};agencia:string;reloj:RelojPruebas}
+interface Panel {sesion:import('@/components/ControlSesion').SesionPanel;asesor:{id:string;nombre_completo:string};agencia:string;reloj:RelojPruebas}
 
 // React.cache se limita al render de esta petición: no comparte identidad ni saldos.
 export const obtenerPanel=cache(async():Promise<Panel>=>{

@@ -51,3 +51,9 @@ optimizacion.test.mjs agrega 20 préstamos de 60 cuotas en su base efímera. Com
 El servidor local ofrece /__metricas para contar peticiones y /__fixture para recuperar IDs sintéticos de préstamo/constancia. Nunca publicar esas rutas: pertenecen al servidor efímero de QA, no a Next ni a Supabase remoto. El escenario incluye un abono sintético para probar PDF bajo demanda.
 
 Verificación de navegador en build de producción: lectura, nuevo préstamo, cronograma, descarga PDF real, sesión anónima rechazada, origen ajeno rechazado, expiración por inactividad y cambio de asesor sin datos compartidos. Contar JavaScript inicial antes de pulsar Descargar; la librería PDF debe llegar después del clic. Comparar consultas con el mismo estado de autenticación, ruta, caché fría y datos.
+
+## Simplificación al flujo del examen
+
+Las cuatro fuentes de endpoints históricos se conservan como .fixture.txt en historico para mantener la regresión de las migraciones anteriores; no forman parte de Next ni de sus rutas publicadas. La suite optimizacion también aplica simplificar_sesion_panel_examen y exige vencimiento real, sesión obligatoria y rechazo de inactividad aun sin validación previa del proxy.
+
+QA_LATENCIA_MS solo afecta al servidor local de pruebas y permite comparar con igual latencia artificial. Chromium comprobó nuevo préstamo confirmado, cobros efectivo/Yape/transferencia, PDF descargado, rutas antiguas 404, origen ajeno y anónimos rechazados, separación de asesores y 61 s virtuales sin sondeos. Tras actividad real sí se renueva la sesión. Los tiempos medidos no son una promesa de carga en Internet.

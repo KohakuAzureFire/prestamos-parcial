@@ -39,7 +39,7 @@ El archivo de preguntas conserva P01–P28. Las siguientes precisiones permiten 
 
 ## Acceso e identidad
 
-Solo un asesor activo con sesión vigente opera. Se conserva la sesión única y el cierre por 15 minutos de inactividad; los sondeos no renuevan la actividad. No se muestran credenciales de prueba.
+Solo un asesor activo con sesión vigente opera. Se conserva la sesión única y el cierre por 15 minutos de inactividad. Se retiran el contador y los sondeos periódicos: solo se envía actividad real y se comprueba el vencimiento. No se muestran credenciales de prueba.
 
 El registro manual valida estructura, longitud y unicidad. No certifica existencia de identidad, estado SUNAT, fallecimiento ni facultades de representación. No se crean verificaciones oficiales ficticias: se guarda como origen manual académico. Una restricción de fallecimiento ya acreditada requiere revisión antes de usar la ficha.
 
@@ -53,7 +53,7 @@ Agencia y asesor provienen de la sesión. La fecha del préstamo es de solo lect
 
 La confirmación registra personas, empresa si corresponde, préstamo, copia contractual y cuotas en una transacción. Repite controles de monto, plazo, deuda y capital. Error revierte todo. La clave de operación conserva los reintentos sin duplicar; no puede reutilizarse para otra operación.
 
-## Cronograma y contrato
+## Cronograma
 
 Sistema francés, TEA 30 %, tasa por período `(1 + 0,30)^(30/360) − 1`, aproximadamente 2,210445 %. La última cuota ajusta el saldo a cero. Se preservan importes y fechas originales después de confirmar. No se añaden comisiones ni seguros.
 
@@ -62,11 +62,11 @@ Sistema francés, TEA 30 %, tasa por período `(1 + 0,30)^(30/360) − 1`, aprox
 | 08/12/2026 | 07/01/2027, 06/02/2027, 08/03/2027 |
 | 31/01/2028 | 01/03/2028, 31/03/2028, 30/04/2028 |
 
-El contrato mantiene la plantilla del profesor y termina en firmas, sin anexo de condiciones particulares. Usa la identidad congelada del préstamo, no la ficha actual; RUC 20 firma con nombre, DNI y calidad del representante. Sin copia completa se impide emitirlo. Word y cronograma se pueden recuperar sin crear operaciones.
+El detalle permite imprimir el cronograma original. Se retiran el contrato Word y las rutas de clientes, solicitudes, certificados y APIs de identidad del flujo del examen. Las identidades y operaciones ya registradas se conservan.
 
 ## Cartera y detalle
 
-La pantalla inicial usa la fecha actual de Perú y distingue el mes calendario del período de 30 días del préstamo. Se actualiza periódicamente cuando está visible y sin interrumpir un formulario. Un único campo de búsqueda, sin desplegables de estado, sucursal ni tipo de cliente. Búsqueda exacta por DNI, RUC o código PR- de ocho hexadecimales.
+La pantalla inicial usa la fecha actual de Perú y distingue el mes calendario del período de 30 días del préstamo. Se actualiza al volver a la pestaña, buscar o pulsar Actualizar, sin recargas periódicas. Un único campo de búsqueda, sin desplegables de estado, sucursal ni tipo de cliente. Búsqueda exacta por DNI, RUC o código PR- de ocho hexadecimales.
 
 La consulta explícita de otra sucursal conserva su origen. Los permisos de las tablas siguen limitados: una búsqueda global no abre la lectura indiscriminada de tablas. El detalle y las descargas requieren sesión; las constancias solo se entregan a la sucursal de origen o de cobro.
 
@@ -124,7 +124,7 @@ Nombres de las cuentas académicas: Trujillo, Lucía Torres Valdivia; Chimbote, 
 - A01. Fechas nuevas a intervalos de 30 días, con cambios de mes, año y bisiestos.
 - A02. Capital amortizado suma el monto y la última cuota termina en cero.
 - A03. Cronograma original no cambia al consultar o pagar.
-- A04. Contrato conserva formato y firmante original, con cierre en firmas.
+- A04. Permite imprimir el cronograma original sin crear operaciones; la constancia del cobro se descarga por separado.
 
 ### HU05 Consultar cartera
 
@@ -171,16 +171,16 @@ Nombres de las cuentas académicas: Trujillo, Lucía Torres Valdivia; Chimbote, 
 
 Se conservan los cuatro puntos del examen: cartera mensual y búsqueda de excepciones, colores, mora con amortizaciones y constancia con medios declarados. La optimización no cambia importes, cuotas, fechas confirmadas ni decisiones pendientes del profesor.
 
-El panel obtiene asesor, sucursal y reloj en una consulta compartida solo durante el render de la petición. No se almacenan identidades ni saldos entre usuarios. Las validaciones de asesor activo, sesión única, inactividad y permisos permanecen en el servidor. El endpoint de sesión evita una segunda consulta de identidad en el proxy y conserva su propia autenticación y control de origen.
+El panel obtiene asesor, sucursal, reloj y vencimiento de sesión en una consulta por petición. El proxy verifica el JWT y renueva cookies; cada RPC comprueba asesor activo, sesión única, inactividad y permisos. Se evita consultar la sesión otra vez antes de cargar cada pantalla. No se cachean identidades ni saldos entre usuarios.
 
-La lista filtra candidatos antes de calcular saldos, evalúa cada resumen una vez y devuelve solo los campos visibles. El cronograma y la copia contractual se consultan en el detalle. El detalle reutiliza el resumen para su cotización. Las búsquedas mantienen estados y sucursales; no se añaden límites que oculten préstamos.
+La lista filtra candidatos, calcula cada resumen una vez y devuelve solo los campos visibles. El detalle mantiene cuotas, mora y pagos. La búsqueda recupera pagados, judiciales y otras sucursales; no se añaden límites que oculten préstamos.
 
-El generador PDF de constancias se carga al pulsar Descargar. Se evitan precargas especulativas de enlaces, un salto intermedio después del login y la animación que ocultaba inicialmente el contenido. Los sondeos visibles de sesión se espacian a 30 segundos y se omiten si ya hubo una respuesta reciente; la actividad y la expiración siguen usando hora real. Se retira date-fns porque no tenía imports.
+El PDF de constancias se carga al descargar. Se retiran 25 componentes antiguos, las recargas por minuto y el contador de sesión. La cartera se actualiza al volver a la pestaña, buscar o pulsar Actualizar. La sesión solo envía actividad real, como máximo una vez por minuto. El formulario queda limitado al registro manual y al cronograma. El CSS baja de 55,7 a 30,9 KB.
 
-En mediciones locales con datos sintéticos y build de producción, Nuevo préstamo pasó de 14 a 5 consultas HTTP a Supabase y la constancia de 352 730 a 209 259 bytes de JavaScript comprimido inicial. Una lista de 20 préstamos de 60 cuotas pasó de aproximadamente 554 KB a 9,9 KB de JSON, con resultados equivalentes. Son mediciones de QA, no una garantía de tiempo de carga en Internet.
+En Chromium local con 120 ms de latencia simulada por consulta, Nuevo préstamo pasó de 5 a 2 consultas y de 1,26 a 0,86 segundos hasta quedar inactivo en red. Cartera y constancia pasaron de 6 a 3 consultas. Sin actividad no se realizan sondeos ni recargas. Son mediciones de QA con datos ficticios; el tiempo en Internet depende también de la red y los servicios.
 
 ## Verificación y publicación
 
 Las pruebas automatizadas usan datos ficticios y PostgreSQL aislado. El modo académico de la aplicación permite controlar las fechas de la demostración sin modificar la hora de seguridad. Cubren mes/semana, varios atrasos, pausa y reactivación, judicial a doce meses, pagos cruzados, claves, permisos y rollback. No usan producción.
 
-Las reglas provisionales deben contrastarse con las respuestas del profesor antes de considerarlas definitivas. Las migraciones del examen final y de fechas/nombres ya fueron publicadas. Esta optimización agrega una migración de lecturas e índice; no altera registros financieros. La publicación se verifica contra el commit y el esquema correspondientes.
+Las reglas provisionales deben contrastarse con el profesor. Esta simplificación agrega el vencimiento de sesión al panel, sin modificar registros financieros. La publicación se verifica contra el commit y la migración correspondientes.
