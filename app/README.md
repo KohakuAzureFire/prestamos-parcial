@@ -1,6 +1,6 @@
 # Sistema de préstamos para el examen final
 
-Versión de trabajo del 8 de diciembre de 2026, simplificada sobre `afe38df`. Prioriza cartera mensual, colores y mora con amortizaciones. Los medios de pago digitales son una demostración de registro manual, sin integración bancaria. Requisitos y precisiones: [REQUISITOS.md](../docs/REQUISITOS.md) y [Word](../docs/Sprint_1_Sistema_Prestamos.docx). Pruebas: [tests/README.md](tests/README.md).
+Versión de trabajo del 8 de diciembre de 2026, ajustada sobre `a6411b3`. Cubre cartera mensual, colores, mora con amortizaciones y pagos con comprobante. Los medios de pago digitales son una demostración de registro manual, sin integración bancaria. Requisitos y precisiones: [REQUISITOS.md](../docs/REQUISITOS.md) y [Word](../docs/Sprint_1_Sistema_Prestamos.docx). Pruebas: [tests/README.md](tests/README.md).
 
 ## Preparar el proyecto
 
@@ -14,9 +14,9 @@ Se actualiza Next.js y eslint-config-next de 16.4.1 a 16.4.6 y las dependencias 
 
 El menú contiene Préstamos y Registrar nuevo préstamo. Registro: DNI, RUC 10 o RUC 20 y datos manuales → Condiciones → Cronograma → Confirmar. No se ofrece recuperar ficha ni autocompletado; el asesor completa los datos manualmente. No hay documentos adjuntos ni consultas a proveedores. Cambiar o recuperar datos no guarda altas nuevas; Atrás conserva condiciones y personas. Confirmar registra todo o revierte todo.
 
-El sistema valida formato y unicidad, sin afirmar existencia del DNI/RUC, estado SUNAT ni poderes legales. La fuente se identifica como registro manual académico. Cada préstamo RUC 20 conserva al representante que lo solicitó. Se mantiene el límite global S/ 10 000, compartido con sus préstamos personales y otras empresas en las cinco sucursales; solo capital amortizado libera cupo.
+El sistema valida formato y unicidad, sin afirmar existencia del DNI/RUC, estado SUNAT ni poderes legales. La fuente se identifica como registro manual académico. Cada préstamo RUC 20 conserva al representante que lo solicitó. El registro vigente no aplica cupo acumulado ni bloqueos por deuda previa.
 
-Las cuotas nuevas vencen cada 30 días desde la fecha del préstamo. TEA 30 %, sistema francés y tasa equivalente por período `(1 + 0,30)^(30/360) − 1`. Los contratos y cronogramas anteriores no cambian. La plantilla Word del profesor se conserva y termina en firmas.
+Las cuotas nuevas vencen cada 30 días desde la fecha del préstamo. TEA 30 %, sistema francés y tasa equivalente por período `(1 + 0,30)^(30/360) − 1`. Los contratos y cronogramas anteriores no cambian. La plantilla Word histórica se conserva para regresión, fuera de las rutas publicadas.
 
 ## Cartera y cobros
 
@@ -40,7 +40,7 @@ Estas precisiones están pendientes de respuesta del profesor y se documentan co
 
 ## Fechas de pruebas y nombres
 
-El control superior permite elegir una fecha simulada compartida por las cinco sucursales. El reloj real y la seguridad de sesión no se alteran. Cartera, mora, capital y pagos usan la fecha activa. Solo con simulación se puede editar la fecha del préstamo, entre 2000 y 2100 y hasta el día activo; Atrás conserva fecha/monto/plazo. No se admite cambiar el reloj con un borrador pendiente.
+El control superior permite elegir una fecha simulada compartida por las cinco sucursales. El reloj real y la seguridad de sesión no se alteran. Cartera, mora, capital y pagos usan la fecha activa. La fecha del préstamo se puede editar con reloj real o simulado, desde 2000 hasta el día activo; Atrás conserva fecha/monto/plazo. No se admite cambiar el reloj con un borrador pendiente.
 
 Cada pago conserva fecha_operacion, fecha_simulada y created_at real. Historial y constancia muestran las dos fechas. No permite retroceder antes del último pago global; después de un cobro futuro no se puede volver a una fecha real anterior. No se puede cobrar antes del préstamo. El modo usa la misma base académica; no borra datos ni crea un entorno separado.
 
@@ -58,13 +58,25 @@ El proxy usa getClaims para verificar JWT y renovar cookies. En proyectos con cl
 
 Se retiran contador, sondeos sin actividad, recargas por minuto y refresh duplicado después de navegar. Solo actividad real envía un latido como máximo cada minuto; el vencimiento se comprueba con hora real. La cartera se refresca al volver a la pestaña, buscar o pulsar Actualizar. Loading permite mostrar el cambio de página mientras llegan datos. No se cachean saldos ni identidades entre usuarios.
 
-Medición Chromium aislada con build de producción y 120 ms simulados por consulta: Nuevo préstamo pasó de 5 a 2 consultas y 1,26 a 0,86 s hasta quedar inactivo en red. Cartera y constancia: 6 a 3 consultas. CSS fuente: 55,7 a 30,9 KB. No garantiza el mismo tiempo remoto.
+Medición del ajuste anterior con Chromium aislado y 120 ms simulados por consulta: Nuevo préstamo pasó de 5 a 2 consultas y 1,26 a 0,86 s hasta quedar inactivo en red. Cartera y constancia: 6 a 3 consultas. CSS fuente: 55,7 a 30,9 KB. No garantiza el mismo tiempo remoto.
 
 Las funciones de Vercel se sitúan en pdx1 (Oregón), junto a Supabase us-west-2. Se usa una sola región para evitar el trayecto anterior desde iad1 (Virginia) por cada consulta. La mejora remota debe comprobarse tras desplegar; no está incluida en la medición local.
 
+## Observaciones de registro y rendimiento
+
+Cliente a Condiciones es local: no consulta el historial, no guarda fichas y no necesita el SDK de Supabase. Al confirmar se valida y guarda todo en una transacción. Se retiran del flujo activo el cupo acumulado de S/ 10 000 y los bloqueos de préstamo por atraso, conciliación o verificaciones de identidad anteriores. DNI/RUC conservan su identidad global y cada préstamo guarda la identidad declarada para sus comprobantes. No se agregan verificaciones de identidad por cada registro manual.
+
+La fecha del préstamo se edita directamente, incluso sin activar el modo simulado, desde 2000 hasta la fecha activa del sistema. El cronograma sigue cada 30 días. Monto positivo de hasta dos decimales; diez dígitos enteros es un límite técnico de entrada, no un cupo comercial acumulado. Se mantienen controles contra valores inválidos, reintentos duplicados y pagos superiores a la deuda.
+
+Confirmación e impresión: número, vencimiento, cuota, interés y capital, con sus totales. Sin columna Saldo ni Capital después del préstamo. Botones separados verticalmente del contenido. La cartera muestra monto prestado y deuda pendiente por separado.
+
+El SDK del navegador se importa al confirmar préstamo/pago, cambiar fecha o cerrar sesión. Leer la cartera no carga el SDK. El PDF sigue bajo demanda. Se retira un índice no único duplicado únicamente cuando se comprueba que existe su equivalente y que no respalda restricciones. No se eliminan tablas ni datos históricos.
+
+Medición Chromium local con 120 ms simulados por consulta: cartera 208 014 a 140 555 bytes de JavaScript comprimido inicial; Cliente a Condiciones una consulta a ninguna, 230 a 63 ms. Una prueba PostgreSQL aislada con veinte préstamos previos de sesenta cuotas confirmó que ya no se recorre su historial al crear otro. Los tiempos remotos dependen también de la red y los servicios.
+
 ## Migración de esta actualización
 
-Aplicar una vez supabase/migrations/20261208225500_simplificar_sesion_panel_examen.sql después de optimizar_cartera_y_contexto_panel, publicada con versión 20261208224336. Solo amplía final_panel con el vencimiento de sesión; requiere el control de sesiones ya instalado. Publicar el esquema antes de activar el código para que el componente reciba ese vencimiento. No limpiar tablas ni repetir migraciones anteriores.
+Aplicar una vez supabase/migrations/20261208231937_alcance_final_sin_cupo_y_fecha_manual.sql después de simplificar_sesion_panel_examen, publicada con versión 20261208230120. Cambia solo las funciones de registro manual y retira el índice redundante comprobado. Conserva las filas existentes, autorización, mora, cuotas y pagos. No ejecutar limpiezas ni repetir las migraciones anteriores. El código y el esquema deben desplegarse juntos para admitir fechas manuales y montos sin cupo acumulado.
 
 ## Publicación
 

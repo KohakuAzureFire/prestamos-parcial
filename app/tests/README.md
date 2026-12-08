@@ -12,7 +12,7 @@ La regla de mora es provisional y debe cotejarse con las preguntas al profesor. 
 
 ## Regresión
 
-`npm test` incluye doce suites: documentos-empresa, agencias, borradores, ruc, representaciones, solicitudes, contrato, api-peru, ruc20-directo examen-final, fechas-prueba y optimizacion. Las suites anteriores prueban su versión histórica del esquema. Sus flujos de certificados o APIs no son el flujo actual, que es manual.
+`npm test` incluye trece suites: documentos-empresa, agencias, borradores, ruc, representaciones, solicitudes, contrato, api-peru, ruc20-directo examen-final, fechas-prueba, optimizacion y alcance-final. Las suites anteriores prueban su versión histórica del esquema. Sus flujos de certificados o APIs no son el flujo actual, que es manual.
 
 No aplicar automáticamente todas las migraciones a esas suites: algunas comprueban que la versión histórica no tenía mora ni pagos parciales. La suite final sí aplica las nuevas reglas y sus permisos.
 
@@ -57,3 +57,9 @@ Verificación de navegador en build de producción: lectura, nuevo préstamo, cr
 Las cuatro fuentes de endpoints históricos se conservan como .fixture.txt en historico para mantener la regresión de las migraciones anteriores; no forman parte de Next ni de sus rutas publicadas. La suite optimizacion también aplica simplificar_sesion_panel_examen y exige vencimiento real, sesión obligatoria y rechazo de inactividad aun sin validación previa del proxy.
 
 QA_LATENCIA_MS solo afecta al servidor local de pruebas y permite comparar con igual latencia artificial. Chromium comprobó nuevo préstamo confirmado, cobros efectivo/Yape/transferencia, PDF descargado, rutas antiguas 404, origen ajeno y anónimos rechazados, separación de asesores y 61 s virtuales sin sondeos. Tras actividad real sí se renueva la sesión. Los tiempos medidos no son una promesa de carga en Internet.
+
+## Alcance exclusivo del examen final
+
+La suite alcance-final aplica la migración de fecha manual y registro sin cupo después del esquema de fechas. Comprueba nuevos préstamos sobre S/ 10 000 acumulados, con atraso/judicial/historial previo, DNI y RUC unificados, representante por empresa, fecha anterior sin reloj simulado, intervalos de 30 días, rollback, idempotencia, valores inválidos y permisos. Elimina un índice duplicado sin modificar filas y verifica que no se consulte final_situacion al confirmar ni se agreguen verificaciones manuales repetidas. También cobra una amortización, pausa la mora y comprueba la reactivación del mes siguiente y el comprobante inmutable.
+
+Las suites históricas mantienen las restricciones que existían en su versión. La suite alcance-final prueba la regla vigente sin cupo; no se deben interpretar sus predecesoras como requisitos actuales. Chromium comprobó las cinco columnas, separación de botones, fecha editable y vuelta sin perder datos en PC/móvil, dos préstamos del mismo DNI con deuda previa, tres medios de pago y PDF bajo demanda. El SDK también se carga bajo demanda.

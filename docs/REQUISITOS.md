@@ -1,6 +1,6 @@
 # Examen final del sistema de préstamos
 
-El asesor consulta rápidamente los préstamos de su sucursal y registra préstamos y amortizaciones. Esta versión prioriza los tres primeros puntos del examen: cartera mensual, colores por vencimiento y mora diaria. El registro de efectivo, Yape y transferencia entrega una constancia interna y permanece como demostración, sin integración bancaria.
+El asesor consulta rápidamente los préstamos de su sucursal y registra préstamos y amortizaciones. Esta versión se centra en los cuatro puntos del examen: cartera mensual, colores, mora y pagos con comprobante. El registro de efectivo, Yape y transferencia entrega una constancia interna y permanece como demostración, sin integración bancaria.
 
 ## Requisitos del profesor
 
@@ -30,7 +30,7 @@ El archivo de preguntas conserva P01–P28. Las siguientes precisiones permiten 
 | Semana entre meses | El filtro del mes se aplica primero. No se agrega una cuota del mes siguiente solo por estar en la misma semana; se puede localizar al buscar. |
 | Base y días de mora | Saldo de la cuota ordinaria vencida, capital más interés programado. 1 % diario simple, sin mora sobre mora; desde el día siguiente y hasta el día de pago inclusive. Todos los días calendario. |
 | Redondeo | Mora diaria redondeada a dos decimales, multiplicada por los días del tramo sin cambios de saldo. |
-| Aplicación del abono | Cuota pendiente más antigua; primero mora, después interés y capital. Permite cubrir varias cuotas consecutivas. Solo capital amortizado libera límite. |
+| Aplicación del abono | Cuota pendiente más antigua; primero mora, después interés y capital. Permite cubrir varias cuotas consecutivas. |
 | Pausa | Reducir capital o interés de una cuota ya vencida pausa su nueva mora hasta el último día del mes calendario. La acumulada no se perdona. Pagar únicamente mora no inicia pausa. |
 | Reactivación | Día 1 del mes siguiente sobre el saldo ordinario restante. Cuotas no amortizadas siguen generando su propia mora. Pago antes del vencimiento no anticipa una pausa. |
 | Judicial académico | Doce meses calendario desde el vencimiento de la cuota impaga más antigua del préstamo. Un abono no cambia ese vencimiento mientras quede saldo. Clasificación académica, sin afirmar inicio de un trámite judicial. |
@@ -41,7 +41,7 @@ El archivo de preguntas conserva P01–P28. Las siguientes precisiones permiten 
 
 Solo un asesor activo con sesión vigente opera. Se conserva la sesión única y el cierre por 15 minutos de inactividad. Se retiran el contador y los sondeos periódicos: solo se envía actividad real y se comprueba el vencimiento. No se muestran credenciales de prueba.
 
-El registro manual valida estructura, longitud y unicidad. No certifica existencia de identidad, estado SUNAT, fallecimiento ni facultades de representación. No se crean verificaciones oficiales ficticias: se guarda como origen manual académico. Una restricción de fallecimiento ya acreditada requiere revisión antes de usar la ficha.
+El registro manual valida estructura, longitud y unicidad. No certifica existencia de identidad, estado SUNAT, fallecimiento ni facultades de representación. No se crean verificaciones oficiales ficticias: se guarda como origen manual académico. El flujo manual no consulta verificaciones previas ni las usa para bloquear préstamos.
 
 DNI: ocho dígitos; RUC: once, prefijo 10 o 20 y dígito verificador. Conserva ceros iniciales. Nombres de 2 a 100 caracteres y apellidos de 2 a 120, con letras, espacios y puntuación habitual; razón social de 2 a 200. DNI y RUC 10 comparten persona. Cada préstamo RUC 20 guarda su representante y sus datos originales; otro representante posterior no recibe deudas previas.
 
@@ -49,9 +49,9 @@ DNI: ocho dígitos; RUC: once, prefijo 10 o 20 y dígito verificador. Conserva c
 
 Cliente → Condiciones → Cronograma → Confirmar. Los datos se ingresan manualmente, sin botón de recuperar ficha ni autocompletado. Antes de confirmar, personas y empresa nuevas permanecen en memoria. Atrás conserva nombres, monto y plazo. Salir advierte del borrador sin confirmar.
 
-Agencia y asesor provienen de la sesión. La fecha del préstamo es de solo lectura con el reloj real y editable al activar el modo de pruebas. Monto positivo en soles, dos decimales, hasta el capital disponible global de S/ 10 000. Plazo entero de 1 a 60 cuotas y TEA fija del 30 %. Se bloquean nuevos préstamos si el responsable tiene atraso o historial sin conciliar en cualquier sucursal. La regla de límite es académica y no convierte al representante en garante personal por sí sola.
+Agencia y asesor provienen de la sesión. La fecha del préstamo se edita directamente, hasta la fecha activa del sistema. Monto positivo en soles, hasta dos decimales y diez dígitos enteros como rango técnico. Plazo de 1 a 60 cuotas y TEA fija del 30 %. Se retiran el cupo acumulado de S/ 10 000 y los bloqueos para nuevos préstamos por deudas, historial o verificaciones anteriores.
 
-La confirmación registra personas, empresa si corresponde, préstamo, copia contractual y cuotas en una transacción. Repite controles de monto, plazo, deuda y capital. Error revierte todo. La clave de operación conserva los reintentos sin duplicar; no puede reutilizarse para otra operación.
+La confirmación guarda persona, empresa si corresponde, préstamo, identidad declarada y cuotas en una transacción. Repite validaciones de monto, plazo, fecha y documentos; un error revierte todo. No consulta cupo ni saldos anteriores. La clave permite reintentar sin duplicar y no puede reutilizarse para otra operación.
 
 ## Cronograma
 
@@ -62,7 +62,7 @@ Sistema francés, TEA 30 %, tasa por período `(1 + 0,30)^(30/360) − 1`, aprox
 | 08/12/2026 | 07/01/2027, 06/02/2027, 08/03/2027 |
 | 31/01/2028 | 01/03/2028, 31/03/2028, 30/04/2028 |
 
-El detalle permite imprimir el cronograma original. Se retiran el contrato Word y las rutas de clientes, solicitudes, certificados y APIs de identidad del flujo del examen. Las identidades y operaciones ya registradas se conservan.
+Confirmación e impresión conservan cinco columnas: número, vencimiento, cuota, interés y capital, con sus totales. Se retiran Saldo, Capital después del préstamo y el contrato Word. Los botones tienen una zona separada de la tabla. Los datos y cronogramas ya confirmados se conservan.
 
 ## Cartera y detalle
 
@@ -70,7 +70,7 @@ La pantalla inicial usa la fecha actual de Perú y distingue el mes calendario d
 
 La consulta explícita de otra sucursal conserva su origen. Los permisos de las tablas siguen limitados: una búsqueda global no abre la lectura indiscriminada de tablas. El detalle y las descargas requieren sesión; las constancias solo se entregan a la sucursal de origen o de cobro.
 
-El detalle separa cuota original, capital pendiente, interés pendiente, mora y saldo por pagar. Muestra pausas de mora, estado de cada cuota e historial de cobros. Registrar pago se realiza dentro del detalle; no hay una tercera sección en el menú.
+La cartera distingue monto prestado de deuda pendiente y mora. El detalle conserva capital e interés pendientes, pausas de mora, cuotas e historial de cobros. El pago se registra dentro del detalle; no hay una tercera sección en el menú.
 
 ## Pagos y trazabilidad
 
@@ -82,9 +82,9 @@ Efectivo, Yape y transferencia se registran como medios declarados. Yape/transfe
 
 ## Fechas para la demostración
 
-El asesor puede activar una fecha de pruebas compartida por las cinco sucursales. La pantalla identifica el modo activo y conserva la fecha real como referencia. Cartera mensual, semana, mora, elegibilidad y cobros usan el mismo día. Sesión, vencimiento por inactividad y timestamps de auditoría usan la hora real.
+El asesor puede activar una fecha de pruebas compartida por las cinco sucursales. La pantalla identifica el modo activo y conserva la fecha real como referencia. Cartera mensual, semana, mora y cobros usan el mismo día. Sesión, vencimiento por inactividad y timestamps de auditoría usan la hora real.
 
-Con el modo activo, la fecha del préstamo se puede elegir entre 2000 y 2100 y no puede superar la fecha del sistema. El cronograma se calcula desde esa fecha, cada 30 días. Volver conserva fecha, monto y plazo. Cambiar la fecha global exige terminar o descartar el borrador.
+La fecha del préstamo es editable con reloj real o simulado, entre 2000 y la fecha activa del sistema. El cronograma parte de ella cada 30 días. Volver conserva fecha, monto y plazo. Cambiar la fecha global exige terminar o descartar el borrador.
 
 Cada pago conserva fecha_operacion y la indicación de simulación, además de created_at real. La constancia y el historial muestran ambas fechas. No se puede cobrar antes de la fecha del préstamo. Los pagos anteriores conservan su fecha efectiva y sus importes.
 
@@ -115,7 +115,7 @@ Nombres de las cuentas académicas: Trujillo, Lucía Torres Valdivia; Chimbote, 
 
 - A01. Conserva tres pasos y permite volver sin perder datos.
 - A02. Monto positivo con dos decimales, plazo entero 1–60 y tasa fija.
-- A03. Controla S/ 10 000 globales por responsable y bloquea atrasos/historial no conciliado.
+- A03. Permite nuevos préstamos sin cupo acumulado ni bloqueo por deudas o verificaciones previas.
 - A04. No guarda altas nuevas antes de confirmar; fallo revierte la transacción completa.
 - A05. Clave idempotente y controles repetidos en servidor; RPC antiguos no eluden el motor.
 
@@ -147,7 +147,7 @@ Nombres de las cuentas académicas: Trujillo, Lucía Torres Valdivia; Chimbote, 
 - A02. Mora al 1 % diario simple, sin capitalización y desde el día siguiente.
 - A03. Reducir la cuota conserva mora acumulada y pausa nueva mora hasta fin del mes.
 - A04. Reactiva sobre saldo el mes siguiente; otras cuotas no amortizadas siguen independientes.
-- A05. Solo capital amortizado libera cupo; pago total deja saldo cero.
+- A05. Cada abono reduce los conceptos que cubre; el pago total deja saldo cero.
 - A06. Huella y fecha impiden cobrar una cotización obsoleta; reintento no duplica.
 - A07. Abonos inmutables y cobro cruzado con origen y responsables conservados.
 
@@ -161,7 +161,7 @@ Nombres de las cuentas académicas: Trujillo, Lucía Torres Valdivia; Chimbote, 
 ### HU09 Controlar fechas de pruebas y reconocer al asesor
 
 - A01. El reloj de pruebas es compartido, exige asesor activo y no cambia la hora de seguridad.
-- A02. Solo en pruebas permite elegir la fecha del préstamo; valida rango y cronograma cada 30 días.
+- A02. Permite elegir la fecha del préstamo con reloj real o simulado; valida rango y cronograma cada 30 días.
 - A03. Cartera, mora y pagos usan la fecha activa; comprobantes conservan fecha efectiva y registro real.
 - A04. Cambiar el reloj invalida cotizaciones previas y rechaza cambios concurrentes desactualizados.
 - A05. Impide retroceder antes del último pago y cobrar antes de la fecha del préstamo.
@@ -173,14 +173,14 @@ Se conservan los cuatro puntos del examen: cartera mensual y búsqueda de excepc
 
 El panel obtiene asesor, sucursal, reloj y vencimiento de sesión en una consulta por petición. El proxy verifica el JWT y renueva cookies; cada RPC comprueba asesor activo, sesión única, inactividad y permisos. Se evita consultar la sesión otra vez antes de cargar cada pantalla. No se cachean identidades ni saldos entre usuarios.
 
-La lista filtra candidatos, calcula cada resumen una vez y devuelve solo los campos visibles. El detalle mantiene cuotas, mora y pagos. La búsqueda recupera pagados, judiciales y otras sucursales; no se añaden límites que oculten préstamos.
+La lista filtra candidatos y calcula cada resumen una vez. Se elimina la consulta al historial entre Cliente y Condiciones y al confirmar. La búsqueda mantiene pagados, judiciales y otras sucursales. No se crean verificaciones de identidad por cada préstamo manual ni se mantienen índices duplicados.
 
-El PDF de constancias se carga al descargar. Se retiran 25 componentes antiguos, las recargas por minuto y el contador de sesión. La cartera se actualiza al volver a la pestaña, buscar o pulsar Actualizar. La sesión solo envía actividad real, como máximo una vez por minuto. El formulario queda limitado al registro manual y al cronograma. El CSS baja de 55,7 a 30,9 KB.
+El SDK de Supabase y el generador PDF se cargan al operar o descargar. La cartera conserva actualización al volver a la pestaña, buscar o pulsar Actualizar; no hay recargas periódicas. La sesión solo envía actividad real, como máximo una vez por minuto. Los permisos se verifican en el servidor.
 
-En Chromium local con 120 ms de latencia simulada por consulta, Nuevo préstamo pasó de 5 a 2 consultas y de 1,26 a 0,86 segundos hasta quedar inactivo en red. Cartera y constancia pasaron de 6 a 3 consultas. Sin actividad no se realizan sondeos ni recargas. Son mediciones de QA con datos ficticios; el tiempo en Internet depende también de la red y los servicios.
+En Chromium local, la cartera pasó de 208 014 a 140 555 bytes de JavaScript comprimido inicial. Cliente a Condiciones pasó de una consulta a ninguna y de 230 a 63 ms, con 120 ms de latencia simulada por consulta. En PostgreSQL aislado, confirmar dejó de recorrer las 1 200 cuotas de veinte préstamos previos. Son pruebas con datos ficticios; no garantizan el mismo tiempo en Internet.
 
 ## Verificación y publicación
 
 Las pruebas automatizadas usan datos ficticios y PostgreSQL aislado. El modo académico de la aplicación permite controlar las fechas de la demostración sin modificar la hora de seguridad. Cubren mes/semana, varios atrasos, pausa y reactivación, judicial a doce meses, pagos cruzados, claves, permisos y rollback. No usan producción.
 
-Las reglas provisionales deben contrastarse con el profesor. Esta simplificación agrega el vencimiento de sesión al panel, sin modificar registros financieros. La publicación se verifica contra el commit y la migración correspondientes.
+Las reglas provisionales de mora deben contrastarse con el profesor. La migración retira cupo y bloqueos para nuevos préstamos y permite fecha manual; no cambia filas existentes. Se verifican código, esquema y despliegue.

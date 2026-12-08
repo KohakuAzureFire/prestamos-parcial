@@ -20,6 +20,7 @@ create function auth.jwt() returns jsonb language sql stable as $$select nullif(
 grant execute on function auth.jwt() to authenticated;`);
 await db.exec(fs.readFileSync(new URL('../scripts/control_sesiones.sql',import.meta.url),'utf8'));
 await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261208225500_simplificar_sesion_panel_examen.sql',import.meta.url),'utf8'));
+await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261208231937_alcance_final_sin_cupo_y_fecha_manual.sql',import.meta.url),'utf8'));
 const jwt=(uid,sid)=>[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:uid,session_id:sid,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+7200})).toString('base64url'),'local-test-signature'].join('.');
 const usuario=id=>({id,email:id===users.trujillo?'trujillo@test.local':'chimbote@test.local',aud:'authenticated',role:'authenticated',app_metadata:{provider:'email'},user_metadata:{},created_at:new Date().toISOString()});
 const rows=async(uid,sid,sql,args=[])=> (await asUser(uid,tx=>tx.query(sql,args),sid)).rows;

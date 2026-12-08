@@ -2,7 +2,7 @@
 
 import {useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {createClient} from '@/lib/supabase/client';
+import {clienteAcciones} from '@/lib/clienteAcciones';
 import {fechaCorta} from '@/lib/operaciones';
 import type {RelojPruebas} from '@/lib/examenFinal';
 
@@ -20,7 +20,7 @@ export default function FechasPrueba({reloj}:{reloj:RelojPruebas}) {
   if(!confirm(nueva ? 'Usar '+fechaCorta(nueva)+' como fecha de pruebas para las cinco sucursales?' : 'Volver a la fecha real para las cinco sucursales?'))return;
   enviando.current=true;setBusy(true);setError('');
   try {
-   const {error}=await createClient().rpc('final_configurar_fecha',{p_fecha:nueva,p_revision:reloj.revision});
+   const {error}=await (await clienteAcciones()).rpc('final_configurar_fecha',{p_fecha:nueva,p_revision:reloj.revision});
    if(error)throw error;
    router.refresh();
   } catch(e) {setError((e as Error).message||'No se pudo cambiar la fecha.');}
