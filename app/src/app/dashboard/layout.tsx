@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 import ControlSesion from '@/components/ControlSesion';
 import Sidebar from '@/components/Sidebar';
 import Icon from '@/components/Icon';
+import FechasPrueba from '@/components/FechasPrueba';
+import type {RelojPruebas} from '@/lib/examenFinal';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -19,6 +21,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     .single();
 
   if (!asesor?.activo) redirect('/login?error=cuenta');
+  const {data:reloj,error:relojError}=await supabase.rpc('final_contexto_fecha');
+  if(relojError||!reloj)throw new Error('No se pudo consultar la fecha del sistema.');
 
   const agencia=asesor?.agencias?.nombre || 'Agencia asignada';
   const agenciaLabel=/^agencia\b/i.test(agencia)?agencia:`Agencia ${agencia}`;
@@ -33,7 +37,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <time><Icon name="calendar"/>{new Intl.DateTimeFormat('es-PE',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Lima'}).format(new Date())}</time>
           <ControlSesion usuario={user.id}/>
         </header>
-        <main id="contenido" className="app-main">{children}</main>
+        <main id="contenido" className="app-main"><FechasPrueba key={reloj.revision+reloj.fecha} reloj={reloj as RelojPruebas}/>{children}</main>
       </div>
     </div>
   );

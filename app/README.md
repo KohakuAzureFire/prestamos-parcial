@@ -1,6 +1,6 @@
 # Sistema de préstamos para el examen final
 
-Versión de trabajo del 8 de diciembre de 2026, basada en `944ca89`. Prioriza cartera mensual, colores y mora con amortizaciones. Los medios de pago digitales son una demostración de registro manual, sin integración bancaria. Requisitos y precisiones: [REQUISITOS.md](../docs/REQUISITOS.md) y [Word](../docs/Sprint_1_Sistema_Prestamos.docx). Pruebas: [tests/README.md](tests/README.md).
+Versión de trabajo del 8 de diciembre de 2026, actualizada sobre `c5c01d8`. Prioriza cartera mensual, colores y mora con amortizaciones. Los medios de pago digitales son una demostración de registro manual, sin integración bancaria. Requisitos y precisiones: [REQUISITOS.md](../docs/REQUISITOS.md) y [Word](../docs/Sprint_1_Sistema_Prestamos.docx). Pruebas: [tests/README.md](tests/README.md).
 
 ## Preparar el proyecto
 
@@ -12,7 +12,7 @@ Se actualiza Next.js y eslint-config-next de 16.4.1 a 16.4.6 y las dependencias 
 
 ## Recorrido vigente
 
-El menú contiene Préstamos y Registrar nuevo préstamo. Registro: DNI, RUC 10 o RUC 20 y datos manuales → Condiciones → Cronograma → Confirmar. Recuperar ficha consulta solo la base interna. No hay documentos adjuntos ni consultas a proveedores. Cambiar o recuperar datos no guarda altas nuevas; Atrás conserva condiciones y personas. Confirmar registra todo o revierte todo.
+El menú contiene Préstamos y Registrar nuevo préstamo. Registro: DNI, RUC 10 o RUC 20 y datos manuales → Condiciones → Cronograma → Confirmar. No se ofrece recuperar ficha ni autocompletado; el asesor completa los datos manualmente. No hay documentos adjuntos ni consultas a proveedores. Cambiar o recuperar datos no guarda altas nuevas; Atrás conserva condiciones y personas. Confirmar registra todo o revierte todo.
 
 El sistema valida formato y unicidad, sin afirmar existencia del DNI/RUC, estado SUNAT ni poderes legales. La fuente se identifica como registro manual académico. Cada préstamo RUC 20 conserva al representante que lo solicitó. Se mantiene el límite global S/ 10 000, compartido con sus préstamos personales y otras empresas en las cinco sucursales; solo capital amortizado libera cupo.
 
@@ -20,7 +20,7 @@ Las cuotas nuevas vencen cada 30 días desde la fecha del préstamo. TEA 30 %, s
 
 ## Cartera y cobros
 
-Inicio muestra préstamos con cuota del mes calendario y morosos anteriores de la sucursal actual. Oculta liquidaciones y judiciales. Documento/código exacto y filtros permiten buscarlos. Otra sucursal exige búsqueda exacta; no se abre su cartera indiscriminadamente.
+Inicio muestra préstamos con cuota del mes calendario y morosos anteriores de la sucursal actual. Oculta liquidaciones y judiciales. Un campo de documento/código exacto permite buscarlos, incluyendo todas las sucursales y estados. No hay desplegables de filtros. Otra sucursal exige búsqueda exacta; no se abre su cartera indiscriminadamente.
 
 Color por préstamo: rojo ante cualquier cuota vencida, amarillo al vencer hoy, verde al vencer durante la semana lunes–domingo. Negro para liquidado o cuotas del mes ya pagadas sin atraso; resto neutro. Primero se aplica la selección mensual. El detalle separa cuota, interés, capital, mora y pagos; el registro de abonos está dentro del detalle.
 
@@ -36,20 +36,28 @@ Estas precisiones están pendientes de respuesta del profesor y se documentan co
 - Si reduce capital o interés de una cuota vencida, conserva la mora acumulada y pausa la nueva hasta fin de ese mes calendario. Si solo paga mora no hay pausa.
 - Reactiva el día 1 del siguiente mes sobre el saldo ordinario. Otras cuotas sin amortizar continúan su propio cálculo.
 - Judicial académico a los doce meses calendario desde la cuota impaga más antigua de ese préstamo; un abono no cambia el vencimiento.
-- No se admiten fechas retroactivas ni edición/anulación de cobros. No se cobra mora retroactiva a préstamos anteriores a esta versión.
+- Los cobros usan la fecha activa del sistema; no se elige otra fecha individual ni se edita/anula un cobro confirmado. No se cobra mora retroactiva a préstamos anteriores a esta versión.
 
-## Migración pendiente
+## Fechas de pruebas y nombres
 
-Aplicar una sola vez `supabase/migrations/20261208171457_examen_final_cartera_mora_registro_manual.sql` sobre el esquema publicado hasta `ruc20_directo_representante`. No aplicar los SQL históricos de nuevo ni limpiar datos. La entrega no ejecuta Supabase ni Vercel.
+El control superior permite elegir una fecha simulada compartida por las cinco sucursales. El reloj real y la seguridad de sesión no se alteran. Cartera, mora, capital y pagos usan la fecha activa. Solo con simulación se puede editar la fecha del préstamo, entre 2000 y 2100 y hasta el día activo; Atrás conserva fecha/monto/plazo. No se admite cambiar el reloj con un borrador pendiente.
 
-Agrega registro manual, modo final, desglose inmutable de abonos y RPC `final_*`. Las implementaciones privilegiadas están en private; las funciones públicas son invoker y solo authenticated puede ejecutarlas. El asesor y la sesión se validan en cada operación. RLS de tablas conserva la cartera local. La búsqueda global se implementa como consulta explícita controlada.
+Cada pago conserva fecha_operacion, fecha_simulada y created_at real. Historial y constancia muestran las dos fechas. No permite retroceder antes del último pago global; después de un cobro futuro no se puede volver a una fecha real anterior. No se puede cobrar antes del préstamo. El modo usa la misma base académica; no borra datos ni crea un entorno separado.
 
-Se conservan pagos anteriores y su aplicación. Los préstamos anteriores mantienen su cronograma y no reciben nueva mora retroactiva; pueden seguir pagándose con el motor de abonos. El cronograma original y el capital/interés pagados se reconocen sin duplicarlos. Las rutas antiguas de Clientes/Solicitudes/Representaciones redirigen a Préstamos; los RPC antiguos de creación quedan bloqueados para evitar préstamos sin el nuevo motor.
+El cambio del reloj y los cobros/préstamos comparten el bloqueo transaccional. Una revisión invalida cotizaciones aunque se vuelva al mismo día. El reloj no cambia cronogramas ni comprobantes confirmados. Cada préstamo conserva la indicación de que se registró en pruebas.
 
-No se modifican cuentas, sesiones, agencias ni archivos privados anteriores. Para una instalación nueva, seguir el orden de migraciones de la versión anterior y después esta migración; las pruebas construyen expresamente ese esquema compatible.
+La migración completa solo nombres vacíos: Lucía Torres Valdivia (Trujillo), Carlos Mendoza Ramos (Chimbote), Jorge Silva Paredes (Chiclayo), María Fernández Ruiz (Piura) y Pedro Castillo Vega (Tumbes). Conserva nombres personalizados, claves, correos y sucursales.
+
+## Migración pendiente de esta actualización
+
+Aplicar una sola vez `supabase/migrations/20261208190342_fechas_prueba_busqueda_simple_nombres_asesores.sql` sobre el esquema que ya incluye examen_final_cartera_mora_registro_manual. La migración final anterior ya se aplicó en remoto con versión 20261208182025; no volver a ejecutarla. No limpiar la base ni repetir migraciones históricas.
+
+Agrega reloj privado compartido, dos RPC de control, fecha efectiva de pagos y nombres de asesores. Las funciones públicas son invoker; las implementaciones privadas comprueban asesor/sesión y no exponen el reloj como tabla. La migración completa la columna nueva de pagos antiguos dentro de su transacción y restablece inmediatamente el trigger de inmutabilidad; no cambia importes ni auditoría histórica.
+
+Los préstamos anteriores conservan cuotas, pagos y exención de nueva mora retroactiva. El flujo actual conserva búsquedas exactas controladas y el límite global. No se cambia la plantilla Word del contrato ni las cuentas de acceso. La entrega local no acredita que esta segunda migración o su código se hayan publicado.
 
 ## Publicación
 
-El usuario copia cambios, revisa, hace commits y sube a GitHub. Después confirma para verificar el commit y coordinar Supabase/Vercel con raíz `app`. No usar el flujo nuevo hasta completar esquema y código. Nunca registrar operaciones ficticias en producción para verificar una entrega.
+El código se revisa y se sube a GitHub por el usuario o por el asistente autorizado. Después confirma para verificar el commit y coordinar Supabase/Vercel con raíz `app`. No usar el flujo nuevo hasta completar esquema y código. Nunca registrar operaciones ficticias en producción para verificar una entrega.
 
 La entrega incluye instrucciones de commits y verificaciones. Las reglas provisionales deben revisarse con el profesor; no implica garantía de una calificación. Conservar las cuatro piezas de documentación: este README, tests/README.md, requisitos y su Word. Las preguntas se mantienen en el archivo de trabajo independiente del usuario.

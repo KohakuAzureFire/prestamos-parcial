@@ -25,7 +25,7 @@ El archivo de preguntas conserva P01–P28. Las siguientes precisiones permiten 
 | Tema | Regla provisional |
 | --- | --- |
 | Mes de inicio | Préstamos con alguna cuota en el mes calendario actual y préstamos morosos anteriores, solo de la sucursal del asesor. Excluye pagados y judiciales. |
-| Búsqueda | Documento o código exacto incluye todas sus coincidencias; filtros permiten buscar pagados y judiciales. Otra sucursal requiere documento o código, sin explorar su cartera completa. |
+| Búsqueda | Documento o código exacto incluye todas sus coincidencias, también pagados y judiciales. Otra sucursal requiere documento o código, sin explorar su cartera completa. |
 | Prioridad de color | Pagado negro; cualquier cuota vencida roja; sin atraso, vence hoy amarillo; sin atraso ni vencimiento hoy, semana actual verde. Cuotas del mes totalmente pagadas: negro. Resto: neutro. |
 | Semana entre meses | El filtro del mes se aplica primero. No se agrega una cuota del mes siguiente solo por estar en la misma semana; se puede localizar al buscar. |
 | Base y días de mora | Saldo de la cuota ordinaria vencida, capital más interés programado. 1 % diario simple, sin mora sobre mora; desde el día siguiente y hasta el día de pago inclusive. Todos los días calendario. |
@@ -34,7 +34,7 @@ El archivo de preguntas conserva P01–P28. Las siguientes precisiones permiten 
 | Pausa | Reducir capital o interés de una cuota ya vencida pausa su nueva mora hasta el último día del mes calendario. La acumulada no se perdona. Pagar únicamente mora no inicia pausa. |
 | Reactivación | Día 1 del mes siguiente sobre el saldo ordinario restante. Cuotas no amortizadas siguen generando su propia mora. Pago antes del vencimiento no anticipa una pausa. |
 | Judicial académico | Doce meses calendario desde el vencimiento de la cuota impaga más antigua del préstamo. Un abono no cambia ese vencimiento mientras quede saldo. Clasificación académica, sin afirmar inicio de un trámite judicial. |
-| Fechas y errores | Zona de Perú. No se admiten cobros retroactivos, edición ni anulación de confirmados. Estas situaciones deben aclararse con el profesor. |
+| Fechas y errores | Zona de Perú. El cobro usa la fecha activa del sistema; no permite elegir otra fecha individual, editarlo ni anularlo después de confirmar. La regla de mora sigue pendiente de aclaración. |
 | Datos anteriores | Preserva cuotas y cobros anteriores. No agrega mora retroactiva a préstamos de versiones anteriores. |
 
 ## Acceso e identidad
@@ -47,9 +47,9 @@ DNI: ocho dígitos; RUC: once, prefijo 10 o 20 y dígito verificador. Conserva c
 
 ## Registro del préstamo
 
-Cliente → Condiciones → Cronograma → Confirmar. Recuperar ficha es opcional y consulta solo la base interna. Antes de confirmar, personas y empresa nuevas permanecen en memoria. Atrás conserva nombres, monto y plazo. Salir advierte del borrador sin confirmar.
+Cliente → Condiciones → Cronograma → Confirmar. Los datos se ingresan manualmente, sin botón de recuperar ficha ni autocompletado. Antes de confirmar, personas y empresa nuevas permanecen en memoria. Atrás conserva nombres, monto y plazo. Salir advierte del borrador sin confirmar.
 
-Agencia, asesor y fecha actual no son editables. Monto positivo en soles, dos decimales, hasta el capital disponible global de S/ 10 000. Plazo entero de 1 a 60 cuotas y TEA fija del 30 %. Se bloquean nuevos préstamos si el responsable tiene atraso o historial sin conciliar en cualquier sucursal. La regla de límite es académica y no convierte al representante en garante personal por sí sola.
+Agencia y asesor provienen de la sesión. La fecha del préstamo es de solo lectura con el reloj real y editable al activar el modo de pruebas. Monto positivo en soles, dos decimales, hasta el capital disponible global de S/ 10 000. Plazo entero de 1 a 60 cuotas y TEA fija del 30 %. Se bloquean nuevos préstamos si el responsable tiene atraso o historial sin conciliar en cualquier sucursal. La regla de límite es académica y no convierte al representante en garante personal por sí sola.
 
 La confirmación registra personas, empresa si corresponde, préstamo, copia contractual y cuotas en una transacción. Repite controles de monto, plazo, deuda y capital. Error revierte todo. La clave de operación conserva los reintentos sin duplicar; no puede reutilizarse para otra operación.
 
@@ -66,7 +66,7 @@ El contrato mantiene la plantilla del profesor y termina en firmas, sin anexo de
 
 ## Cartera y detalle
 
-La pantalla inicial usa la fecha actual de Perú y distingue el mes calendario del período de 30 días del préstamo. Se actualiza periódicamente cuando está visible y sin interrumpir un formulario. Filtros por estado, sucursal y tipo de cliente. Búsqueda exacta por DNI, RUC o código PR- de ocho hexadecimales.
+La pantalla inicial usa la fecha actual de Perú y distingue el mes calendario del período de 30 días del préstamo. Se actualiza periódicamente cuando está visible y sin interrumpir un formulario. Un único campo de búsqueda, sin desplegables de estado, sucursal ni tipo de cliente. Búsqueda exacta por DNI, RUC o código PR- de ocho hexadecimales.
 
 La consulta explícita de otra sucursal conserva su origen. Los permisos de las tablas siguen limitados: una búsqueda global no abre la lectura indiscriminada de tablas. El detalle y las descargas requieren sesión; las constancias solo se entregan a la sucursal de origen o de cobro.
 
@@ -79,6 +79,20 @@ Admite importe positivo de hasta la deuda actual, con dos decimales. Valida fech
 Cada abono conserva cuota, capital, interés, mora, fecha, importe, asesor, sucursal de cobro y referencia. No se editan ni eliminan abonos confirmados. El pago total del saldo ordinario y la mora liquida el préstamo. Un pago en otra sucursal no cambia el origen.
 
 Efectivo, Yape y transferencia se registran como medios declarados. Yape/transferencia requieren referencia alfanumérica con guion o barra, de 4 a 80 caracteres. Es una demostración sin confirmación bancaria. La constancia interna conserva nombre, documento, agencia, medio y desglose de esa operación y permite descargar PDF. No es comprobante tributario.
+
+## Fechas para la demostración
+
+El asesor puede activar una fecha de pruebas compartida por las cinco sucursales. La pantalla identifica el modo activo y conserva la fecha real como referencia. Cartera mensual, semana, mora, elegibilidad y cobros usan el mismo día. Sesión, vencimiento por inactividad y timestamps de auditoría usan la hora real.
+
+Con el modo activo, la fecha del préstamo se puede elegir entre 2000 y 2100 y no puede superar la fecha del sistema. El cronograma se calcula desde esa fecha, cada 30 días. Volver conserva fecha, monto y plazo. Cambiar la fecha global exige terminar o descartar el borrador.
+
+Cada pago conserva fecha_operacion y la indicación de simulación, además de created_at real. La constancia y el historial muestran ambas fechas. No se puede cobrar antes de la fecha del préstamo. Los pagos anteriores conservan su fecha efectiva y sus importes.
+
+La fecha global no puede retroceder antes del último pago confirmado en ninguna sucursal. Volver a la fecha real se permite si no queda antes de ese pago; tras cobrar en una fecha futura, se debe continuar desde esa fecha. El modo usa la misma base académica y no borra ni separa sus registros.
+
+Los cambios de reloj y las operaciones comparten bloqueo transaccional. Cada cambio incrementa una revisión: una cotización anterior se rechaza incluso si se vuelve al mismo día. El cliente debe actualizar antes de confirmar. Cambiar el reloj no recalcula cronogramas confirmados ni altera constancias.
+
+Nombres de las cuentas académicas: Trujillo, Lucía Torres Valdivia; Chimbote, Carlos Mendoza Ramos; Chiclayo, Jorge Silva Paredes; Piura, María Fernández Ruiz; Tumbes, Pedro Castillo Vega. Solo se completan nombres vacíos; se conservan nombres personalizados, correos, claves, roles y sucursales.
 
 ## Historias de usuario y aceptación
 
@@ -93,7 +107,7 @@ Efectivo, Yape y transferencia se registran como medios declarados. Yape/transfe
 
 - A01. Permite DNI, RUC 10 y RUC 20 sin consultar proveedores externos.
 - A02. Valida dígitos, longitudes, prefijo y dígito verificador, conservando ceros.
-- A03. Recupera ficha interna opcionalmente y mantiene unicidad por DNI/RUC.
+- A03. Ingresa datos manuales sin recuperar ficha y mantiene unicidad por DNI/RUC.
 - A04. RUC 20 conserva representante por préstamo y no traslada deudas al cambiarlo.
 - A05. No atribuye verificación oficial al dato manual; conserva trazabilidad del asesor.
 
@@ -116,7 +130,7 @@ Efectivo, Yape y transferencia se registran como medios declarados. Yape/transfe
 
 - A01. Inicio combina cuotas del mes y morosos de la sucursal, sin pagados/judiciales.
 - A02. Mes desde el día 1 hasta el último y semana de lunes a domingo.
-- A03. Búsqueda y filtros recuperan pagados, judiciales y coincidencias de otras sucursales.
+- A03. Un campo de búsqueda recupera pagados, judiciales y coincidencias de otras sucursales.
 - A04. Sin documento/código no se explora cartera ajena; se mantiene RLS de tablas.
 - A05. Un resultado vacío informa sin mostrar otra identidad.
 
@@ -144,8 +158,17 @@ Efectivo, Yape y transferencia se registran como medios declarados. Yape/transfe
 - A03. Constancia conserva identidad, importe, cuota, capital, interés, mora y medio del cobro.
 - A04. PDF recuperable solo por sucursal de origen o cobro, sin crear otro pago.
 
+### HU09 Controlar fechas de pruebas y reconocer al asesor
+
+- A01. El reloj de pruebas es compartido, exige asesor activo y no cambia la hora de seguridad.
+- A02. Solo en pruebas permite elegir la fecha del préstamo; valida rango y cronograma cada 30 días.
+- A03. Cartera, mora y pagos usan la fecha activa; comprobantes conservan fecha efectiva y registro real.
+- A04. Cambiar el reloj invalida cotizaciones previas y rechaza cambios concurrentes desactualizados.
+- A05. Impide retroceder antes del último pago y cobrar antes de la fecha del préstamo.
+- A06. Completa nombres vacíos de las cinco cuentas sin modificar sus credenciales ni nombres personalizados.
+
 ## Verificación y publicación
 
-Las pruebas usan datos ficticios y PostgreSQL aislado, con reloj controlado solo en pruebas. Cubren mes/semana, varios atrasos, pausa y reactivación, judicial a doce meses, pagos cruzados, claves, permisos y rollback. No usan producción.
+Las pruebas automatizadas usan datos ficticios y PostgreSQL aislado. El modo académico de la aplicación permite controlar las fechas de la demostración sin modificar la hora de seguridad. Cubren mes/semana, varios atrasos, pausa y reactivación, judicial a doce meses, pagos cruzados, claves, permisos y rollback. No usan producción.
 
-Las reglas provisionales deben contrastarse con las respuestas del profesor antes de considerarlas definitivas. La entrega incluye una migración pendiente: no acredita aplicación de Supabase ni despliegue. Se verifica primero el commit que suba el usuario y luego se coordina la publicación autorizada.
+Las reglas provisionales deben contrastarse con las respuestas del profesor antes de considerarlas definitivas. La migración del primer examen final ya fue publicada. Esta actualización incluye una segunda migración pendiente para las fechas y nombres. Se verifica el commit y se coordina la publicación autorizada; la entrega local no acredita su aplicación remota.

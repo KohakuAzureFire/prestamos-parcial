@@ -3,8 +3,11 @@ import fs from 'node:fs';import http from 'node:http';import {randomUUID} from '
 process.argv.push('--serve-final');await import('./examen-final.test.mjs');
 const {db,users,asUser,rpc,secret}=await import('./operaciones.test.mjs');
 await db.exec(`create or replace function public.fecha_peru() returns date language sql stable set search_path='' as $$select '2026-12-08'::date$$`);
+// Reinicia solo la base efímera de QA, nunca la base remota.
+await db.exec('truncate public.clientes,public.prestamos,public.pagos,public.cuotas restart identity cascade');
+await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261208190342_fechas_prueba_busqueda_simple_nombres_asesores.sql',import.meta.url),'utf8'));
 for(const [i,nombre,fecha] of [[1,'MOROSO','2026-12-05'],[2,'HOY','2026-12-08'],[3,'SEMANA','2026-12-11'],[4,'MES','2026-12-20']]){
- const id=await rpc('final_confirmar_prestamo',{p_datos:{tipo:'dni',documento:'8200000'+i,nombres:'CLIENTE',apellidos:nombre+' PRUEBA'},p_monto:1000,p_meses:3,p_clave:randomUUID()},users.trujillo);
+ const id=await rpc('final_confirmar_prestamo',{p_datos:{tipo:'dni',documento:'8200000'+i,nombres:'CLIENTE',apellidos:nombre+' PRUEBA',reloj_revision:0},p_monto:1000,p_meses:3,p_clave:randomUUID()},users.trujillo);
  await db.query('update public.cuotas set fecha_vencimiento=$1 where prestamo_id=$2 and numero_cuota=1',[fecha,id]);
 }
 await db.exec(`create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz);

@@ -12,7 +12,7 @@ La regla de mora es provisional y debe cotejarse con las preguntas al profesor. 
 
 ## Regresión
 
-`npm test` incluye diez suites: documentos-empresa, agencias, borradores, ruc, representaciones, solicitudes, contrato, api-peru, ruc20-directo y examen-final. Las suites anteriores prueban su versión histórica del esquema. Sus flujos de certificados o APIs no son el flujo actual, que es manual.
+`npm test` incluye once suites: documentos-empresa, agencias, borradores, ruc, representaciones, solicitudes, contrato, api-peru, ruc20-directo examen-final y fechas-prueba. Las suites anteriores prueban su versión histórica del esquema. Sus flujos de certificados o APIs no son el flujo actual, que es manual.
 
 No aplicar automáticamente todas las migraciones a esas suites: algunas comprueban que la versión histórica no tenía mora ni pagos parciales. La suite final sí aplica las nuevas reglas y sus permisos.
 
@@ -20,11 +20,11 @@ PGlite serializa transacciones; esta comprobación no equivale a carga concurren
 
 ## Interfaz aislada
 
-`servidor-final.mjs` prepara la suite final, crea datos ficticios de cada color y sirve un contrato mínimo de Auth/REST local en `127.0.0.1:54329`. Nunca se despliega a producción. Incluye un reloj de QA fijado al 08/12/2026. El servidor anterior es histórico y no prepara el examen final.
+`servidor-final.mjs` prepara la suite final, crea datos ficticios de cada color y sirve un contrato mínimo de Auth/REST local en `127.0.0.1:54329`. Nunca se despliega a producción. Incluye un reloj real de QA fijado al 08/12/2026, aplica la segunda migración y permite usar el control de fechas de la aplicación. Limpia solo su base efímera antes de crear cuatro préstamos sintéticos. El servidor anterior es histórico y no prepara el examen final.
 
-Para prueba manual local, usar temporalmente `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329` y una clave pública ficticia en un entorno local separado. No reemplazar el .env.local de producción. Iniciar el servidor de QA con `node tests/servidor-final.mjs`, y Next en otra terminal con `npm.cmd run dev -- --port 3001`. Cuentas sintéticas del servidor: `trujillo@test.local` y `chimbote@test.local`, con cualquier contraseña ficticia. Esas cuentas no existen en el sistema real. La fecha del navegador debe corresponder al reloj del escenario para comparar las fechas de simulación.
+Para prueba manual local, usar temporalmente `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329` y una clave pública ficticia en un entorno local separado. No reemplazar el .env.local de producción. Iniciar el servidor de QA con `node tests/servidor-final.mjs`, y Next en otra terminal con `npm.cmd run dev -- --port 3001`. Cuentas sintéticas del servidor: `trujillo@test.local` y `chimbote@test.local`, con cualquier contraseña ficticia. Esas cuentas no existen en el sistema real. El control de fechas usa el reloj del servidor de QA; no requiere cambiar la fecha del navegador.
 
-Recorrido a verificar: login → colores de la cartera → préstamo manual → Atrás conservando monto/plazo → cronograma → confirmación → abono parcial → constancia y descargas. Recuperar ficha y revisar cronograma no deben registrar nuevas personas. Comprobar DNI/RUC 10/RUC 20, dos representantes, vistas móvil/escritorio y búsqueda desde otra sucursal. No deben existir peticiones a APIs de identidad.
+Recorrido a verificar: login → colores de la cartera → préstamo manual → Atrás conservando monto/plazo → cronograma → confirmación → abono parcial → constancia y descargas. No debe aparecer Recuperar ficha existente. Revisar cronograma no debe registrar personas nuevas. Comprobar DNI/RUC 10/RUC 20, dos representantes, vistas móvil/escritorio y búsqueda desde otra sucursal. No deben existir peticiones a APIs de identidad.
 
 ## Casos límite
 
@@ -37,3 +37,9 @@ Recorrido a verificar: login → colores de la cartera → préstamo manual → 
 - Otra sucursal sin búsqueda exacta rechazada, sin abrir RLS ni permitir leer una constancia ajena sin origen/cobro.
 
 Antes de entregar: suite final y regresión, lint/build, revisión de documentos y npm audit. Ninguna prueba registra operaciones en producción ni acredita un despliegue. Los resultados concretos de la entrega se incluyen en VERIFICACION.txt.
+
+## Fechas controlables
+
+`fechas-prueba.test.mjs` aplica la segunda migración sobre la base histórica de la suite final. Verifica que completa nombres vacíos y preserva nombres personalizados, que las sucursales comparten reloj y que no altera fecha_peru ni los timestamps reales. Cubre fecha de préstamo editable solo con simulación, límites de fecha, treinta días, colores, mora, pausa/reactivación, constancia congelada, abonos con fecha efectiva, cotización obsoleta, cambio concurrente y retroceso antes del último pago rechazado.
+
+Prueba manual: activar fecha, registrar préstamo con una fecha anterior, volver sin perder fecha/monto/plazo, confirmar, avanzar hasta vencimiento/día siguiente, amortizar y avanzar al mes siguiente. Verificar que no se puede cambiar el reloj con un borrador, cobrar antes del préstamo ni retroceder antes de un pago. La búsqueda única debe encontrar también otras sucursales, pagados y judiciales. Todo este recorrido debe ejecutarse en QA con datos sintéticos.
