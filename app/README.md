@@ -1,76 +1,55 @@
-# Aplicación de préstamos
+# Sistema de préstamos para el examen final
 
-Sistema académico para cinco agencias del Perú. Las ocho HU están en [REQUISITOS.md](../docs/REQUISITOS.md) y [su Word](../docs/Sprint_1_Sistema_Prestamos.docx). Las pruebas están en [tests/README.md](tests/README.md).
+Versión de trabajo del 8 de diciembre de 2026, basada en `944ca89`. Prioriza cartera mensual, colores y mora con amortizaciones. Los medios de pago digitales son una demostración de registro manual, sin integración bancaria. Requisitos y precisiones: [REQUISITOS.md](../docs/REQUISITOS.md) y [Word](../docs/Sprint_1_Sistema_Prestamos.docx). Pruebas: [tests/README.md](tests/README.md).
 
-## Ejecución local
+## Preparar el proyecto
 
-Usa Node.js 24. Desde `app`: `npm.cmd ci`, `npm.cmd run dev`. Verificación: `npm.cmd run lint` y `npm.cmd run build`. Servir compilación: `npm.cmd start`.
+Node.js 24. Desde `app`, ejecutar `npm.cmd ci`, después `npm.cmd run dev`. Verificar con `npm.cmd run lint` y `npm.cmd run build`.
 
-Configura `app/.env.local` sin versionarlo:
+Variables necesarias en `app/.env.local`: `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`. No versionar ese archivo. La aplicación de registro manual no necesita Decolecta, API Perú ni una clave de firma externa. No borrar credenciales del entorno publicado antes de coordinar la actualización; los módulos históricos permanecen en el repositorio.
 
-| Variable | Uso |
-| --- | --- |
-| NEXT_PUBLIC_SUPABASE_URL | URL del proyecto. |
-| NEXT_PUBLIC_SUPABASE_ANON_KEY | Clave pública del cliente. |
-| API_PERU_TOKEN | API Key de apiperu.pe, solo servidor. |
-| DECOLECTA_API_TOKEN | DNI y datos tributarios, solo servidor. |
-| IDENTITY_SIGNING_SECRET | Firma coincidente con la configuración privada de la base. |
+Se actualiza Next.js y eslint-config-next de 16.4.1 a 16.4.6 y las dependencias transitivas corregibles mediante npm audit. Por eso hay que ejecutar npm ci aunque ya exista node_modules. Mantener el package-lock entregado; no regenerarlo con versiones diferentes.
 
-La firma inicial usa `scripts/configurar-identidad.mjs`. No reemplaces una firma operativa por actualizar código. Ante un fallo de caché, detén el servidor y retira solo `app/.next`.
+## Recorrido vigente
 
-## Nuevo préstamo RUC 20
+El menú contiene Préstamos y Registrar nuevo préstamo. Registro: DNI, RUC 10 o RUC 20 y datos manuales → Condiciones → Cronograma → Confirmar. Recuperar ficha consulta solo la base interna. No hay documentos adjuntos ni consultas a proveedores. Cambiar o recuperar datos no guarda altas nuevas; Atrás conserva condiciones y personas. Confirmar registra todo o revierte todo.
 
-Cliente → Condiciones → Cronograma → Confirmar préstamo. Se consulta el RUC ACTIVO/HABIDO, se ingresa el DNI de quien solicita y firma y se comprueba su coincidencia completa con un representante devuelto por API Perú para esa empresa. Después se verifica identidad vigente y presencia. No se pide propietario, referencia documental, certificado ni PDF; tampoco hay envío pendiente ni evaluación posterior.
+El sistema valida formato y unicidad, sin afirmar existencia del DNI/RUC, estado SUNAT ni poderes legales. La fuente se identifica como registro manual académico. Cada préstamo RUC 20 conserva al representante que lo solicitó. Se mantiene el límite global S/ 10 000, compartido con sus préstamos personales y otras empresas en las cinco sucursales; solo capital amortizado libera cupo.
 
-La API puede devolver varias personas. Se verifica al firmante ingresado. Respuesta sin coincidencias, caída o DNI enmascarado impide continuar. El sistema no reconstruye dígitos ni presenta la consulta como certificación del alcance de poderes.
+Las cuotas nuevas vencen cada 30 días desde la fecha del préstamo. TEA 30 %, sistema francés y tasa equivalente por período `(1 + 0,30)^(30/360) − 1`. Los contratos y cronogramas anteriores no cambian. La plantilla Word del profesor se conserva y termina en firmas.
 
-La consulta se ejecuta al pulsar el botón, se firma por asesor y RUC y vence a los 30 minutos. El servidor repite la comprobación al confirmar. Renovarla elimina la selección; cambiar DNI exige comprobar nuevamente vínculo e identidad.
+## Cartera y cobros
 
-El borrador permanece en memoria hasta confirmar. La transacción registra personas y empresa cuando corresponda, préstamo, copia contractual y cuotas, o revierte todo. Los reintentos conservan la clave para evitar duplicados.
+Inicio muestra préstamos con cuota del mes calendario y morosos anteriores de la sucursal actual. Oculta liquidaciones y judiciales. Documento/código exacto y filtros permiten buscarlos. Otra sucursal exige búsqueda exacta; no se abre su cartera indiscriminadamente.
 
-## Límite por representante
+Color por préstamo: rojo ante cualquier cuota vencida, amarillo al vencer hoy, verde al vencer durante la semana lunes–domingo. Negro para liquidado o cuotas del mes ya pagadas sin atraso; resto neutro. Primero se aplica la selección mensual. El detalle separa cuota, interés, capital, mora y pagos; el registro de abonos está dentro del detalle.
 
-Cada préstamo RUC 20 guarda `prestamos.responsable_id` con su representante. Préstamos personales, RUC 10 y los de varias empresas suman al límite global de S/ 10 000 entre las cinco agencias. Solo amortización pagada libera cupo. Otro representante para el siguiente préstamo no cambia deuda, contrato ni responsabilidad anteriores.
+El servidor conserva una cotización con huella y fecha. Un saldo o día cambiado exige actualizar. Los cobros son transaccionales e idempotentes. Efectivo, Yape y transferencia son medios declarados; los dos últimos requieren referencia. Se confirma recepción del dinero y se emite constancia interna PDF con desglose. No valida ni ejecuta transacciones bancarias.
 
-La empresa mantiene ficha propia y representante actual para futuras atenciones. Clientes incorpora empresa y representante por préstamos locales; un cobro ajeno no amplía la cartera. Préstamos conserva la agencia de origen y permite buscar por DNI del responsable. Pagos por DNI/RUC 10 reúne sus operaciones; por RUC 20 muestra solo esa empresa, aunque tenga varios representantes.
+## Mora provisional
 
-Es una regla académica de límite; no constituye automáticamente garantía personal. Los registros anteriores conservan sus responsables mediante compatibilidad con el propietario histórico.
+Estas precisiones están pendientes de respuesta del profesor y se documentan con sus preguntas. No deben presentarse como reglas oficiales confirmadas.
 
-## Base de datos
+- 1 % diario simple sobre capital más interés pendiente de la cuota vencida, sin aplicar mora sobre mora.
+- Comienza al día siguiente del vencimiento, incluye día del cobro y todos los días calendario. Redondea la mora diaria a céntimos.
+- Abono primero a cuota más antigua; dentro de ella, mora, interés y capital.
+- Si reduce capital o interés de una cuota vencida, conserva la mora acumulada y pausa la nueva hasta fin de ese mes calendario. Si solo paga mora no hay pausa.
+- Reactiva el día 1 del siguiente mes sobre el saldo ordinario. Otras cuotas sin amortizar continúan su propio cálculo.
+- Judicial académico a los doce meses calendario desde la cuota impaga más antigua de ese préstamo; un abono no cambia el vencimiento.
+- No se admiten fechas retroactivas ni edición/anulación de cobros. No se cobra mora retroactiva a préstamos anteriores a esta versión.
 
-Sobre la versión publicada `ddc41b2`, aplicar una vez `supabase/migrations/20261023020208_ruc20_directo_representante.sql`, coordinado con el código. Agrega origen de empresa y responsable por préstamo, ajusta saldos, cobros, relaciones y vistas y crea `confirmar_empresa_api`. Conserva datos. No requiere nuevas variables ni dependencias; API_PERU_TOKEN debe estar en Vercel.
+## Migración pendiente
 
-Instalación compatible desde el esquema inicial, en orden:
+Aplicar una sola vez `supabase/migrations/20261208171457_examen_final_cartera_mora_registro_manual.sql` sobre el esquema publicado hasta `ruc20_directo_representante`. No aplicar los SQL históricos de nuevo ni limpiar datos. La entrega no ejecuta Supabase ni Vercel.
 
-1. Migraciones históricas anteriores a `20261018`.
-2. `scripts/habilitar_modalidad_personal.sql`.
-3. `scripts/revalidacion_y_pagos_globales.sql`.
-4. `scripts/fichas_compartidas_y_grupo_pago.sql`.
-5. `scripts/control_sesiones.sql`.
-6. Migración `20261018210722_retirar_cargos_y_ajustar_contrato.sql`.
-7. `20261019194843_revision_representacion_ruc20.sql`, con Storage disponible.
-8. `20261022170855_solicitudes_prestamo_ruc20.sql`.
-9. `20261022201553_propietario_ausente_pendiente.sql`.
-10. `20261022205543_simplificar_evaluacion_contrato_ruc20.sql`.
-11. `20261023013114_api_representantes_cuotas_30_dias.sql`.
-12. `20261023020208_ruc20_directo_representante.sql`.
+Agrega registro manual, modo final, desglose inmutable de abonos y RPC `final_*`. Las implementaciones privilegiadas están en private; las funciones públicas son invoker y solo authenticated puede ejecutarlas. El asesor y la sesión se validan en cada operación. RLS de tablas conserva la cartera local. La búsqueda global se implementa como consulta explícita controlada.
 
-No reapliques scripts antiguos sobre el esquema actualizado. `scripts/ACTUALIZAR_SISTEMA.sql` no incluye sesiones; aplicarlo después sustituiría su autorización central. `docs/archivo/007_no_aplicada.sql` es histórico.
+Se conservan pagos anteriores y su aplicación. Los préstamos anteriores mantienen su cronograma y no reciben nueva mora retroactiva; pueden seguir pagándose con el motor de abonos. El cronograma original y el capital/interés pagados se reconocen sin duplicarlos. Las rutas antiguas de Clientes/Solicitudes/Representaciones redirigen a Préstamos; los RPC antiguos de creación quedan bloqueados para evitar préstamos sin el nuevo motor.
 
-Solicitudes documentales anteriores se conservan como historial; el menú las retira y se bloquean nuevos envíos/evaluaciones para impedir eludir la validación API. No se eliminan sus tablas, archivos ni historial. Las suites históricas prueban sus versiones del esquema; la suite directa aplica las migraciones nuevas.
+No se modifican cuentas, sesiones, agencias ni archivos privados anteriores. Para una instalación nueva, seguir el orden de migraciones de la versión anterior y después esta migración; las pruebas construyen expresamente ese esquema compatible.
 
-## Contrato y cronograma
+## Publicación
 
-El contrato usa empresa, RUC, nombre y DNI del representante guardados en cada préstamo, aunque la ficha cambie. Mantiene formato del profesor y termina en firmas, sin anexo. Se conservan `docs/Contrato_profesor.docx`, `templates/contrato.docx` y `templates/contrato-texto.json`. Sin copia completa del firmante se bloquea la emisión.
+El usuario copia cambios, revisa, hace commits y sube a GitHub. Después confirma para verificar el commit y coordinar Supabase/Vercel con raíz `app`. No usar el flujo nuevo hasta completar esquema y código. Nunca registrar operaciones ficticias en producción para verificar una entrega.
 
-Cuotas nuevas: 30, 60, 90 días desde la confirmación. TEA 30 %, sistema francés, tasa por período `(1 + 0,30)^(30/360) − 1`. No se cambian cronogramas anteriores ni el umbral extrajudicial de doce meses calendario. No se cobran recargos por atraso.
-
-## API y publicación
-
-Proveedor: https://apiperu.pe/; contrato técnico: https://docs.apiperu.pe/openapi.json. Endpoint `POST https://api.apiperu.pe/ruc/representantes`, Bearer token, JSON con `ruc`. El ejemplo oficial tiene datos ocultos; la cuenta real debe devolver DNI completo para validar.
-
-API_PERU_TOKEN debe ser secreto de servidor, sin NEXT_PUBLIC_. No copiar tokens a chats ni archivos versionados. Pruebas con respuestas simuladas; falta consulta autenticada con la cuenta real para comprobar cobertura y cuota.
-
-El usuario sube a GitHub; después se verifica el commit y se coordina migración y Vercel. Raíz: `app`. No registrar operaciones ficticias en producción. Entregar ZIP no acredita publicación.
-
-Documentación: este README, `tests/README.md`, requisitos y su Word. AGENTS.md contiene instrucciones de desarrollo de Next.js.
+La entrega incluye instrucciones de commits y verificaciones. Las reglas provisionales deben revisarse con el profesor; no implica garantía de una calificación. Conservar las cuatro piezas de documentación: este README, tests/README.md, requisitos y su Word. Las preguntas se mantienen en el archivo de trabajo independiente del usuario.

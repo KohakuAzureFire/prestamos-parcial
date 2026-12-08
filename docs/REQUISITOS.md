@@ -1,399 +1,151 @@
-# Sprint 1 del sistema de préstamos
+# Examen final del sistema de préstamos
 
-El incremento permite verificar al cliente, registrar préstamos con TEA del 30 %, entregar el cronograma y registrar el pago de cuotas en cualquiera de las cinco agencias. La cartera se consulta por agencia y la condición de pago del cliente se obtiene automáticamente de sus obligaciones pendientes.
+El asesor consulta rápidamente los préstamos de su sucursal y registra préstamos y amortizaciones. Esta versión prioriza los tres primeros puntos del examen: cartera mensual, colores por vencimiento y mora diaria. El registro de efectivo, Yape y transferencia entrega una constancia interna y permanece como demostración, sin integración bancaria.
 
-## Negocio y atención al cliente
+## Requisitos del profesor
 
-El negocio ofrece préstamos de libre disponibilidad en Chimbote, Trujillo, Chiclayo, Piura y Tumbes. La atención es presencial y el sistema es utilizado por los trabajadores. Un préstamo conserva su agencia de origen aunque el cliente pague una cuota en otra agencia.
+1. Mostrar inicialmente préstamos de la sucursal del usuario vigentes en el mes actual más los morosos. Pagados, judiciales y préstamos de otras sucursales deben aparecer solo al buscarlos.
+2. Morosos en rojo, vencimientos de la semana actual en verde, vencimientos de hoy en amarillo y pagados en negro. La semana es de lunes a domingo.
+3. Mora del 1 % diario para deudas atrasadas. Amortizar parte de la deuda detiene la mora de ese mes; al siguiente vuelve a aplicarse al saldo.
+4. Registrar pagos con efectivo, Yape o transferencia y entregar comprobante. Se deja como demostración del medio declarado y constancia, sin verificar ni ejecutar movimientos bancarios.
 
-## Problema que debemos resolver
+## Decisiones confirmadas con el usuario
 
-El sistema sustituye el registro en hojas de cálculo para conservar identidad, cartera por agencia y pagos trazables, evitando cobros duplicados y nuevos préstamos con atraso.
+- Menú con Préstamos y Registrar nuevo préstamo, además del cierre de sesión.
+- Registro manual de DNI, RUC 10 o RUC 20, nombres y datos de empresa/representante. El flujo vigente no consulta APIs de verificación ni pide documentos adjuntos.
+- Cronogramas nuevos con intervalos exactos de 30 días calendario. No se mantiene el mismo número de día del mes.
+- Colores por préstamo para revisión rápida del asesor, con texto que identifica el estado.
+- Atención en cinco sucursales: Chimbote, Trujillo, Chiclayo, Piura y Tumbes. Asesor y sucursal provienen de la sesión.
+- Los cambios se entregan para revisión antes de aplicar Supabase y Vercel. No se crean operaciones ficticias en producción.
 
-## Usuarios del negocio
+## Reglas provisionales pendientes de confirmación del profesor
 
-| Usuario | Función |
+El archivo de preguntas conserva P01–P28. Las siguientes precisiones permiten probar una versión coherente; no se presentan como instrucciones confirmadas del profesor.
+
+| Tema | Regla provisional |
 | --- | --- |
-| Asesor de ventas | Verifica clientes, registra préstamos y cobra cuotas desde su agencia asignada. |
-| Administrador | Rol previsto para una entrega posterior; no tiene pantallas en este sprint. |
+| Mes de inicio | Préstamos con alguna cuota en el mes calendario actual y préstamos morosos anteriores, solo de la sucursal del asesor. Excluye pagados y judiciales. |
+| Búsqueda | Documento o código exacto incluye todas sus coincidencias; filtros permiten buscar pagados y judiciales. Otra sucursal requiere documento o código, sin explorar su cartera completa. |
+| Prioridad de color | Pagado negro; cualquier cuota vencida roja; sin atraso, vence hoy amarillo; sin atraso ni vencimiento hoy, semana actual verde. Cuotas del mes totalmente pagadas: negro. Resto: neutro. |
+| Semana entre meses | El filtro del mes se aplica primero. No se agrega una cuota del mes siguiente solo por estar en la misma semana; se puede localizar al buscar. |
+| Base y días de mora | Saldo de la cuota ordinaria vencida, capital más interés programado. 1 % diario simple, sin mora sobre mora; desde el día siguiente y hasta el día de pago inclusive. Todos los días calendario. |
+| Redondeo | Mora diaria redondeada a dos decimales, multiplicada por los días del tramo sin cambios de saldo. |
+| Aplicación del abono | Cuota pendiente más antigua; primero mora, después interés y capital. Permite cubrir varias cuotas consecutivas. Solo capital amortizado libera límite. |
+| Pausa | Reducir capital o interés de una cuota ya vencida pausa su nueva mora hasta el último día del mes calendario. La acumulada no se perdona. Pagar únicamente mora no inicia pausa. |
+| Reactivación | Día 1 del mes siguiente sobre el saldo ordinario restante. Cuotas no amortizadas siguen generando su propia mora. Pago antes del vencimiento no anticipa una pausa. |
+| Judicial académico | Doce meses calendario desde el vencimiento de la cuota impaga más antigua del préstamo. Un abono no cambia ese vencimiento mientras quede saldo. Clasificación académica, sin afirmar inicio de un trámite judicial. |
+| Fechas y errores | Zona de Perú. No se admiten cobros retroactivos, edición ni anulación de confirmados. Estas situaciones deben aclararse con el profesor. |
+| Datos anteriores | Preserva cuotas y cobros anteriores. No agrega mora retroactiva a préstamos de versiones anteriores. |
 
-## Reglas del negocio
+## Acceso e identidad
 
-| Aspecto | Regla |
+Solo un asesor activo con sesión vigente opera. Se conserva la sesión única y el cierre por 15 minutos de inactividad; los sondeos no renuevan la actividad. No se muestran credenciales de prueba.
+
+El registro manual valida estructura, longitud y unicidad. No certifica existencia de identidad, estado SUNAT, fallecimiento ni facultades de representación. No se crean verificaciones oficiales ficticias: se guarda como origen manual académico. Una restricción de fallecimiento ya acreditada requiere revisión antes de usar la ficha.
+
+DNI: ocho dígitos; RUC: once, prefijo 10 o 20 y dígito verificador. Conserva ceros iniciales. Nombres de 2 a 100 caracteres y apellidos de 2 a 120, con letras, espacios y puntuación habitual; razón social de 2 a 200. DNI y RUC 10 comparten persona. Cada préstamo RUC 20 guarda su representante y sus datos originales; otro representante posterior no recibe deudas previas.
+
+## Registro del préstamo
+
+Cliente → Condiciones → Cronograma → Confirmar. Recuperar ficha es opcional y consulta solo la base interna. Antes de confirmar, personas y empresa nuevas permanecen en memoria. Atrás conserva nombres, monto y plazo. Salir advierte del borrador sin confirmar.
+
+Agencia, asesor y fecha actual no son editables. Monto positivo en soles, dos decimales, hasta el capital disponible global de S/ 10 000. Plazo entero de 1 a 60 cuotas y TEA fija del 30 %. Se bloquean nuevos préstamos si el responsable tiene atraso o historial sin conciliar en cualquier sucursal. La regla de límite es académica y no convierte al representante en garante personal por sí sola.
+
+La confirmación registra personas, empresa si corresponde, préstamo, copia contractual y cuotas en una transacción. Repite controles de monto, plazo, deuda y capital. Error revierte todo. La clave de operación conserva los reintentos sin duplicar; no puede reutilizarse para otra operación.
+
+## Cronograma y contrato
+
+Sistema francés, TEA 30 %, tasa por período `(1 + 0,30)^(30/360) − 1`, aproximadamente 2,210445 %. La última cuota ajusta el saldo a cero. Se preservan importes y fechas originales después de confirmar. No se añaden comisiones ni seguros.
+
+| Fecha del préstamo | Vencimientos de ejemplo |
 | --- | --- |
-| Agencias | Solo Chimbote, Trujillo, Chiclayo, Piura y Tumbes. Cada cuenta tiene una agencia asignada. |
-| Préstamo | Cliente, fecha de operación, monto positivo en soles y plazo entero de 1 a 60 meses. Mínimo S/ 0.01 y máximo según el capital disponible. |
-| Interés | TEA fija del 30 %. Sistema francés y tasa efectiva mensual equivalente. |
-| Vencimientos | Cada 30 días: fecha del préstamo más 30, 60, 90 días y así sucesivamente. No se fija el día del mes. Se conservan las cuotas ya confirmadas. |
-| Capital máximo | Hasta S/ 10 000 de capital pendiente por persona entre las cinco agencias. Suma préstamos personales, RUC 10 y RUC 20 vinculados al representante en cada préstamo. Solo la amortización pagada libera cupo; otro representante no recibe deudas anteriores. |
-| Elegibilidad | Identidad aprobada y vigente, sin atrasos, historial conciliado y capital disponible; RUC ACTIVO/HABIDO cuando corresponda. El antecedente extrajudicial exige autorización. |
-| Cobranza | Se pueden pagar cuotas de un préstamo en otra agencia. Se atienden primero las cuotas pendientes más antiguas del préstamo seleccionado. |
+| 08/12/2026 | 07/01/2027, 06/02/2027, 08/03/2027 |
+| 31/01/2028 | 01/03/2028, 31/03/2028, 30/04/2028 |
 
-## Funciones de la entrega
+El contrato mantiene la plantilla del profesor y termina en firmas, sin anexo de condiciones particulares. Usa la identidad congelada del préstamo, no la ficha actual; RUC 20 firma con nombre, DNI y calidad del representante. Sin copia completa se impide emitirlo. Word y cronograma se pueden recuperar sin crear operaciones.
 
-Se atiende a personas con DNI, negocios RUC 10 y empresas RUC 20. DNI y RUC 10 comparten ficha. La empresa tiene ficha propia y cada préstamo RUC 20 conserva al representante que lo solicitó. Clientes incluye titulares y representantes con préstamos confirmados en la agencia; Préstamos conserva solo operaciones originadas allí. Identidad y límite se comparten entre las cinco agencias, sin ampliar la cartera local por un cobro ajeno.
+## Cartera y detalle
 
-| Área | En esta entrega | Para después |
-| --- | --- | --- |
-| Acceso | Iniciar y cerrar sesión, controlar 15 minutos de inactividad y mantener una sesión por cuenta, sin credenciales de demostración visibles. | Administrar cuentas y recuperar contraseñas. |
-| Clientes | Consultar ficha e historial de verificación; registrar o revalidar desde el flujo del préstamo. | Otros documentos de identidad y evaluación del alcance de poderes. |
-| Préstamos | Registrar, controlar el capital pendiente y consultar cartera propia. | Editar, anular o refinanciar préstamos confirmados. |
-| Cronograma | Cuotas cada 30 días, desglose de interés y capital, guardado y PDF. | Reprogramaciones y amortización extraordinaria. |
-| Pagos | Registrar cuotas completas, incluso de otra agencia, y emitir constancia. | Abonos parciales, devoluciones y pasarelas de pago. |
-| Estados | Actualizar deuda y condición de pago automáticamente. | Reportes gerenciales y gestión jurídica de cobranza. |
+La pantalla inicial usa la fecha actual de Perú y distingue el mes calendario del período de 30 días del préstamo. Se actualiza periódicamente cuando está visible y sin interrumpir un formulario. Filtros por estado, sucursal y tipo de cliente. Búsqueda exacta por DNI, RUC o código PR- de ocho hexadecimales.
 
-No incluye abonos parciales, reversos, refinanciación, gestión judicial, panel gerencial, evaluación automática de riesgo ni documentos extranjeros. El vínculo con el representante para el límite es una regla académica; no constituye por sí solo garantía personal de una deuda empresarial. La consulta API identifica representantes informados, sin certificar el alcance de sus poderes.
+La consulta explícita de otra sucursal conserva su origen. Los permisos de las tablas siguen limitados: una búsqueda global no abre la lectura indiscriminada de tablas. El detalle y las descargas requieren sesión; las constancias solo se entregan a la sucursal de origen o de cobro.
 
-## Decisiones que precisan el alcance
+El detalle separa cuota original, capital pendiente, interés pendiente, mora y saldo por pagar. Muestra pausas de mora, estado de cada cuota e historial de cobros. Registrar pago se realiza dentro del detalle; no hay una tercera sección en el menú.
 
-Se adoptan las siguientes precisiones para la consulta por agencia, el pago entre agencias y los estados automáticos del caso académico.
+## Pagos y trazabilidad
 
-| Decisión | Criterio operativo propuesto |
-| --- | --- |
-| Inicio del atraso | Desde el día siguiente al vencimiento de una cuota que conserve saldo impago; no se espera al fin del mes. |
-| Un año de atraso | Doce meses calendario desde el vencimiento de la cuota impaga más antigua. El día inexistente se ajusta al último del mes. |
-| Cobro mínimo | Registro interno por el asesor de una o varias cuotas completas consecutivas del préstamo seleccionado; no integra un banco ni una pasarela. |
-| Orden del pago | Primero la cuota pendiente más antigua del préstamo elegido. La condición del cliente considera todos sus préstamos en las cinco agencias. |
-| Cálculo mensual | Tasa constante por período de 30 días equivalente a la TEA con base 360. La fecha se obtiene sumando 30 días por cuota; el atraso no genera cargos adicionales. |
+Admite importe positivo de hasta la deuda actual, con dos decimales. Valida fecha y huella de la cotización; si cambia el saldo o pasa el día exige actualizar antes de cobrar. El servidor repite controles y serializa las operaciones para impedir exceder deuda o duplicar cobros.
 
-## Condiciones para operar
+Cada abono conserva cuota, capital, interés, mora, fecha, importe, asesor, sucursal de cobro y referencia. No se editan ni eliminan abonos confirmados. El pago total del saldo ordinario y la mora liquida el préstamo. Un pago en otra sucursal no cambia el origen.
 
-Las cuentas y las cinco agencias están preconfiguradas; General y Ana Morales permanecen fuera de operación, sin borrar datos históricos.
+Efectivo, Yape y transferencia se registran como medios declarados. Yape/transferencia requieren referencia alfanumérica con guion o barra, de 4 a 80 caracteres. Es una demostración sin confirmación bancaria. La constancia interna conserva nombre, documento, agencia, medio y desglose de esa operación y permite descargar PDF. No es comprobante tributario.
 
-Los préstamos anteriores requieren capital, cronograma y pagos conciliados. La falta de un pago histórico no demuestra por sí sola que exista atraso. Un cliente con historial incompleto queda identificado como pendiente de conciliación y no obtiene nuevos préstamos hasta regularizar los datos.
+## Historias de usuario y aceptación
 
-## Pantallas y recorrido de atención
+### HU01 Acceder y cerrar sesión
 
-| Pantalla | Contenido y acciones |
-| --- | --- |
-| Inicio de sesión | Correo y contraseña. Agencia asignada por cuenta, sin credenciales de demostración; contador y sesión única. |
-| Préstamos | Cartera local; estado, tipo de titular y búsqueda exacta por DNI/RUC/PR-. Documento, cliente o razón social, fecha, monto, plazo, estado y detalle. |
-| Clientes | Titulares con préstamos confirmados locales, incluidos pagados. Filtros Todos/Personas/Negocios y empresas. DNI/RUC 10 aparece con DNI en Personas y con RUC en Negocios y empresas; Todos reúne ambos en una fila. |
-| Ficha del cliente | Identificación, condición, capital global y vínculos. Solicitar préstamo, Revalidar datos, Consultar para pagar y Ver historial. Historial en página aparte, sin tabla de préstamos. |
-| Nuevo préstamo | Cliente → Condiciones → Cronograma. RUC 20 verifica empresa y DNI del representante por API, sin documentación ni evaluación posterior. Tipo fijo después del paso 1; Atrás conserva el borrador. Sin Ir a clientes dentro del formulario. |
-| Detalle del préstamo | Total a pagar, pagado y saldo; tasas, estado, cuotas e historial. Menús Cronograma y Contrato. Registrar pago carga ese préstamo fijo. |
-| Pagos | Consulta dirigida al grupo entre agencias por DNI/RUC o a un préstamo por PR-. Desde ficha fija documento; desde detalle fija préstamo. Regreso al origen y cobro individual. |
+- A01. Solo asesores activos operan; la sucursal se toma de la cuenta.
+- A02. Sesión única y vencimiento por inactividad se conservan.
+- A03. Acceso por URL o RPC exige autorización; anon no puede confirmar préstamos ni abonos.
+- A04. Cerrar o salir advierte si hay borrador y conserva lo confirmado.
 
-El menú del asesor contiene Préstamos, Clientes, Nuevo préstamo, Pagos y Cerrar sesión. Los accesos desde ficha o detalle llevan a esos mismos procesos. Solicitudes documentales queda fuera del flujo vigente.
+### HU02 Registrar datos manuales
 
-## Recorrido del cliente nuevo y del cliente existente
+- A01. Permite DNI, RUC 10 y RUC 20 sin consultar proveedores externos.
+- A02. Valida dígitos, longitudes, prefijo y dígito verificador, conservando ceros.
+- A03. Recupera ficha interna opcionalmente y mantiene unicidad por DNI/RUC.
+- A04. RUC 20 conserva representante por préstamo y no traslada deudas al cambiarlo.
+- A05. No atribuye verificación oficial al dato manual; conserva trazabilidad del asesor.
 
-Nuevo préstamo usa Cliente → Condiciones → Cronograma para DNI, RUC 10 y RUC 20. Para RUC 20, consulta la empresa y comprueba el DNI del representante mediante API Perú; no pide propietario, certificados ni archivos. Atrás conserva el borrador en memoria. Solo Confirmar préstamo registra las altas y el préstamo; abandonar descarta lo no confirmado.
+### HU03 Confirmar un préstamo
 
-La empresa debe estar ACTIVA y HABIDA. El DNI completo del firmante debe coincidir exactamente con uno de los representantes devueltos para ese RUC. Se comprueba identidad vigente y presencia, elegibilidad y capital global antes de confirmar. Una API caída, sin coincidencias o con documentos ocultos impide continuar; no se completa una identidad por deducción. Cada préstamo fija su representante y copia contractual. Elegir otra persona en un préstamo posterior no le traslada deudas anteriores. El cronograma nace al confirmar y vence cada 30 días.
+- A01. Conserva tres pasos y permite volver sin perder datos.
+- A02. Monto positivo con dos decimales, plazo entero 1–60 y tasa fija.
+- A03. Controla S/ 10 000 globales por responsable y bloquea atrasos/historial no conciliado.
+- A04. No guarda altas nuevas antes de confirmar; fallo revierte la transacción completa.
+- A05. Clave idempotente y controles repetidos en servidor; RPC antiguos no eluden el motor.
 
-Desde Clientes se abre la ficha y Solicitar préstamo. Un cliente de otra agencia se recupera en Nuevo préstamo. La revalidación guardada actualiza la ficha compartida sin generar crédito ni eliminar atrasos.
+### HU04 Generar documentos
 
-Cobranza: Pagos → consultar DNI/RUC/PR- → elegir préstamo → revisar cuotas y origen → confirmar dinero recibido y cobro → constancia. Desde ficha o detalle consulta automáticamente y conserva el contexto.
+- A01. Fechas nuevas a intervalos de 30 días, con cambios de mes, año y bisiestos.
+- A02. Capital amortizado suma el monto y la última cuota termina en cero.
+- A03. Cronograma original no cambia al consultar o pagar.
+- A04. Contrato conserva formato y firmante original, con cierre en firmas.
 
-## Validación del representante de la empresa
+### HU05 Consultar cartera
 
-El asesor ingresa el DNI del representante que solicita y firma. La consulta expresa a API Perú puede devolver varias personas. El sistema compara el DNI completo con la lista del RUC consultado y luego verifica la identidad de quien firma. No se solicitan referencias de propiedad ni documentos adjuntos.
+- A01. Inicio combina cuotas del mes y morosos de la sucursal, sin pagados/judiciales.
+- A02. Mes desde el día 1 hasta el último y semana de lunes a domingo.
+- A03. Búsqueda y filtros recuperan pagados, judiciales y coincidencias de otras sucursales.
+- A04. Sin documento/código no se explora cartera ajena; se mantiene RLS de tablas.
+- A05. Un resultado vacío informa sin mostrar otra identidad.
 
-| Campo | Entrada admitida | Validación |
-| --- | --- | --- |
-| RUC de empresa | Once dígitos con prefijo 20. | Dígito verificador; ACTIVO y HABIDO. |
-| DNI del representante | Ocho dígitos; conserva ceros iniciales. | Coincidencia completa en la lista del RUC. |
-| Representantes API | Puede incluir varias personas. | Sin coincidencia o con datos ocultos, bloquea. |
-| Consulta firmada | Asesor, RUC, fecha y respuesta del proveedor. | Firma válida y antigüedad hasta 30 minutos. |
-| Identidad presencial | DNI original, caducidad y presencia. | Identidad vigente al confirmar. |
-| Capital global | Préstamos personales y por empresas. | Hasta S/ 10 000 por representante. |
+### HU06 Reconocer colores
 
-El DNI admite exactamente ocho dígitos y conserva ceros iniciales. El RUC admite once dígitos, prefijo 10 o 20 y dígito verificador. Una consulta firmada pertenece al asesor y RUC consultados y vence a los 30 minutos. El servidor repite estas comprobaciones al confirmar, sin confiar en la selección del navegador.
+- A01. Una cuota atrasada da rojo al préstamo, aunque otra venza hoy o esta semana.
+- A02. Sin atraso, hoy da amarillo y los otros vencimientos de la semana dan verde.
+- A03. Negro corresponde al préstamo liquidado o cuotas del mes pagadas sin otro atraso.
+- A04. Los colores incluyen texto accesible y cambian con fecha y pagos.
 
-Cambiar el DNI descarta la identidad seleccionada y exige comprobar de nuevo el vínculo. Renovar consulta descarta la validación anterior. Una persona ya verificada puede reutilizar su ficha, pero el asesor confirma DNI original y presencia durante esta atención. Sin identidad vigente o capital disponible no se confirma el préstamo.
+### HU07 Registrar amortizaciones
 
-## Estados y datos que deben conservarse
+- A01. Importe válido, sin sobrepago, aplicado a cuotas antiguas en el orden documentado.
+- A02. Mora al 1 % diario simple, sin capitalización y desde el día siguiente.
+- A03. Reducir la cuota conserva mora acumulada y pausa nueva mora hasta fin del mes.
+- A04. Reactiva sobre saldo el mes siguiente; otras cuotas no amortizadas siguen independientes.
+- A05. Solo capital amortizado libera cupo; pago total deja saldo cero.
+- A06. Huella y fecha impiden cobrar una cotización obsoleta; reintento no duplica.
+- A07. Abonos inmutables y cobro cruzado con origen y responsables conservados.
 
-| Concepto | Estados y regla |
-| --- | --- |
-| Verificación de identidad | Pendiente, Aprobada, Caducada o Rechazada. Aprobada exige identidad confiable, documento vigente y evidencia suficiente de las condiciones exigidas. |
-| Condición de pago del cliente | Sin atrasos (valor interno habilitado) si no tiene cuotas vencidas impagas; Con atrasos si tiene atraso menor de 12 meses; Extrajudicial si al menos una cuota impaga cumple 12 meses de atraso. Son estados automáticos del grupo, con prioridad de Extrajudicial sobre Con atrasos; un historial incompleto se identifica como Pendiente de conciliación. |
-| Validación RUC 20 | Consulta en memoria hasta confirmar. Exige DNI completo coincidente e identidad presencial vigente. No genera solicitud pendiente; las solicitudes documentales anteriores quedan como historial. |
-| Préstamo | Activo mientras quede deuda contractual pendiente; Cancelado por pago total cuando todas sus cuotas estén pagadas. Cancelado no significa anulado. |
-| Cuota | Pendiente antes de vencer o durante su fecha de vencimiento; Vencida desde el día siguiente si no está pagada; Pagada únicamente si existe un cobro confirmado que la cubra. |
+### HU08 Emitir constancia y registrar medio en demostración
 
-Identidad y condición de pago son independientes: el atraso o el DNI caducado bloquean nuevos préstamos, pero no cobros. Pagar no borra verificaciones.
+- A01. Permite efectivo, Yape y transferencia declarados; exige referencia cuando corresponde.
+- A02. Advierte que no verifica ni ejecuta transacciones bancarias.
+- A03. Constancia conserva identidad, importe, cuota, capital, interés, mora y medio del cobro.
+- A04. PDF recuperable solo por sucursal de origen o cobro, sin crear otro pago.
 
-El fallecimiento acreditado bloquea nuevas colocaciones y no se modifica con un selector financiero. Revisar el DNI físico no acredita una consulta oficial de fallecimiento.
+## Verificación y publicación
 
-## Datos y trazabilidad mínimos
+Las pruebas usan datos ficticios y PostgreSQL aislado, con reloj controlado solo en pruebas. Cubren mes/semana, varios atrasos, pausa y reactivación, judicial a doce meses, pagos cruzados, claves, permisos y rollback. No usan producción.
 
-| Registro | Información que conserva |
-| --- | --- |
-| Cliente y verificación | DNI único de la persona y RUC propio de la empresa. La ficha personal se comparte con RUC 10; cada préstamo RUC 20 fija su representante. Conserva nombres exactos, agencia inicial, caducidad, resultado, evidencia, fuente, fecha, asesor y agencia de cada revisión. Renovar agrega una revisión y conserva las anteriores para todas las agencias. |
-| Préstamo y cronograma | Identificador único, cliente, agencia de origen, asesor, fecha, monto, plazo, TEA, tasa mensual y cuotas originales con interés, amortización y saldo programado. |
-| Pago y aplicación | Identificador único, préstamo, cuotas cubiertas, importe, fecha y hora, asesor y agencia de cobro. La aplicación distingue capital e interés según el cronograma guardado. |
-| Situación vigente | Total pagado, deuda contractual pendiente, capital pendiente, cuotas vencidas, antigüedad del atraso y fecha de actualización. Se derivan de datos conciliados y pagos confirmados. |
-
-La fecha de operación y el corte diario se interpretan en la zona horaria de Perú. Los estados se actualizan al cambiar el día y después de un pago; también se verifican al consultar y antes de autorizar un nuevo préstamo, aunque nadie haya abierto el sistema durante varios días.
-
-## Criterios de cálculo del cronograma
-
-| Parámetro | Criterio adoptado |
-| --- | --- |
-| TEA | 30 % efectiva anual, fija y no editable. |
-| Tasa mensual | TEM = (1 + 0,30)^(1/12) − 1 = 2,210445 % aproximadamente. Equivale a (1 + 0,30)^(30/360) − 1 bajo la base convencional de 360 días adoptada. |
-| Amortización | Sistema francés con cuota mensual constante. Interés del mes = capital anterior × TEM; amortización = cuota − interés. La última cuota ajusta los redondeos. |
-| Vencimientos | Intervalos de 30 días desde la fecha de operación: fecha original más 30 por el número de cuota. Los cronogramas confirmados antes de este cambio permanecen intactos. |
-| Bisiestos | Un préstamo del 31/01/2028 vence el 01/03/2028, 31/03/2028 y 30/04/2028. Uno del 22/10/2026 vence el 21/11/2026, 21/12/2026 y 20/01/2027. |
-| Convención | La tasa por período usa 30/360 y los nuevos vencimientos se separan por 30 días. No se ajustan fines de semana. El umbral extrajudicial conserva los doce meses calendario. |
-| Redondeo y cargos | De 1 a 60 cuotas, dos decimales y saldo final cero. Sin comisiones, seguros, penalidades ni recargos por atraso. |
-| Importes informativos | Interés total programado = suma de intereses; total programado = suma de cuotas; deuda pendiente = total programado menos cobros confirmados. El capital pendiente excluye intereses futuros. |
-| Atrasos sin recargos | El atraso no incrementa el importe de las cuotas. Se conservan vencimientos, días de atraso, condición de pago y bloqueo de nuevos préstamos. |
-
-La confirmación del cobro comprueba las cuotas y el importe consultado. Si cambiaron durante la revisión, exige actualizar antes de cobrar.
-
-## Planificación del sprint
-
-Sprint N.º 1: Acceso, préstamos y pago básico de cuotas.
-
-Objetivo del sprint: atender al cliente desde su verificación hasta el préstamo y el cobro de cuotas, con consulta por agencia, control de capital global y actualización automática de la condición de pago.
-
-Resultado de la entrega: préstamos y cronogramas recuperables, pagos trazables entre agencias y bloqueo de nuevas colocaciones cuando existe atraso, documento vencido o verificación insuficiente.
-
-| N.º | HU | Historia de usuario | Dependencia |
-| --- | --- | --- | --- |
-| 1 | HU-01 | Iniciar sesión | Identifica asesor y agencia. |
-| 2 | HU-02 | Cerrar sesión | Protege el acceso y los borradores. |
-| 3 | HU-03 | Validar y registrar cliente | Define identidad y vigencia. |
-| 4 | HU-04 | Registrar préstamo | Requiere cliente elegible y capital disponible. |
-| 5 | HU-05 | Generar y entregar cronograma | Se confirma junto con el préstamo. |
-| 6 | HU-06 | Consultar clientes y cartera propia | Recupera fichas y cronogramas. |
-| 7 | HU-07 | Registrar pago de cuotas | Requiere préstamo y cronograma confirmados. |
-| 8 | HU-08 | Actualizar estados automáticamente | Integra vencimientos, pagos y elegibilidad. |
-
-Días 1 y 2: ajustar acceso, permisos por agencia, identidad y datos. Días 3 y 4: integrar cronograma, pagos y estados automáticos. Día 5: probar el flujo completo, desplegar y preparar la demostración.
-
-## Épica Gestionar acceso
-
-Permitir el acceso exclusivo de asesores autorizados con una de las cinco agencias asignadas. La creación de cuentas y recuperación de contraseñas quedan fuera del sprint.
-
-### HU-01 Iniciar sesión
-
-Como asesor de ventas, quiero iniciar sesión con mi cuenta autorizada, para operar desde la agencia que tengo asignada.
-
-#### Criterios de aceptación
-
-- **CA01. Credenciales obligatorias:** Solicita correo y contraseña; los campos vacíos impiden continuar.
-
-- **CA02. Acceso autorizado:** Solo ingresa una cuenta válida y activa. El rechazo de credenciales no identifica cuál falló.
-
-- **CA03. Agencia de sesión:** Obtiene asesor y agencia de la cuenta; no permite elegir otra agencia ni usar General.
-
-- **CA04. Protección efectiva:** Pantallas y operaciones requieren sesión y permisos, incluso por URL directa o solicitudes alteradas.
-
-- **CA05. Login limpio:** No muestra accesos rápidos ni contraseñas de demostración.
-
-- **CA06. Resultado:** Abre Préstamos con cartera propia. La cabecera muestra nombre y rol, agencia, fecha de Perú y contador, en ese orden.
-
-- **CA07. Sesión única:** Otro inicio válido de la misma cuenta reemplaza al anterior. La base lo bloquea y la interfaz lo detecta en hasta 15 segundos con conexión; las pestañas comparten sesión.
-
-- **CA08. Inactividad:** Cierra tras 15 minutos sin interacción. Teclado, puntero y desplazamiento renuevan actividad con envíos limitados; el sondeo no renueva. Usa tiempo del servidor y no reactiva sesiones vencidas.
-
-### HU-02 Cerrar sesión
-
-Como asesor de ventas, quiero cerrar mi sesión, para impedir que otra persona opere con mi cuenta.
-
-#### Criterios de aceptación
-
-- **CA01. Opción disponible:** Cerrar sesión permanece visible durante una sesión activa.
-
-- **CA02. Finalización:** Invalida la sesión actual y vuelve al acceso. Las rutas protegidas exigen nuevo ingreso; cerrar una sesión antigua no revoca una posterior de otra computadora.
-
-- **CA03. Borradores:** Advierte antes de abandonar manualmente datos sin confirmar. El cierre obligatorio pierde borradores; las verificaciones guardadas y operaciones confirmadas permanecen.
-
-- **CA04. Aviso de vencimiento:** Contador ámbar en los últimos dos minutos y rojo en el último. El aviso ofrece Continuar sesión o Cerrar sesión; continuar exige sesión aún válida.
-
-- **CA05. Cierre obligatorio:** Inactividad, sesión reemplazada o cuenta sin acceso bloquean operaciones y devuelven al inicio con el motivo.
-
-## Épica Gestionar préstamos y cobranza
-
-Las HU-03 a HU-08 comparten identidad, préstamos, cronogramas y pagos. La condición financiera se deriva de las obligaciones del cliente y no se cambia manualmente. Los datos contractuales confirmados permanecen sin edición; los pagos se registran como nuevas operaciones.
-
-### HU-03 Validar y registrar cliente
-
-Como asesor de ventas, quiero verificar la identidad y vigencia del DNI, para registrar un cliente confiable o revalidar su ficha antes de un nuevo préstamo.
-
-#### Criterios de aceptación
-
-- **CA01. Documento admitido:** DNI peruano de ocho dígitos; RUC de once, prefijo 10 o 20 y dígito verificador. Conserva ceros iniciales y valida en pantalla y servidor. Extranjería y otros prefijos quedan fuera.
-
-- **CA02. Entrada y borrador:** Reutiliza la ficha vigente entre agencias sin duplicar consultas de DNI. Personas y empresa permanecen en memoria hasta confirmar el préstamo. Cambiar DNI repite vínculo e identidad; no edita nombres. Abandonar descarta el borrador.
-
-- **CA03. Identidad exacta:** Consulta identidad para nuevos o revalidaciones. Nombres y apellidos originales no se editan; cambiar documento exige repetir su comprobación.
-
-- **CA04. Vigencia acreditada:** Registra caducidad y confirma DNI original y presencia con dos casillas. Genera referencias descriptivas; esta revisión no acredita una consulta oficial de fallecimiento.
-
-- **CA05. Estados separados:** Verificación Pendiente, Aprobada, Caducada o Rechazada, separada de la condición de pago. Fallecido no es una condición financiera editable.
-
-- **CA06. Caducidad automática:** El DNI es vigente hasta su caducidad inclusive. Desde el día siguiente bloquea nuevos préstamos; revalidar exige revisar el documento renovado.
-
-- **CA07. Fallo o rechazo:** Documento inexistente o consulta inconclusa impiden verificar. Un fallo técnico no se guarda como rechazo; permite reintentar y no bloquea pagar deudas existentes. El aviso de Pagos exige deuda pendiente del RUC consultado.
-
-- **CA08. Revalidación independiente:** Desde ficha consulta automáticamente el documento fijo y regresa al guardar. Conserva evidencia, fecha, asesor, agencia e historial compartido; permite actualizar datos vigentes y no elimina atrasos.
-
-- **CA09. SUNAT y alcance:** SUNAT compara razón social, estado, condición y domicilio. Permite guardar consulta firmada sin cambios o con observaciones. No edita datos externos ni revalida DNI, propiedad o facultades; no hay actualización periódica.
-
-- **CA10. Representación:** RUC 20 consulta API Perú y exige DNI completo coincidente con un representante de ese RUC. Admite varias personas y elige quien solicita y firma. Documentos ocultos, respuesta vacía o fallo impiden continuar. No pide propietario ni certificados; conserva verificación de identidad y presencia.
-
-- **CA11. Consulta firmada:** El flujo vigente no exige referencias documentales ni cargas. La consulta de representantes se firma con asesor y RUC y vence a los 30 minutos. El servidor valida firma, RUC y DNI al confirmar; no acepta un vínculo declarado solo por el navegador.
-
-- **CA12. Corrección visible:** El DNI admite ocho dígitos y conserva ceros iniciales. Cambiarlo limpia la persona y exige validar el nuevo vínculo. Renovar consulta descarta la validación previa; Atrás conserva el borrador y las condiciones.
-
-
-### HU-04 Registrar préstamo
-
-Como asesor de ventas, quiero registrar el monto y plazo de un cliente elegible, para formalizar su préstamo sin superar el capital permitido.
-
-#### Criterios de aceptación
-
-- **CA01. Cliente previo:** Reutiliza cliente y documento desde HU-03 o ficha, sin volver a escribir identidad ni abrir otro buscador.
-
-- **CA02. Elegibilidad automática:** Exige identidad vigente, sin atrasos, historial conciliado, capital y autorización cuando corresponda. DNI personal no exige estado SUNAT del RUC 10 asociado. Por RUC exige ACTIVO/HABIDO. RUC 20 añade coincidencia del DNI en la API y presencia del representante; confirma inmediatamente al superar los controles.
-
-- **CA03. Datos de sesión:** Fecha de Perú, agencia y asesor provienen de la sesión y no son editables.
-
-- **CA04. Monto:** Inicial 0.00, punto fijo y solo dígitos en soles y dos cifras de centavos. Mínimo S/ 0.01 y máximo disponible, hasta S/ 10 000; cero, signos, letras o precisión adicional impiden continuar.
-
-- **CA05. Capital global:** Suma préstamos personales, RUC 10 y préstamos RUC 20 de la misma persona en las cinco agencias, hasta S/ 10 000. Cada préstamo RUC 20 fija su representante; cambiarlo en otro préstamo no traslada deuda. Solo amortización pagada libera cupo.
-
-- **CA06. Concurrencia:** Repite elegibilidad y cupo al confirmar de forma transaccional para impedir exceder el capital con solicitudes simultáneas.
-
-- **CA07. Plazo y tasa:** Plazo inicial 0; solo enteros de 1 a 60 para continuar. TEA fija del 30 %, no porcentaje plano para cualquier duración.
-
-- **CA08. Confirmación conjunta:** Revisar cronograma no guarda. Confirmar crea personas, empresa, préstamo, copia contractual y cuotas en una transacción, o revierte todo. No crea solicitud pendiente ni pide PDF. Firma de consulta mayor de 30 minutos exige renovarla; reintentar no duplica operaciones.
-
-- **CA09. Resultado protegido:** El préstamo pertenece a la agencia de sesión y añade allí al titular sin duplicar ficha ni trasladar préstamos. No permite editar ni anular lo confirmado.
-
-- **CA10. Pasos y regreso:** Cliente → Condiciones → Cronograma, también para RUC 20. Tipo modificable solo en identificación. Sin Documentación, Ver solicitudes, Actualizar revisión ni Ir a clientes. Atrás conserva el borrador; salir por enlaces protegidos advierte de datos pendientes. Cambiar DNI exige validar de nuevo.
-
-### HU-05 Generar y entregar cronograma
-
-Como asesor de ventas, quiero generar y entregar el cronograma, para que el cliente conozca sus cuotas mensuales, intereses y vencimientos.
-
-#### Criterios de aceptación
-
-- **CA01. Entradas:** Usa monto, fecha, plazo y TEA del préstamo; genera una cuota por mes.
-
-- **CA02. Cálculo:** TEM = (1 + 0,30)^(1/12) − 1, aproximadamente 2,210445 %. Sistema francés: interés sobre saldo y amortización como cuota menos interés.
-
-- **CA03. Fechas cada 30 días:** Suma 30 días por cuota a la fecha del préstamo. Considera cambios de mes, año y bisiestos, sin ajuste por fines de semana. Conserva las fechas de cuotas ya confirmadas.
-
-- **CA04. Detalle:** Muestra número, vencimiento, cuota, interés, amortización y saldo; identifica titular, código, agencia, monto, plazo, TEA, TEM y totales.
-
-- **CA05. Redondeo y cargos:** Dos decimales y última cuota ajustada a saldo cero. Sin comisiones, seguros, penalidades ni recargos por atraso.
-
-- **CA06. Consistencia:** Guarda el cronograma confirmado sin recalcularlo al consultar o pagar. RUC 20 conserva empresa, RUC, representante y DNI originales en el préstamo; otra persona posterior no cambia el contrato ni la deuda anterior. Solo emite contrato para un préstamo confirmado y bloquea si falta la copia completa del firmante.
-
-- **CA07. Descarga e impresión:** Cronograma agrupa PDF e impresión. Contrato agrupa Word e impresión/guardar PDF, con plantilla adaptada del profesor que termina en las firmas, con nombre, DNI y calidad del firmante, sin anexo de condiciones. Descargar de nuevo no crea préstamo.
-
-- **CA08. Caso financiero:** Para S/ 1 000 a seis meses: primeras cinco cuotas S/ 179,80 y última S/ 179,77; capital S/ 1 000, interés S/ 78,77 y total S/ 1 078,77.
-
-- **CA09. Caso de calendario:** Desde 22/10/2026 vence el 21/11/2026, 21/12/2026 y 20/01/2027. Desde 31/01/2028 usa 01/03/2028 y 31/03/2028; la tasa por período se mantiene.
-
-### HU-06 Consultar clientes y cartera propia
-
-Como asesor de ventas, quiero consultar clientes y la cartera de mi agencia, para conocer su situación y recuperar los cronogramas autorizados.
-
-#### Criterios de aceptación
-
-- **CA01. Cartera propia:** Solo operaciones originadas en la agencia, de más recientes a antiguas; también se restringe detalle y servidor.
-
-- **CA02. Listado y filtros:** Activos por defecto; filtros Activos/Cancelados/Todos y Personas/Empresas/Todos. Busca DNI, RUC o PR-. Documento muestra DNI personal o RUC empresarial, con monto, plazo, fecha, estado y detalle.
-
-- **CA03. Clientes de la agencia:** Titulares y representantes de préstamos confirmados locales, incluidos pagados. DNI/RUC 10 figura en Personas con DNI y en Negocios y empresas con RUC; Todos conserva una fila. Identidad y cobros ajenos no incorporan personas a la cartera.
-
-- **CA04. Ficha y privacidad de cartera:** DNI/RUC 10 comparten ficha; RUC 20 conserva su empresa y muestra el representante actual. Repetir el RUC permite otro préstamo con representante validado por API, sin alterar contratos ni responsables anteriores. El detalle mantiene privacidad por agencia.
-
-- **CA05. Continuar atención:** Solicitar préstamo ofrece DNI/RUC 10 si existen ambos y exige elegibilidad y cupo. Para RUC 20 abre la validación del representante antes de determinar su capital. Revalidar datos ofrece DNI/RUC 10 o SUNAT para RUC 20. Incluye Consultar para pagar y Ver historial.
-
-- **CA06. Resumen del detalle:** Detalle muestra Total a pagar, Total pagado y Saldo por pagar, con estado, TEA, TEM e interés total; diseño adaptable a móvil.
-
-- **CA07. Cuotas y acceso al cobro:** Registrar pago carga el préstamo y cuotas automáticamente con código/tipo fijos y regreso al mismo detalle. Desplaza al titular; no confirma el cobro.
-
-- **CA08. Cobro entre agencias:** Pagos localiza deudas entre agencias por DNI, RUC o código. No incorpora préstamos ajenos a la cartera ni habilita sus detalles ordinarios.
-
-- **CA09. Documento y resultados vacíos:** Recupera documentos sin alterar el préstamo. Una búsqueda vacía informa que no hay coincidencias, sin mostrar registros ajenos.
-
-- **CA10. Formato de búsqueda:** DNI de ocho dígitos y RUC válido de once. PR- fijo más ocho hexadecimales en mayúsculas; pegar código completo no duplica prefijo. Entrada inválida impide consultar.
-
-- **CA11. Confirmación directa:** Nuevo préstamo RUC 20 confirma directamente. El menú retira Solicitudes de préstamo y la base bloquea nuevos envíos y evaluaciones documentales. Conserva solicitudes previas y sus documentos como historial; no modifica préstamos anteriores.
-
-
-### HU-07 Registrar pago de cuotas
-
-Como asesor de ventas, quiero registrar el pago de cuotas de un préstamo, incluso de otra agencia, para actualizar la deuda y entregar constancia del cobro.
-
-#### Criterios de aceptación
-
-- **CA01. Localización:** DNI o RUC 10 reúne préstamos personales y los RUC 20 vinculados a esa persona al confirmar. RUC 20 reúne préstamos de esa empresa, incluso con distintos representantes. PR- identifica un préstamo. Permite cobrar entre agencias sin cambiar el responsable; desde ficha o detalle conserva contexto y regreso.
-
-- **CA02. Datos de revisión:** Muestra titular, código, agencia de origen, deuda y cuotas. No exige DNI vigente, RUC habilitado ni ausencia de atrasos para pagar.
-
-- **CA03. Selección:** Cuotas completas consecutivas desde la pendiente más antigua del préstamo. Admite la próxima cuota sin recalcular; excluye abonos parciales y pagos extraordinarios a capital.
-
-- **CA04. Importe y confirmación:** Suma el capital y el interés original de las cuotas seleccionadas, sin recargos por atraso; el importe no es editable. Exige confirmar dinero recibido y aceptar el cobro; no integra un banco.
-
-- **CA05. Trazabilidad:** Guarda identificador, fecha/hora, asesor, agencia de cobro, préstamo y aplicación por cuota. Conserva origen y emite constancia recuperable desde origen o agencia de cobro.
-
-- **CA06. Registro consistente:** La clave evita duplicar el mismo reintento y se rechazan cuotas ya cobradas. Un fallo no deja aplicaciones incompletas. Si se pierde la respuesta, revisar historial antes de iniciar otro cobro.
-
-- **CA07. Efectos:** Marca cuotas pagadas, reduce deuda y capital por su amortización y recalcula condición. Pago total cancela el préstamo.
-
-- **CA08. Conservación:** No modifica el cronograma ni desmarca pagos confirmados. Reversos y devoluciones quedan fuera; la constancia no es comprobante tributario.
-
-- **CA09. Validación de búsqueda:** Valida documento o PR- antes de consultar, según HU-06 CA10. Un error no muestra otras identidades.
-
-- **CA10. Relación con la agencia:** Cobrar en otra agencia registra quién recibió el dinero, sin cambiar origen ni incorporar al cliente a su listado.
-
-- **CA11. Cambio de consulta:** Solo la búsqueda general permite editar documento/tipo. Cualquier cambio limpia resultados, cuotas y confirmación y descarta respuestas antiguas; los flujos fijos conservan su origen.
-
-- **CA12. Desplazamiento y revisión:** Elegir préstamo o cargar resultado único enfoca y desplaza al titular. Una lista múltiple o cambiar cuotas no repiten el movimiento; respeta reducir animaciones y foco accesible.
-
-### HU-08 Actualizar estados automáticamente
-
-Como asesor de ventas, quiero que el sistema determine la deuda y condición del cliente, para impedir nuevos préstamos cuando tenga cuotas atrasadas sin cambiar estados manualmente.
-
-#### Criterios de aceptación
-
-- **CA01. Fecha de referencia:** Fecha de Perú: una cuota impaga de hoy vence al día siguiente.
-
-- **CA02. Condición global:** Considera persona y empresas entre agencias. Extrajudicial desde doce meses de la cuota impaga más antigua; Con atrasos con menor atraso; Sin atrasos sin vencidas. Historial incompleto queda Pendiente de conciliación.
-
-- **CA03. Alcance de la etiqueta:** Extrajudicial es clasificación académica, sin iniciar trámite jurídico ni permitir selección manual de la condición.
-
-- **CA04. Actualización efectiva:** Recalcula después de pagar, al cambiar el día y al consultar o confirmar, aunque el corte diario no se haya ejecutado.
-
-- **CA05. Regularización:** Cubrir lo vencido regulariza sin anticipar cuotas futuras. El antecedente permanece: nuevo crédito requiere asesor autorizado, motivo, ausencia de vencidas e historial conciliado, sin omitir identidad, RUC o cupo.
-
-- **CA06. Independencia de identidad:** Pagar o regularizar no borra verificaciones. Un DNI caducado sigue bloqueando nuevas colocaciones hasta revalidar.
-
-- **CA07. Capital y cierre:** Disponible = límite menos capital pendiente global. Los intereses no liberan cupo; terminar el plazo no cancela deuda.
-
-- **CA08. Caso de umbral:** Cuota del 15/10/2026: pendiente ese día, vencida el 16/10/2026 y extrajudicial el 15/10/2027 si sigue impaga.
-
-- **CA09. Datos incompletos:** Un historial no conciliado no se declara ficticiamente pagado o con atrasos y bloquea nuevos préstamos hasta completarse.
-
-## Criterios de finalización del incremento
-
-La entrega debe demostrar las ocho HU integradas, permisos por agencia, cálculo financiero, cobro sin duplicados y estados automáticos. Se conservan operaciones confirmadas e historial. Las pruebas y el despliegue se verifican sobre la misma versión; las funciones fuera del alcance no se presentan como implementadas.
-
-## Casos de verificación de la entrega
-
-| Caso | Resultado esperado |
-| --- | --- |
-| Acceso y sesiones | Cuenta activa, contador de 15 minutos y renovación válida. Otro navegador reemplaza la sesión; cerrar la anterior no revoca la nueva. |
-| Identidad y representación | RUC 20: DNI de un representante devuelto por API, identidad y presencia verificadas. Prueba varios representantes, DNI con ceros y datos ocultos; no pide propietario, referencia ni certificado. |
-| Cliente nuevo y borradores | Antes de confirmar no guarda personas ni empresa. Un fallo de API o DNI sin coincidencia impide continuar. Confirmar crea una sola operación; fallo transaccional revierte todo. Atrás conserva el borrador. |
-| Agencias y fichas | Cartera local sin incorporar titulares por cobro ajeno. DNI/RUC 10 en ambos filtros, una fila en Todos. Empresa y representante visibles por préstamos locales; deuda fijada por préstamo. |
-| RUC y elegibilidad | RUC observado bloquea ese RUC, sin impedir DNI elegible ni pagos. Aviso de Pagos solo con deuda del RUC exacto. Fallo técnico no es rechazo; revalidar conserva historial y atrasos. |
-| Monto plazo y capital | Solo dígitos, S/ 0.01 hasta el disponible global de S/ 10 000 y de 1 a 60 meses. Pagar libera únicamente el capital amortizado. |
-| Cronograma y documentos | Comprueba el ejemplo de S/ 1 000, redondeos, meses de 28 a 31 días y bisiestos. Descargas e impresión conservan las condiciones e identidad del préstamo. |
-| Cobro entre agencias | DNI/RUC 10 reúne préstamos de la persona y empresas donde es responsable. RUC 20 muestra solo esa empresa. Cobra cuotas consecutivas, conserva origen y libera cupo del representante original. |
-| Contexto y navegación | Desde ficha o detalle los campos quedan fijos y el regreso conserva el origen. Búsqueda general limpia resultados al cambiar documento/tipo; seleccionar préstamo desplaza al titular una vez. |
-| Concurrencia y reintentos | No excede capital ni duplica préstamos o cobros. Confirma con firma vigente y controles repetidos. Préstamos de varias empresas suman al mismo representante; cambiarlo no traslada deuda. |
-| Atrasos y regularización | Prueba vencimiento, día siguiente y doce meses. Regularizar no anticipa cuotas futuras; conserva antecedente y exige autorización especial para nuevo crédito. |
-| Conciliación y cierre | Un historial incompleto bloquea nuevas colocaciones; cancelar exige pago total. Pagar no elimina identidad ni su caducidad, y quedan historial y constancias. |
-| Entradas y restricciones | Validar RUC y DNI, conservar ceros iniciales y rechazar caracteres o longitudes inválidas. Cambiar DNI exige nueva coincidencia. Una máscara o un fallo de API impide continuar; las consultas caducadas se renuevan. |
-| Interfaz y conservación del flujo | Sin Ir a clientes ni documentación en Nuevo préstamo. Atrás conserva personas y condiciones; cambiar DNI reinicia la validación del vínculo. Revisar escritorio y móvil, foco y separación de botones. |
+Las reglas provisionales deben contrastarse con las respuestas del profesor antes de considerarlas definitivas. La entrega incluye una migración pendiente: no acredita aplicación de Supabase ni despliegue. Se verifica primero el commit que suba el usuario y luego se coordina la publicación autorizada.

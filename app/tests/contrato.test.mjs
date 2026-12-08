@@ -18,12 +18,12 @@ for(const [name,p] of [['ruc20-propietario-firma',same],['ruc20-representante-di
 assert.deepEqual(sample.identidad_contrato,snapshot);
 const bloques=JSON.parse(fs.readFileSync(new URL('../templates/contrato-texto.json',import.meta.url),'utf8'));assert.equal(bloques.at(-1).tipo,'tabla');assert.ok(bloques.at(-1).filas.flat().some(c=>c.includes('{{FIRMANTE}}')&&c.includes('{{CALIDAD_FIRMANTE}}')));assert.ok(bloques.at(-1).filas.flat().some(c=>c.includes('Firma')));assert.equal(/moratori|Condiciones particulares del préstamo/.test(JSON.stringify(bloques)),false);
 assert.equal(Object.keys(z.files).length,Object.keys(new PizZip(template).files).length,'Conserva las partes y formato del Word');
-// Descargar e imprimir recorren la misma ruta real, con la sesión y lectura RLS simuladas.
+// Descargar e imprimir recorren la ruta real; el RPC exige sesión y préstamo confirmado.
 let actual=sample,autenticado=true;const filtros=[];
 const routeSource=fs.readFileSync(new URL('../src/app/api/prestamos/[id]/contrato/route.ts',import.meta.url),'utf8');
 const routeModule={exports:{}};
 const chain={select:()=>chain,eq:(k,v)=>{filtros.push([k,v]);return chain;},maybeSingle:async()=>({data:actual?.estado==='confirmado'?actual:null})};
-const mocks={'node:fs/promises':{readFile:async()=>template},'node:path':{default:{join:(...p)=>p.join('/')}},'next/server':{NextResponse:{json:(d,init)=>Response.json(d,init)}},'@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:autenticado?{id:'asesor-prueba'}:null}})},from:()=>chain})},'@/lib/contrato':{camposContrato,completarTexto,escapar,generarContratoDocx},'../../../../../../templates/contrato-texto.json':{default:bloques}};
+const mocks={'node:fs/promises':{readFile:async()=>template},'node:path':{default:{join:(...p)=>p.join('/')}},'next/server':{NextResponse:{json:(d,init)=>Response.json(d,init)}},'@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:autenticado?{id:'asesor-prueba'}:null}})},from:()=>chain,rpc:async(name,args)=>{assert.equal(name,'final_detalle');assert.equal(args.p_id,sample.id);filtros.push(['rpc',name]);return {data:actual?.estado==='confirmado'?actual:null};}})},'@/lib/contrato':{camposContrato,completarTexto,escapar,generarContratoDocx},'../../../../../../templates/contrato-texto.json':{default:bloques}};
 new Function('require','exports',ts.transpileModule(routeSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)((n)=>{if(!(n in mocks))throw new Error('Import no simulado '+n);return mocks[n];},routeModule.exports);
 const request=(format)=>({nextUrl:new URL('https://prueba.local/api/prestamos/'+sample.id+'/contrato'+(format?'?formato=imprimir':''))});
 const get=(format)=>routeModule.exports.GET(request(format),{params:Promise.resolve({id:sample.id})});
@@ -31,7 +31,7 @@ for(const p of [sample,same,solo,negocio]){
  actual={...p,estado:'confirmado'};const word=await get(false);assert.equal(word.status,200);assert.ok(word.headers.get('content-type').includes('wordprocessingml'));assert.ok(new PizZip(Buffer.from(await word.arrayBuffer())).file('word/document.xml').asText().includes(escapar(camposContrato(p).CLIENTE)));
  const printed=await get(true);assert.equal(printed.status,200);const html=await printed.text();assert.ok(html.includes(escapar(camposContrato(p).CLIENTE)));assert.ok(html.includes(escapar(camposContrato(p).FIRMANTE)));assert.ok(html.includes('white-space:pre-line'));assert.equal(html.includes('{{'),false);
 }
-assert.ok(filtros.some(([k,v])=>k==='estado'&&v==='confirmado'));
+assert.ok(filtros.some(([k,v])=>k==='rpc'&&v==='final_detalle'));
 actual=null;assert.equal((await get(false)).status,404,'Una solicitud sin préstamo no tiene contrato');
 actual={...sample,estado:'borrador'};assert.equal((await get(false)).status,404);
 actual={...sample,estado:'confirmado',identidad_contrato:{...snapshot,representante:null}};assert.equal((await get(false)).status,409);assert.equal((await get(true)).status,409);

@@ -1,53 +1,39 @@
-# Pruebas de operaciones
+# Pruebas del examen final
 
-PostgreSQL aislado en memoria con PGlite, roles, RLS y pgcrypto, en Node.js 24. Datos ficticios; sin Supabase real ni consumo del proveedor.
+Datos ficticios, Node.js 24 y PostgreSQL aislado con PGlite. No conecta con Supabase real ni consume APIs. Desde `app/tests`: `npm.cmd ci` y `npm test`. Desde `app`: `npm.cmd run lint` y `npm.cmd run build`.
 
-Desde `app/tests`:
+## Suite vigente
 
-```powershell
-npm.cmd ci
-npm test
-```
+`examen-final.test.mjs` construye el esquema anterior y aplica `20261208171457_examen_final_cartera_mora_registro_manual.sql`. Usa un reloj controlado únicamente en esa base de prueba.
 
-Ejecuta nueve suites: documentos-empresa, agencias, borradores, ruc, representaciones, solicitudes, contrato, api-peru y ruc20-directo. Las migraciones históricas permanecen como regresión; sus recorridos documentales no describen el flujo vigente.
+Comprueba registro manual, nombres/documentos, rollback, copia contractual, idempotencia, intervalos de 30 días, límite compartido, distintos representantes, mes calendario, semanas lunes–domingo, colores, mora desde el día siguiente, abonos, pausa hasta fin de mes y reactivación. También cobro cruzado, liberación de capital, comprobantes, cotización obsoleta, judicial a doce meses, ocultamiento de pagados/judiciales, búsqueda global controlada, RLS e inmutabilidad.
 
-## RUC 20 directo
+La regla de mora es provisional y debe cotejarse con las preguntas al profesor. Las pruebas verifican ese comportamiento concreto; no lo convierten en una respuesta oficial.
 
-`ruc20-directo.test.mjs` aplica hasta `20261023020208_ruc20_directo_representante.sql` y comprueba:
+## Regresión
 
-- DNI completo de un representante del RUC, varios representantes, datos ocultos o ajenos.
-- Firma alterada, consulta vencida, otro asesor/RUC, presencia y reversión de altas fallidas.
-- Confirmación sin solicitud ni archivo y reintento idempotente.
-- Dos empresas del mismo representante y límite compartido con préstamos personales.
-- Otro representante para la misma empresa sin cambiar deuda ni contrato anteriores.
-- Cobro por DNI/RUC, RLS por agencia y cuotas cada 30 días.
-- Atraso del responsable original, cobro cruzado y liberación solo de su capital amortizado.
-- RPC documental anterior bloqueado y ejecución anónima denegada.
+`npm test` incluye diez suites: documentos-empresa, agencias, borradores, ruc, representaciones, solicitudes, contrato, api-peru, ruc20-directo y examen-final. Las suites anteriores prueban su versión histórica del esquema. Sus flujos de certificados o APIs no son el flujo actual, que es manual.
 
-PGlite serializa transacciones; no equivale a prueba de carga concurrente remota. No generar datos ficticios en producción.
+No aplicar automáticamente todas las migraciones a esas suites: algunas comprueban que la versión histórica no tenía mora ni pagos parciales. La suite final sí aplica las nuevas reglas y sus permisos.
 
-## API y contratos
+PGlite serializa transacciones; esta comprobación no equivale a carga concurrente remota. El bloqueo y los reintentos se verifican con operaciones y cotizaciones obsoletas en la base aislada.
 
-`api-peru.test.mjs`: normalización, cliente HTTP y ruta real con proveedor simulado; varios representantes, ceros iniciales, máscaras, vacíos, errores, cuota agotada, sesión y firma. Fechas cada 30 días en cambios de mes, año y bisiestos; simulaciones históricas conservadas.
+## Interfaz aislada
 
-`contrato.test.mjs`: campos, XML seguro, identidad congelada, firma con nombre/DNI/calidad, RUC 20, DNI/RUC 10, copia incompleta y cierre en firmas. No cambia plantilla. Ejemplos ficticios de QA: `CONTRATOS_PRUEBA_DIR=/ruta/temporal node contrato.test.mjs`.
+`servidor-final.mjs` prepara la suite final, crea datos ficticios de cada color y sirve un contrato mínimo de Auth/REST local en `127.0.0.1:54329`. Nunca se despliega a producción. Incluye un reloj de QA fijado al 08/12/2026. El servidor anterior es histórico y no prepara el examen final.
 
-## Regresión histórica
+Para prueba manual local, usar temporalmente `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329` y una clave pública ficticia en un entorno local separado. No reemplazar el .env.local de producción. Iniciar el servidor de QA con `node tests/servidor-final.mjs`, y Next en otra terminal con `npm.cmd run dev -- --port 3001`. Cuentas sintéticas del servidor: `trujillo@test.local` y `chimbote@test.local`, con cualquier contraseña ficticia. Esas cuentas no existen en el sistema real. La fecha del navegador debe corresponder al reloj del escenario para comparar las fechas de simulación.
 
-Documentos-empresa verifica referencias retiradas. Representaciones y solicitudes prueban sus migraciones, Storage sintético, propietario pendiente y evaluación. Esas pruebas no habilitan nuevos préstamos por esa vía; la suite directa verifica su bloqueo.
+Recorrido a verificar: login → colores de la cartera → préstamo manual → Atrás conservando monto/plazo → cronograma → confirmación → abono parcial → constancia y descargas. Recuperar ficha y revisar cronograma no deben registrar nuevas personas. Comprobar DNI/RUC 10/RUC 20, dos representantes, vistas móvil/escritorio y búsqueda desde otra sucursal. No deben existir peticiones a APIs de identidad.
 
-Agencias, borradores y ruc cubren identidad, firmas, altas, privacidad, capital, pagos sin recargos y reintentos. Ruc comprueba ausencia de columnas, funciones y parámetros de cargos por atraso.
+## Casos límite
 
-Pruebas adicionales desde `app`: `node tests/modalidad.test.mjs`, `node tests/revalidacion-pagos.test.mjs`, `node tests/fichas-grupo.test.mjs`, `node tests/sesiones.test.mjs`. Cada una usa su versión del esquema; no aplicar sesiones sin su contexto.
+- Día del vencimiento, día siguiente, fin de mes, primero del siguiente y doce meses calendario.
+- Semana que cruza de mes: primero manda el filtro mensual; búsqueda permite localizar la cuota verde fuera del mes inicial.
+- Dos cuotas vencidas: un abono que reduce una no suspende automáticamente la otra.
+- Abono que solo paga mora, dos abonos el mismo día y pago total con mora.
+- DNI con ceros, RUC inválido, nombres vacíos/puntuación, sobrepago, cotización de ayer y clave reutilizada con otros datos.
+- Préstamo anterior con pagos históricos: sin recálculo ni mora retroactiva y sin duplicar amortización.
+- Otra sucursal sin búsqueda exacta rechazada, sin abrir RLS ni permitir leer una constancia ajena sin origen/cobro.
 
-## Comprobación en navegador
-
-RUC 20: consultar empresa, ingresar DNI, validar vínculo e identidad/presencia, condiciones, cronograma y confirmación. Sin propietario, documentación, certificado ni evaluación posterior. Antes de confirmar no crea personas ni empresa. Atrás conserva datos; cambiar DNI exige validar nuevamente. Revisar escritorio, móvil, foco y separación de botones.
-
-Con cuenta real, comprobar múltiples representantes y DNI completo. Sin coincidencia completa o con fallo no continúa. Esta comprobación sigue pendiente: las respuestas simuladas no prueban datos ni cuota reales.
-
-Repetir RUC permite otro préstamo y representante elegible sin trasladar deuda. Cobrar libera cupo del responsable original. Verificar también DNI/RUC 10 y cartera local.
-
-Sesiones: dos navegadores, reemplazo, cierre antiguo que no revoca la nueva e inactividad de 15 minutos. Los sondeos no renuevan. `node servidor-pruebas.mjs --serve` inicia servicio aislado con sesiones ficticias; nunca publicar `__sesion`.
-
-Antes de cerrar: lint/build, pruebas apropiadas, requisitos Markdown y Word sincronizados y paginación revisada. Entregar archivos no acredita migración ni despliegue.
+Antes de entregar: suite final y regresión, lint/build, revisión de documentos y npm audit. Ninguna prueba registra operaciones en producción ni acredita un despliegue. Los resultados concretos de la entrega se incluyen en VERIFICACION.txt.

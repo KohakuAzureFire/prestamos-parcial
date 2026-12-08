@@ -7,9 +7,7 @@ import Brand from './Brand';
 import Icon from './Icon';
 const navItems = [
  {href:'/dashboard/prestamos',label:'Préstamos',icon:'loans'},
- {href:'/dashboard/clientes',label:'Clientes',icon:'clients'},
- {href:'/dashboard/prestamos/nuevo',label:'Nuevo préstamo',icon:'plus'},
- {href:'/dashboard/pagos',label:'Pagos',icon:'wallet'},
+ {href:'/dashboard/prestamos/nuevo',label:'Registrar nuevo préstamo',icon:'plus'},
 ];
 export default function Sidebar() {
  const pathname=usePathname();

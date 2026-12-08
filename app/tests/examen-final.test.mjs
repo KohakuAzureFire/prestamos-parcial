@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import crypto from 'node:crypto';
+import {db,users,rpc,asUser} from './operaciones.test.mjs';
+process.argv.push('--serve');const {rucValido}=await import('./ruc.test.mjs');
+try{
+ await db.exec(`create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,metadata jsonb);alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,update,delete on storage.objects to authenticated;`);
+ for(const n of ['20261019194843_revision_representacion_ruc20.sql','20261022170855_solicitudes_prestamo_ruc20.sql','20261022201553_propietario_ausente_pendiente.sql','20261022205543_simplificar_evaluacion_contrato_ruc20.sql','20261023013114_api_representantes_cuotas_30_dias.sql','20261023020208_ruc20_directo_representante.sql','20261208171457_examen_final_cartera_mora_registro_manual.sql'])await db.exec(fs.readFileSync(new URL('../supabase/migrations/'+n,import.meta.url),'utf8'));
+ // El reloj solo se sustituye en la base aislada de pruebas.
+ const clock=async day=>db.exec(`create or replace function public.fecha_peru() returns date language sql stable set search_path='' as $$select '${day}'::date$$`);
+ await clock('2026-12-08');
+ const data=(dni='81000001')=>({tipo:'dni',documento:dni,nombres:'CLIENTE',apellidos:'PRUEBA FINAL'});
+ const create=(d=data(),m=1000,n=3,key=crypto.randomUUID(),u=users.trujillo)=>rpc('final_confirmar_prestamo',{p_datos:d,p_monto:m,p_meses:n,p_clave:key},u);
+ const before=(await db.query('select count(*)::int n from public.clientes')).rows[0].n;
+ await assert.rejects(create({...data(),nombres:'123'}),/válidos/);assert.equal((await db.query('select count(*)::int n from public.clientes')).rows[0].n,before);
+ const key=crypto.randomUUID(),loan=await create(data(),1000,3,key);assert.equal(await create(data(),1000,3,key),loan);await assert.rejects(create(data(),1001,3,key),/otra operación/);
+ let detail=await rpc('final_detalle',{p_id:loan},users.trujillo);
+ assert.deepEqual(detail.cuotas.map(q=>q.fecha_vencimiento),['2027-01-07','2027-02-06','2027-03-08']);assert.equal(detail.identidad_contrato.origen,'registro_manual');
+ assert.equal((await rpc('final_cartera',{},users.trujillo)).some(p=>p.id===loan),false,'Sin cuota del mes no aparece en inicio');
+ await clock('2027-01-04');detail=await rpc('final_detalle',{p_id:loan},users.trujillo);assert.equal(detail.resumen.color,'verde');
+ await clock('2027-01-07');assert.equal((await rpc('final_detalle',{p_id:loan},users.trujillo)).resumen.color,'amarillo');
+ await clock('2027-01-08');detail=await rpc('final_detalle',{p_id:loan},users.trujillo);assert.equal(detail.resumen.color,'rojo');
+ const first=detail.resumen.cuotas[0];assert.equal(first.mora_pendiente,Math.round(Number(first.cuota_total)*100*.01)/100);
+ const payargs={p_prestamo:loan,p_importe:100,p_clave:crypto.randomUUID(),p_cotizacion:detail.cotizacion,p_medio:'yape',p_referencia:'OPER0001'};
+ const pay=await rpc('final_registrar_abono',payargs,users.chimbote);assert.equal(await rpc('final_registrar_abono',payargs,users.chimbote),pay);
+ await assert.rejects(rpc('final_registrar_abono',{...payargs,p_clave:crypto.randomUUID()},users.chimbote),/cambió/);
+ let after=await rpc('final_detalle',{p_id:loan},users.trujillo);assert.equal(after.resumen.cuotas[0].pausa_hasta,'2027-01-31');
+ await clock('2027-01-31');after=await rpc('final_detalle',{p_id:loan},users.trujillo);assert.equal(after.resumen.cuotas[0].mora_pendiente,0);
+ await clock('2027-02-01');after=await rpc('final_detalle',{p_id:loan},users.trujillo);assert.equal(after.resumen.cuotas[0].mora_pendiente,Math.round(after.resumen.cuotas[0].saldo_cuota*100*.01)/100);assert.equal(after.resumen.color,'rojo','Atraso anterior tiene prioridad');
+ const receipt=await rpc('final_constancia',{p_pago:pay},users.chimbote);assert.equal(receipt.medio_pago,'yape');assert.equal(Math.round(receipt.cuotas.reduce((s,q)=>s+q.capital+q.interes+q.mora,0)*100),10000);
+ await assert.rejects(rpc('final_cartera',{p_filtros:{ambito:'otras'}},users.chimbote),/Ingresa/);
+ const results=await rpc('final_cartera',{p_filtros:{ambito:'otras',busqueda:'81000001',estado:'todos'}},users.chimbote);assert.equal(results.length,1);assert.equal(results[0].id,loan);assert.equal(results[0].otra_sucursal,true);
+ assert.equal((await asUser(users.chimbote,tx=>tx.query('select id from public.prestamos where id=$1',[loan]))).rows.length,0,'La consulta explícita no abre la RLS de la tabla');
+ const consult=await rpc('final_consultar_cliente',{p_documento:'81000001'},users.trujillo);assert.ok(consult.situacion.capital_pendiente<1000);await assert.rejects(create(data(),1,1),/atrasos/);
+ await clock('2028-01-07');detail=await rpc('final_detalle',{p_id:loan},users.trujillo);assert.equal(detail.resumen.estado,'judicial');assert.equal((await rpc('final_cartera',{},users.trujillo)).some(p=>p.id===loan),false);
+ assert.equal((await rpc('final_cartera',{p_filtros:{estado:'judicial'}},users.trujillo)).some(p=>p.id===loan),true);
+ const remaining=detail.resumen.deuda_pendiente;await rpc('final_registrar_abono',{p_prestamo:loan,p_importe:remaining,p_clave:crypto.randomUUID(),p_cotizacion:detail.cotizacion},users.trujillo);
+ detail=await rpc('final_detalle',{p_id:loan},users.trujillo);assert.equal(detail.resumen.estado,'pagado');assert.equal(detail.resumen.color,'negro');assert.equal(detail.resumen.deuda_pendiente,0);
+ assert.equal((await rpc('final_cartera',{},users.trujillo)).some(p=>p.id===loan),false);
+ const company={tipo:'ruc20',documento:rucValido('2072000001'),razon_social:'EMPRESA ACADEMICA SAC',representante_dni:'81000002',nombres:'REPRESENTANTE',apellidos:'PRUEBA FINAL'};
+ const l2=await create(company,4000,2),l3=await create({...company,documento:rucValido('2072000002')},4000,2);assert.ok(l2&&l3);await assert.rejects(create(data('81000002'),2001,2),/capital/);
+ const l4=await create({...company,representante_dni:'81000003'},1000,2);assert.ok(l4);assert.equal((await rpc('final_consultar_cliente',{p_documento:'81000002'},users.trujillo)).situacion.capital_pendiente,8000);
+
+ // Casos que cruzan semana/mes y varias cuotas: expectativas del alcance provisional.
+ await clock('2027-05-04');const boundary=await create(data('84000001'),300,1);
+ await clock('2027-05-31');let edge=await rpc('final_detalle',{p_id:boundary},users.trujillo);assert.equal(edge.resumen.color,'verde');
+ assert.equal((await rpc('final_cartera',{},users.trujillo)).some(p=>p.id===boundary),false,'Primero filtra el mes, aunque venza esa semana');
+ assert.equal((await rpc('final_cartera',{p_filtros:{busqueda:'84000001'}},users.trujillo)).some(p=>p.id===boundary),true);
+ await clock('2027-01-01');const multiple=await create(data('84000002'),900,3);
+ await db.query("update public.cuotas set fecha_vencimiento=case numero_cuota when 1 then '2027-01-01'::date when 2 then '2027-01-02'::date else fecha_vencimiento end where prestamo_id=$1",[multiple]);
+ await clock('2027-01-10');edge=await rpc('final_detalle',{p_id:multiple},users.trujillo);
+ const payTiny=async amount=>{const d=await rpc('final_detalle',{p_id:multiple},users.trujillo);return rpc('final_registrar_abono',{p_prestamo:multiple,p_importe:amount,p_clave:crypto.randomUUID(),p_cotizacion:d.cotizacion},users.trujillo);};
+ await payTiny(.01);edge=await rpc('final_detalle',{p_id:multiple},users.trujillo);assert.equal(edge.resumen.cuotas[0].pausa_hasta,null,'Solo pagar mora no amortiza cuota');
+ const mora2=edge.resumen.cuotas[1].mora_pendiente;const totalFirst=edge.resumen.cuotas[0].pendiente;await payTiny(totalFirst-10);
+ edge=await rpc('final_detalle',{p_id:multiple},users.trujillo);assert.equal(edge.resumen.cuotas[0].pausa_hasta,'2027-01-31');assert.equal(edge.resumen.cuotas[1].pausa_hasta,null);
+ const feeFirst=edge.resumen.cuotas[0].mora_pendiente;await payTiny(1);await clock('2027-01-11');edge=await rpc('final_detalle',{p_id:multiple},users.trujillo);
+ assert.equal(edge.resumen.cuotas[0].mora_pendiente,feeFirst,'Dos abonos no reactivan mora del mes');assert.ok(edge.resumen.cuotas[1].mora_pendiente>mora2,'La otra cuota continúa generando mora');
+ await assert.rejects(create({...data('84000003'),nombres:'--'}),/válidos/);await assert.rejects(create(data('84000003'),'NaN'),/inválido/);
+ const r10=rucValido('1084000003');const byRuc=await create({...data(),tipo:'ruc10',documento:r10},100,2);const personal=await create(data('84000003'),100,2);assert.ok(byRuc&&personal);
+ assert.equal((await db.query('select count(*)::int n from public.clientes where dni=$1',['84000003'])).rows[0].n,1,'DNI y RUC10 conservan la misma persona');
+ await assert.rejects(rpc('crear_prestamo',{p_cliente:(await db.query('select cliente_id from public.prestamos where id=$1',[personal])).rows[0].cliente_id,p_monto:1,p_meses:1,p_clave:crypto.randomUUID()},users.trujillo),/datos manuales/);
+ const frozen=(await rpc('final_detalle',{p_id:personal},users.trujillo)).identidad_contrato;
+ await create({...data('84000003'),nombres:'NOMBRES ACTUALIZADOS'},10,1);assert.deepEqual((await rpc('final_detalle',{p_id:personal},users.trujillo)).identidad_contrato,frozen);
+ const oldLoan=(await db.query("select id from public.prestamos where not modo_final order by created_at limit 1")).rows[0];
+ await clock('2030-01-01');const oldState=await rpc('final_detalle',{p_id:oldLoan.id},users.trujillo);assert.equal(oldState.resumen.mora_pendiente,0,'No agrega mora retroactiva a préstamos previos');
+ assert.equal((await db.query("select has_function_privilege('anon','public.final_registrar_abono(uuid,numeric,uuid,text,text,text)','execute') ok")).rows[0].ok,false);
+ await assert.rejects(asUser(users.trujillo,tx=>tx.query('delete from public.abonos_cuota')),/permission denied/);
+ console.log('PASS: FINAL — registro manual, rollback, identidad congelada, 30 días, vista mensual, semana calendario, colores, mora diaria, abono/pausa/reactivación, pagos entre agencias, RLS, judicial, capital global e idempotencia.');
+}finally{if(!process.argv.includes('--serve-final'))await db.close();}
