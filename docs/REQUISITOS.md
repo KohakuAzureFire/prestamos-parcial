@@ -167,8 +167,20 @@ Nombres de las cuentas académicas: Trujillo, Lucía Torres Valdivia; Chimbote, 
 - A05. Impide retroceder antes del último pago y cobrar antes de la fecha del préstamo.
 - A06. Completa nombres vacíos de las cinco cuentas sin modificar sus credenciales ni nombres personalizados.
 
+## Rendimiento del flujo del examen
+
+Se conservan los cuatro puntos del examen: cartera mensual y búsqueda de excepciones, colores, mora con amortizaciones y constancia con medios declarados. La optimización no cambia importes, cuotas, fechas confirmadas ni decisiones pendientes del profesor.
+
+El panel obtiene asesor, sucursal y reloj en una consulta compartida solo durante el render de la petición. No se almacenan identidades ni saldos entre usuarios. Las validaciones de asesor activo, sesión única, inactividad y permisos permanecen en el servidor. El endpoint de sesión evita una segunda consulta de identidad en el proxy y conserva su propia autenticación y control de origen.
+
+La lista filtra candidatos antes de calcular saldos, evalúa cada resumen una vez y devuelve solo los campos visibles. El cronograma y la copia contractual se consultan en el detalle. El detalle reutiliza el resumen para su cotización. Las búsquedas mantienen estados y sucursales; no se añaden límites que oculten préstamos.
+
+El generador PDF de constancias se carga al pulsar Descargar. Se evitan precargas especulativas de enlaces, un salto intermedio después del login y la animación que ocultaba inicialmente el contenido. Los sondeos visibles de sesión se espacian a 30 segundos y se omiten si ya hubo una respuesta reciente; la actividad y la expiración siguen usando hora real. Se retira date-fns porque no tenía imports.
+
+En mediciones locales con datos sintéticos y build de producción, Nuevo préstamo pasó de 14 a 5 consultas HTTP a Supabase y la constancia de 352 730 a 209 259 bytes de JavaScript comprimido inicial. Una lista de 20 préstamos de 60 cuotas pasó de aproximadamente 554 KB a 9,9 KB de JSON, con resultados equivalentes. Son mediciones de QA, no una garantía de tiempo de carga en Internet.
+
 ## Verificación y publicación
 
 Las pruebas automatizadas usan datos ficticios y PostgreSQL aislado. El modo académico de la aplicación permite controlar las fechas de la demostración sin modificar la hora de seguridad. Cubren mes/semana, varios atrasos, pausa y reactivación, judicial a doce meses, pagos cruzados, claves, permisos y rollback. No usan producción.
 
-Las reglas provisionales deben contrastarse con las respuestas del profesor antes de considerarlas definitivas. La migración del primer examen final ya fue publicada. Esta actualización incluye una segunda migración pendiente para las fechas y nombres. Se verifica el commit y se coordina la publicación autorizada; la entrega local no acredita su aplicación remota.
+Las reglas provisionales deben contrastarse con las respuestas del profesor antes de considerarlas definitivas. Las migraciones del examen final y de fechas/nombres ya fueron publicadas. Esta optimización agrega una migración de lecturas e índice; no altera registros financieros. La publicación se verifica contra el commit y el esquema correspondientes.

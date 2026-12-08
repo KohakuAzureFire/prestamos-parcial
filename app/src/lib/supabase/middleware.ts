@@ -3,6 +3,9 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function updateSession(request: NextRequest) {
+  // Este handler autentica, renueva cookies y valida la sesión por su cuenta.
+  // Evita repetir getUser en cada sondeo sin omitir ningún control del handler.
+  if(request.nextUrl.pathname==='/api/sesion')return NextResponse.next({request});
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -33,7 +36,6 @@ export async function updateSession(request: NextRequest) {
     supabaseResponse.cookies.getAll().forEach(cookie => response.cookies.set(cookie));
     return response;
   };
-  if (pathname === '/api/sesion') return supabaseResponse;
   const isAuthPage = pathname === '/login';
   const api = pathname.startsWith('/api/');
   let valida = false;
@@ -53,7 +55,7 @@ export async function updateSession(request: NextRequest) {
     return copiarCookies(NextResponse.redirect(url));
   }
   if (valida && isAuthPage) {
-    const url = request.nextUrl.clone(); url.pathname = '/dashboard'; url.search = '';
+    const url = request.nextUrl.clone(); url.pathname = '/dashboard/prestamos'; url.search = '';
     return copiarCookies(NextResponse.redirect(url));
   }
   return supabaseResponse;

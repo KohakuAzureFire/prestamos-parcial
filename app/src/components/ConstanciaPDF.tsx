@@ -1,3 +1,12 @@
-'use client';import jsPDF from 'jspdf';import autoTable from 'jspdf-autotable';import {codigo,fechaCorta} from '@/lib/operaciones';import {formatImporte as money} from '@/lib/presentacion';
+'use client';
+import {useRef,useState} from 'react';
 export interface Constancia {id:string;prestamo_id:string;importe:number;created_at:string;fecha_operacion?:string;fecha_simulada?:boolean;medio_pago?:string;referencia_operacion?:string|null;demostracion_medio?:boolean;dni:string|null;ruc?:string|null;cliente:string;agencia_origen:string;agencia_cobro:string;asesor:string;cuotas:{numero:number;importe:number;capital:number;interes:number;mora?:number}[]}
-export default function ConstanciaPDF({pago:p}:{pago:Constancia}){function descargar(){const d=new jsPDF();d.setFontSize(18);d.text('CONSTANCIA DE PAGO',14,22);autoTable(d,{startY:32,theme:'plain',body:[['N.º de pago',p.id],['Préstamo',codigo(p.prestamo_id)],['Cliente',p.cliente],[p.ruc?'RUC':'DNI',p.ruc||p.dni||'—'],['Fecha del cobro',p.fecha_operacion?fechaCorta(p.fecha_operacion)+(p.fecha_simulada?' (prueba)':''):new Date(p.created_at).toLocaleString('es-PE',{timeZone:'America/Lima'})],['Registro real',new Date(p.created_at).toLocaleString('es-PE',{timeZone:'America/Lima'})],['Agencia de origen',p.agencia_origen],['Agencia de cobro',p.agencia_cobro],['Asesor',p.asesor],['Importe recibido',money(p.importe)],['Medio declarado',p.medio_pago||'Efectivo'],['Referencia',p.referencia_operacion||'—']],styles:{fontSize:10,cellPadding:3}});autoTable(d,{startY:(d as jsPDF&{lastAutoTable:{finalY:number}}).lastAutoTable.finalY+8,head:[['Cuota','Importe','Capital','Interés','Mora']],body:p.cuotas.map(c=>[c.numero,money(c.importe),money(c.capital),money(c.interes),money(c.mora||0)]),headStyles:{fillColor:[16,41,72]}});const y=(d as jsPDF&{lastAutoTable:{finalY:number}}).lastAutoTable.finalY;d.setFontSize(9);if(p.demostracion_medio){d.setFontSize(9);d.text('Medio declarado por el asesor; sin validación bancaria.',14,Math.min(270,y+8));}d.text('Constancia interna del cobro registrado. No es comprobante tributario.',14,Math.min(280,y+15));d.save('pago_'+p.id+'.pdf');}return <button className="btn btn-primary" onClick={descargar}>Descargar constancia</button>}
+export default function ConstanciaPDF({pago}:{pago:Constancia}) {
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');const enviando=useRef(false);
+ async function descargar(){if(enviando.current)return;enviando.current=true;setBusy(true);setError('');
+  try{const {generarConstancia}=await import('@/lib/constanciaPdf');generarConstancia(pago);}
+  catch{setError('No se pudo generar la constancia. Vuelve a intentarlo.');}
+  finally{enviando.current=false;setBusy(false);}
+ }
+ return <div><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={()=>void descargar()}>{busy?'Generando…':'Descargar constancia'}</button>{error&&<p className="form-error" role="alert">{error}</p>}</div>;
+}

@@ -12,7 +12,7 @@ La regla de mora es provisional y debe cotejarse con las preguntas al profesor. 
 
 ## Regresión
 
-`npm test` incluye once suites: documentos-empresa, agencias, borradores, ruc, representaciones, solicitudes, contrato, api-peru, ruc20-directo examen-final y fechas-prueba. Las suites anteriores prueban su versión histórica del esquema. Sus flujos de certificados o APIs no son el flujo actual, que es manual.
+`npm test` incluye doce suites: documentos-empresa, agencias, borradores, ruc, representaciones, solicitudes, contrato, api-peru, ruc20-directo examen-final, fechas-prueba y optimizacion. Las suites anteriores prueban su versión histórica del esquema. Sus flujos de certificados o APIs no son el flujo actual, que es manual.
 
 No aplicar automáticamente todas las migraciones a esas suites: algunas comprueban que la versión histórica no tenía mora ni pagos parciales. La suite final sí aplica las nuevas reglas y sus permisos.
 
@@ -43,3 +43,11 @@ Antes de entregar: suite final y regresión, lint/build, revisión de documentos
 `fechas-prueba.test.mjs` aplica la segunda migración sobre la base histórica de la suite final. Verifica que completa nombres vacíos y preserva nombres personalizados, que las sucursales comparten reloj y que no altera fecha_peru ni los timestamps reales. Cubre fecha de préstamo editable solo con simulación, límites de fecha, treinta días, colores, mora, pausa/reactivación, constancia congelada, abonos con fecha efectiva, cotización obsoleta, cambio concurrente y retroceso antes del último pago rechazado.
 
 Prueba manual: activar fecha, registrar préstamo con una fecha anterior, volver sin perder fecha/monto/plazo, confirmar, avanzar hasta vencimiento/día siguiente, amortizar y avanzar al mes siguiente. Verificar que no se puede cambiar el reloj con un borrador, cobrar antes del préstamo ni retroceder antes de un pago. La búsqueda única debe encontrar también otras sucursales, pagados y judiciales. Todo este recorrido debe ejecutarse en QA con datos sintéticos.
+
+## Rendimiento y compatibilidad
+
+optimizacion.test.mjs agrega 20 préstamos de 60 cuotas en su base efímera. Compara resultados completos normalizados del RPC anterior contra final_cartera_ligera para inicio, estados, DNI, empresas y sucursales; verifica detalle/cotización idénticos, permisos, reloj y asesor separado. Imprime tamaños JSON y medianas de tres consultas locales. Exige menos del 20 % del JSON anterior, sin convertir el tiempo de CPU en un umbral dependiente del host.
+
+El servidor local ofrece /__metricas para contar peticiones y /__fixture para recuperar IDs sintéticos de préstamo/constancia. Nunca publicar esas rutas: pertenecen al servidor efímero de QA, no a Next ni a Supabase remoto. El escenario incluye un abono sintético para probar PDF bajo demanda.
+
+Verificación de navegador en build de producción: lectura, nuevo préstamo, cronograma, descarga PDF real, sesión anónima rechazada, origen ajeno rechazado, expiración por inactividad y cambio de asesor sin datos compartidos. Contar JavaScript inicial antes de pulsar Descargar; la librería PDF debe llegar después del clic. Comparar consultas con el mismo estado de autenticación, ruta, caché fría y datos.

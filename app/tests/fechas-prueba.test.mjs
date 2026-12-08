@@ -59,4 +59,4 @@ try {
  await assert.rejects(rpc('final_contexto_fecha',{},randomUUID()),/autorización/);
  assert.equal((await db.query('select public.fecha_peru()::text fecha')).rows[0].fecha,'2030-01-01','Reloj real intacto');
  console.log('PASS: FECHAS — reloj compartido, fecha de préstamo, 30 días, colores, mora, pausa/reactivación, constancia efectiva/real, revisión concurrente, retroceso protegido, RLS y nombres de asesores.');
-} finally {await db.close();}
+} finally {if(!process.argv.includes('--serve-fechas'))await db.close();}

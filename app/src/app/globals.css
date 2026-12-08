@@ -31,11 +31,10 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
 /* Animaciones */
-@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 @keyframes pulse-border { 0%, 100% { border-color: var(--accent); } 50% { border-color: var(--accent-hover); } }
 
-.animate-fade-in { animation: fadeIn 0.3s ease forwards; }
+/* Los datos aparecen de inmediato, sin animación de entrada. */
 
 /* Cards */
 .card {
