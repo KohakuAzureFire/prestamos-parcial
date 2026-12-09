@@ -42,7 +42,7 @@ Estas precisiones están pendientes de respuesta del profesor y se documentan co
 
 El control superior permite elegir una fecha simulada compartida por las cinco sucursales. El reloj real y la seguridad de sesión no se alteran. Cartera, mora, capital y pagos usan la fecha activa. La fecha del préstamo se puede editar con reloj real o simulado, desde 2000 hasta el día activo; Atrás conserva fecha/monto/plazo. No se admite cambiar el reloj con un borrador pendiente.
 
-Cada pago conserva fecha_operacion, fecha_simulada y created_at real. Historial y constancia muestran las dos fechas. No permite retroceder antes del último pago global; después de un cobro futuro no se puede volver a una fecha real anterior. No se puede cobrar antes del préstamo. El modo usa la misma base académica; no borra datos ni crea un entorno separado.
+Cada pago conserva fecha_operacion, fecha_simulada y created_at real. Historial y constancia muestran las dos fechas. Permite avanzar y retroceder entre 2000 y 2100, además de volver a la fecha real aunque existan pagos posteriores. Los pagos conservan sus fechas y constancias; los saldos consideran los abonos hasta la fecha elegida. Para registrar nuevos cobros se debe volver al menos a la fecha del último pago global. No se puede cobrar antes del préstamo. El modo usa la misma base académica; no borra datos ni crea un entorno separado.
 
 El cambio del reloj y los cobros/préstamos comparten el bloqueo transaccional. Una revisión invalida cotizaciones aunque se vuelva al mismo día. El reloj no cambia cronogramas ni comprobantes confirmados. Cada préstamo conserva la indicación de que se registró en pruebas.
 

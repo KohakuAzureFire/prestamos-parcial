@@ -88,7 +88,7 @@ La fecha del préstamo es editable con reloj real o simulado, entre 2000 y la fe
 
 Cada pago conserva fecha_operacion y la indicación de simulación, además de created_at real. La constancia y el historial muestran ambas fechas. No se puede cobrar antes de la fecha del préstamo. Los pagos anteriores conservan su fecha efectiva y sus importes.
 
-La fecha global no puede retroceder antes del último pago confirmado en ninguna sucursal. Volver a la fecha real se permite si no queda antes de ese pago; tras cobrar en una fecha futura, se debe continuar desde esa fecha. El modo usa la misma base académica y no borra ni separa sus registros.
+La fecha global permite avanzar y retroceder entre 2000 y 2100, y volver a la fecha real incluso después de pagos futuros. Los saldos consideran los abonos hasta la fecha elegida, sin modificar pagos ni constancias. Para registrar nuevos cobros se mantiene la validación de no cobrar antes del último pago global. El modo usa la misma base académica y no borra ni separa sus registros.
 
 Los cambios de reloj y las operaciones comparten bloqueo transaccional. Cada cambio incrementa una revisión: una cotización anterior se rechaza incluso si se vuelve al mismo día. El cliente debe actualizar antes de confirmar. Cambiar el reloj no recalcula cronogramas confirmados ni altera constancias.
 
