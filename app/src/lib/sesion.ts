@@ -1,7 +1,6 @@
 'use client';
 import {clienteAcciones} from './clienteAcciones';
 export const mensajesSesion: Record<string, string> = {
- inactividad: 'La sesión se cerró tras 15 minutos sin actividad. Vuelve a ingresar.',
  reemplazada: 'Tu cuenta inició sesión en otro lugar. Vuelve a ingresar si deseas continuar aquí.',
  cerrada: 'La sesión ha finalizado.',
  invalida: 'Vuelve a iniciar sesión para continuar.',

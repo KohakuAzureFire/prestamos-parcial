@@ -21,6 +21,7 @@ grant execute on function auth.jwt() to authenticated;`);
 await db.exec(fs.readFileSync(new URL('../scripts/control_sesiones.sql',import.meta.url),'utf8'));
 await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261208225500_simplificar_sesion_panel_examen.sql',import.meta.url),'utf8'));
 await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261208231937_alcance_final_sin_cupo_y_fecha_manual.sql',import.meta.url),'utf8'));
+for(const n of ['20261209031338_fechas_prueba_retroceso_libre.sql','20261210192934_aclaraciones_profesor_cuotas_mora_compuesta.sql','20261210200116_controles_prueba_y_sesion_sin_inactividad.sql'])await db.exec(fs.readFileSync(new URL('../supabase/migrations/'+n,import.meta.url),'utf8'));
 const jwt=(uid,sid)=>[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:uid,session_id:sid,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+7200})).toString('base64url'),'local-test-signature'].join('.');
 const usuario=id=>({id,email:id===users.trujillo?'trujillo@test.local':'chimbote@test.local',aud:'authenticated',role:'authenticated',app_metadata:{provider:'email'},user_metadata:{},created_at:new Date().toISOString()});
 const rows=async(uid,sid,sql,args=[])=> (await asUser(uid,tx=>tx.query(sql,args),sid)).rows;
@@ -34,7 +35,11 @@ http.createServer(async(req,res)=>{res.setHeader('Access-Control-Allow-Origin',r
  if(process.env.QA_LATENCIA_MS)await new Promise(r=>setTimeout(r,Number(process.env.QA_LATENCIA_MS)));
  const recurso=req.method+' '+url.pathname;metricas[recurso]=(metricas[recurso]||0)+1;
  try{
- if(url.pathname==='/auth/v1/token'){uid=args.email?.startsWith('trujillo')?users.trujillo:users.chimbote;sid=randomUUID();await db.query('insert into auth.sessions values($1,$2,clock_timestamp())',[sid,uid]);send(200,{access_token:jwt(uid,sid),refresh_token:'local-refresh',token_type:'bearer',expires_in:7200,expires_at:Math.floor(Date.now()/1000)+7200,user:usuario(uid)});return;}
+ if(url.pathname==='/auth/v1/token'){
+  const agencia=(args.email||'').replace(/^asesor\./,'').split('@')[0];
+  const asesor=(await db.query('select a.id from public.asesores a join public.agencias g on g.id=a.agencia_id where lower(g.nombre)=$1',[agencia])).rows[0];
+  if(!asesor){send(400,{message:'Agencia de prueba inválida'});return;}
+  uid=asesor.id;sid=randomUUID();await db.query('insert into auth.sessions values($1,$2,clock_timestamp())',[sid,uid]);send(200,{access_token:jwt(uid,sid),refresh_token:'local-refresh',token_type:'bearer',expires_in:7200,expires_at:Math.floor(Date.now()/1000)+7200,user:usuario(uid)});return;}
  if(url.pathname==='/auth/v1/user'){send(200,usuario(uid));return;}
  if(url.pathname==='/auth/v1/logout'){await db.query('delete from auth.sessions where id=$1',[sid]);send(200,{});return;}
  if(url.pathname==='/__sesion'&&req.method==='POST'){await db.query("update private.sesiones_asesor set ultima_actividad=clock_timestamp()-($1 * interval '1 second') where asesor_id=$2",[args.segundos,users.trujillo]);send(200,{});return;}
