@@ -2,7 +2,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node documentos-empresa.test.mjs && node agencias.test.mjs && node borradores.test.mjs && node ruc.test.mjs && node representaciones.test.mjs && node solicitudes.test.mjs && node contrato.test.mjs && node api-peru.test.mjs && node ruc20-directo.test.mjs && node examen-final.test.mjs && node fechas-prueba.test.mjs && node optimizacion.test.mjs && node alcance-final.test.mjs && node fechas-retroceso.test.mjs && node controles-prueba.test.mjs"
+    "test": "node documentos-empresa.test.mjs && node agencias.test.mjs && node borradores.test.mjs && node ruc.test.mjs && node representaciones.test.mjs && node solicitudes.test.mjs && node contrato.test.mjs && node api-peru.test.mjs && node ruc20-directo.test.mjs && node examen-final.test.mjs && node fechas-prueba.test.mjs && node optimizacion.test.mjs && node alcance-final.test.mjs && node fechas-retroceso.test.mjs && node controles-prueba.test.mjs && node busqueda-mensual.test.mjs",
+    "test:busqueda": "node busqueda-mensual.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10"

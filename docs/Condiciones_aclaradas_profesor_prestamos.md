@@ -15,6 +15,7 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 - La cuota del mes continúa visible después de pagarse, aunque queden cuotas futuras. Se muestra como cuota pagada; eso no significa que todo el préstamo esté cancelado.
 - Las cuotas del mismo préstamo pueden aparecer en filas separadas, con estados independientes. Por ejemplo, una cuota atrasada de octubre puede aparecer roja y la cuota de diciembre en otra fila con su propio estado. No se crean dos préstamos distintos.
 - Los préstamos totalmente pagados, judiciales y de otras sucursales se muestran al buscarlos. Debe distinguirse una cuota mensual pagada de un préstamo totalmente pagado.
+- **Criterio de presentación acordado para el proyecto:** al buscar por DNI, RUC o código, mostrar cuotas de meses anteriores y del mes de la fecha activa, sin adelantar cuotas de meses futuros. El cronograma completo se consulta en el detalle. Este ajuste de búsqueda fue solicitado por el estudiante; no se atribuye como una nueva aclaración del profesor.
 - Sobre el pase a judicial, el estudiante indicó que a los doce meses el préstamo pasa automáticamente a ese estado y deja de aparecer en la pantalla inicial.
 - Los judiciales siguen disponibles mediante búsqueda. «Desaparece» no significa que se eliminen los registros.
 - **Pendiente:** confirmar desde qué fecha se cuentan los doce meses, si se toma la cuota vencida más antigua que sigue pendiente y qué ocurre si esa cuota se paga completamente.

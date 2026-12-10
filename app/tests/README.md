@@ -65,3 +65,9 @@ La suite alcance-final aplica la migración de fecha manual y registro sin cupo 
 Las suites históricas mantienen las restricciones que existían en su versión. La suite alcance-final prueba la regla vigente sin cupo; no se deben interpretar sus predecesoras como requisitos actuales. Chromium comprobó las cinco columnas, separación de botones, fecha editable y vuelta sin perder datos en PC/móvil, dos préstamos del mismo DNI con deuda previa, tres medios de pago y PDF bajo demanda. El SDK también se carga bajo demanda.
 
 `fechas-retroceso.test.mjs` verifica la migración de retroceso libre: fecha anterior a pagos confirmados, regreso al reloj real, saldos según la fecha elegida, conservación de pagos y constancias, límites de fecha y revisión concurrente.
+
+## Búsqueda hasta el mes activo
+
+Ejecutar `npm run test:busqueda --prefix tests` desde app. La suite aplica la migración nueva sobre PostgreSQL efímero con sesiones y control de agencias vigentes. Cubre DNI, RUC10, RUC20, representante y código; corte a fin del mes activo; cambio de mes/año y semana entre meses; primera cuota futura sin resultados vacíos; historial pagado; judiciales; otras agencias; saldo, cotización y cronograma completo del detalle; abono mínimo y pausa; RLS y sesión. Compara una huella de las filas de negocio y del reloj antes y después de la migración. No conecta al Supabase remoto.
+
+La prueba histórica controles-prueba conserva su expectativa anterior de búsqueda completa, anterior a esta migración. La suite busqueda-mensual define el comportamiento nuevo.
