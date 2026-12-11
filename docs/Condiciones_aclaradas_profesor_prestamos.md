@@ -24,7 +24,7 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 
 ## 2. Colores y estados de las cuotas
 
-- **Rojo — Morosa o judicial:** el estudiante ratificó que ambos estados usan rojo. La cuota morosa conserva ese estado mientras quede saldo vencido, aunque un abono haya suspendido la generación de nueva mora.
+- **Rojo — Morosa o judicial:** el estudiante ratificó que ambos estados usan rojo. El estado y color de una cuota con saldo vencido cuya nueva mora se suspende por un abono se reabrieron como consulta pendiente; no se dan por resueltos hasta responder la pregunta 2.1.
 - **Amarillo — Vence hoy:** corresponde al vencimiento del día.
 - **Verde — Vence esta semana:** corresponde al vencimiento de la semana actual; no es una ventana móvil de siete días.
 - **Negro — Vigente o cuota pagada:** el estudiante ratificó que ambos usan negro. En vigentes, se conservan las alertas amarilla para hoy y verde para la semana actual. El pago de una cuota no cancela automáticamente las cuotas futuras.
@@ -62,7 +62,7 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 - Si existen varias cuotas atrasadas, el pago se aplica primero a la más antigua. Si debe enero y febrero y el pago solo cubre parte de una cuota, se aplica a enero.
 - La suspensión afecta únicamente a la cuota que recibe el abono. Las demás cuotas atrasadas siguen generando mora.
 - Una nueva cuota que vence durante la suspensión genera su propia mora desde el día siguiente si no se paga. La suspensión de otra cuota del préstamo no la protege.
-- Suspender la generación de mora no elimina el estado moroso: la cuota sigue roja hasta completar el pago de su saldo vencido.
+- **Pendiente de confirmación, pregunta 2.1:** se había registrado que suspender la mora conservaba el estado moroso y el rojo hasta cancelar el saldo vencido. Durante esta conversación se reabrió expresamente esa regla: falta confirmar si durante la suspensión continúa roja o pasa a negro. La suspensión de nuevos cargos y la conservación de la deuda acumulada sí están aclaradas.
 
 **Reanudación:**
 
@@ -90,7 +90,7 @@ Estas frases son paráfrasis para explicar las condiciones; no son citas textual
 
 - «Según lo aclarado, mostramos por separado las cuotas del mismo préstamo para distinguir la atrasada de la cuota actual».
 - «Aplicamos el 1 % diario incluyendo la mora acumulada del día anterior».
-- «Un pago parcial detiene la nueva mora de esa cuota, pero no borra lo acumulado ni su estado moroso mientras quede saldo vencido».
+- «Un pago parcial detiene la nueva mora de esa cuota y no borra la deuda acumulada; su estado y color durante la suspensión se consultarán al profesor».
 - «Aplicamos los pagos primero a la cuota atrasada más antigua».
 - «La columna con etiquetas ovaladas es nuestra propuesta para mostrar los estados de forma legible».
 
