@@ -1,6 +1,6 @@
 # Condiciones aclaradas — Sistema de préstamos
 
-Fecha de revisión: 10 de diciembre de 2026.
+Fecha de revisión: 11 de diciembre de 2026.
 
 Documento de apoyo para implementar y exponer las condiciones del sistema. Recoge el enunciado del examen y las respuestas que el estudiante transmitió durante la revisión del audio del profesor. No es una transcripción literal ni una verificación independiente del audio. Los ejemplos explican las reglas; no son citas textuales del docente.
 
@@ -24,17 +24,17 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 
 ## 2. Colores y estados de las cuotas
 
-- **Rojo — Morosa:** conserva el estado moroso mientras quede saldo vencido, aunque un abono haya suspendido la generación de nueva mora.
+- **Rojo — Morosa o judicial:** el estudiante ratificó que ambos estados usan rojo. La cuota morosa conserva ese estado mientras quede saldo vencido, aunque un abono haya suspendido la generación de nueva mora.
 - **Amarillo — Vence hoy:** corresponde al vencimiento del día.
 - **Verde — Vence esta semana:** corresponde al vencimiento de la semana actual; no es una ventana móvil de siete días.
-- **Negro — Cuota pagada:** el pago de una cuota no cancela automáticamente las cuotas futuras.
+- **Negro — Vigente o cuota pagada:** el estudiante ratificó que ambos usan negro. En vigentes, se conservan las alertas amarilla para hoy y verde para la semana actual. El pago de una cuota no cancela automáticamente las cuotas futuras.
 - Si se cancela una cuota atrasada y queda otra pendiente de la semana actual, cada una puede mostrarse por separado con su propio estado.
 
 **Presentación propuesta por el estudiante:**
 
 - Agregar una columna «Estado» con una etiqueta ovalada que incluya texto y color.
-- Usar negro también para las cuotas vigentes que todavía no entran en su semana de vencimiento, con un texto distinto al de las pagadas.
-- Textos propuestos: «Moroso», «Vence hoy», «Vence esta semana», «Cuota pagada» y «Vigente».
+- El uso de negro para cuotas vigentes fuera de su semana de vencimiento fue ratificado por el estudiante como color ya establecido; se distingue de las pagadas por el texto del estado.
+- Textos propuestos: «Moroso», «Judicial», «Vence hoy», «Vence esta semana», «Cuota pagada» y «Vigente».
 - Las etiquetas ovaladas son una decisión de diseño del proyecto; no deben presentarse como una instrucción literal del profesor.
 
 ## 3. Mora del 1 % diario y pagos parciales
