@@ -18,8 +18,8 @@ Las aclaraciones atribuidas al profesor son las que el estudiante comunicó; no 
 - El pase a judicial ocurre a los doce meses de atraso y detiene nueva mora de todo el préstamo, sin borrar deuda. No se espera al final de las 50 cuotas de un préstamo largo.
 - Judiciales, préstamos totalmente pagados y préstamos de otras sucursales se consultan mediante búsqueda.
 - Inicio muestra la sucursal del usuario, cuotas del mes y atrasos. La cuota pagada del mes permanece si queda deuda futura. Los estados se distinguen por cuota.
-- Rojo: morosa; amarillo: vence hoy; verde: vence en la semana actual; negro: pagada.
-- Buscar solo hasta el mes activo y usar negro también para «Vigente» son decisiones o propuestas del proyecto, no nuevas declaraciones del profesor.
+- Rojo: morosos y judiciales; amarillo: vence hoy; verde: vence en la semana actual; negro: vigentes fuera de esos avisos y pagadas. Colores ratificados por el estudiante.
+- Buscar solo hasta el mes activo es una decisión del proyecto. Los colores de «Vigente» y «Judicial» quedaron ratificados por el estudiante.
 
 ## Punto 1. Dudas pendientes sobre visibilidad y judicial
 
@@ -69,27 +69,9 @@ Las aclaraciones atribuidas al profesor son las que el estudiante comunicó; no 
 
 **También afecta:** punto 3. No se está preguntando otra vez si judicial detiene la mora; se distingue mora de interés contractual y deuda vencida de deuda futura.
 
-## Punto 2. Estados ya aclarados; presentación opcional
+## Punto 2. Colores establecidos: sin preguntas pendientes
 
-No se repiten preguntas sobre rojo, amarillo, verde, negro para pagadas, ni sobre conservar rojo durante la suspensión: ya están cubiertas.
-
-Estas dos consultas son de aceptación visual, no dos reglas financieras pendientes. Se mantienen separadas de la lista principal y solo se revisan si el profesor desea validar la presentación.
-
-### 2.1. Presentación del judicial al buscarlo
-
-**Pregunta:** al buscar un préstamo judicial, ¿qué color y etiqueta deben mostrarse? ¿Judicial reemplaza visualmente los estados de todas sus cuotas, o se mantiene el color individual de cada cuota y se identifica judicial por separado a nivel del préstamo?
-
-**Ejemplo:** un préstamo judicial conserva una cuota antigua impaga y cuotas futuras. ¿Todas sus filas muestran judicial o cada cuota conserva su estado con una identificación adicional del préstamo?
-
-No se propone un color como si ya estuviera confirmado.
-
-### 2.2. Color de las cuotas vigentes fuera de la semana
-
-**Pregunta:** ¿el negro debe reservarse exclusivamente para cuotas pagadas, o acepta que una cuota pendiente que vence más adelante también aparezca negra con la etiqueta «Vigente»? Si debe diferenciarse, ¿se admite un color neutro distinto?
-
-**Ejemplo:** al inicio del mes hay una cuota pagada y otra pendiente cuyo vencimiento no es hoy ni en la semana actual. ¿Deben distinguirse por color además del texto?
-
-Esta es una consulta de aceptación visual de una decisión propuesta; no contradice los estados ya aclarados.
+El estudiante ratificó los colores ya establecidos: rojo para morosos y judiciales; negro para cuotas vigentes fuera de la semana de vencimiento y cuotas pagadas; amarillo para las que vencen hoy y verde para las que vencen en la semana actual. Se retiran las anteriores consultas 2.1 y 2.2 por estar resueltas.
 
 ## Punto 3. Dudas pendientes sobre límites y aplicación de pagos
 
@@ -167,7 +149,7 @@ Ejemplo: primera cuota del 9 de enero de 2027 cancelada antes de su aniversario;
 3. Pago el mismo día del pase y situación después del pase (1.4 y 1.5).
 4. Fecha final de suspensión con pagos tardíos o repetidos (3.2 y 3.3).
 5. Distribución y anticipos, incluidos abonos antes del vencimiento (3.5 y 3.6).
-6. Los demás casos; después, confirmación secundaria y aceptación visual.
+6. Los demás casos; después, la confirmación secundaria. Los colores del punto 2 ya están resueltos.
 
 La reanudación al día siguiente del vencimiento ya está resuelta. En 3.2 y 3.3 se pregunta qué vencimiento sirve de referencia en casos especiales, no si la mora empieza el mismo día o al siguiente.
 
@@ -179,7 +161,7 @@ La reanudación al día siguiente del vencimiento ya está resuelta. En 3.2 y 3.
 | 1.2 | Separada como confirmación secundaria de una interpretación; no contada como duda nueva. |
 | 1.3 | Conservada como 1.2: no se equipara cuota antigua recién pagada con cuota del mes pagada. |
 | 1.4–1.7 | Conservadas como 1.3–1.6: límites o efectos adicionales de judicial, no repetición de la detención de mora. |
-| 2.1–2.2 | Separadas como aceptación visual opcional. |
+| 2.1–2.2 | Retiradas: el estudiante ratificó los colores establecidos de judiciales y vigentes. |
 | 3.1–3.2 | Conservadas: falta definir la fecha de fin de pausa en esos casos. |
 | 3.3 | Retiradas las preguntas sobre suspensión y rojo, ya respondidas. La distribución del sobrante se reúne en 3.5. |
 | 3.4 y 3.8 | Unidas en 3.3, con variantes de fecha en un solo caso. |
@@ -188,8 +170,8 @@ La reanudación al día siguiente del vencimiento ya está resuelta. En 3.2 y 3.
 | 3.7 | Conservada como 3.6: efecto de un abono previo al vencimiento. |
 | 3.9 | Conservada como 3.7, secundaria: no se ha comunicado excepción por día no laborable. |
 
-**Recuento:** trece temas principales pendientes (seis del punto 1 y siete del punto 3), dos consultas visuales opcionales del punto 2 y una confirmación secundaria. No se presentan como dieciséis dudas nuevas ni se fuerza una cantidad igual por punto.
+**Recuento:** trece temas principales pendientes (seis del punto 1 y siete del punto 3) y una confirmación secundaria. El punto 2 no conserva preguntas pendientes de colores.
 
 No se incorporan los ejemplos propuestos oralmente de una cuota futura pagada mientras queda una anterior pendiente ni del 29 de febrero: el primero necesita justificar cómo ocurriría con la prioridad de pago vigente; el segundo es una precisión excepcional que no se añade durante esta depuración.
 
-Esta revisión modifica solo el documento de preguntas. No cambia las condiciones aclaradas, código, base de datos ni comportamiento del sistema.
+Esta actualización documental registra la ratificación de colores en preguntas y condiciones aclaradas. No modifica código, base de datos ni comportamiento del sistema.
