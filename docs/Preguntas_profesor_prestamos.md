@@ -6,7 +6,7 @@ Documento depurado después de leer primero [Condiciones_aclaradas_profesor_pres
 
 Las aclaraciones atribuidas al profesor son las que el estudiante comunicó; no se dispone aquí de una nueva comprobación del audio original. Una regla implementada o una deducción no se presenta como respuesta expresa del profesor.
 
-## Base ya aclarada: no volver a preguntar
+## Aclaraciones que no se vuelven a preguntar
 
 - Mora del 1 % diario con capitalización sobre el total de la cuota vencida, incluida la mora acumulada.
 - La mora empieza al día siguiente del vencimiento e incluye el día del pago. No se limita a treinta días.
@@ -25,17 +25,13 @@ Las aclaraciones atribuidas al profesor son las que el estudiante comunicó; no 
 
 ### 1.1. Abono parcial y plazo para judicial
 
-**Base:** el plazo toma como referencia la cuota vencida más antigua que siga impaga.
-
-**Pregunta:** si esa cuota recibe un abono parcial, ¿los doce meses siguen contando desde su vencimiento original mientras quede saldo, o el abono reinicia el plazo? ¿La suspensión de mora afecta ese conteo?
+**Pregunta:** si la cuota vencida más antigua que sigue impaga recibe un abono parcial, ¿los doce meses siguen contando desde su vencimiento original mientras quede saldo, o el abono reinicia el plazo? ¿La suspensión de mora afecta ese conteo?
 
 **Ejemplo:** vence el 9 de enero de 2027 y recibe un abono pequeño en diciembre. ¿Sigue correspondiendo el pase el 9 de enero de 2028?
 
 **También afecta:** punto 3.
 
 ### 1.2. Cuota antigua pagada durante el mes actual
-
-**Base:** la cuota pagada del mes permanece visible; los préstamos totalmente pagados se consultan al buscarlos.
 
 **Pregunta:** si hoy se cancela una cuota atrasada de un mes anterior y el préstamo aún tiene cuotas futuras, ¿esa cuota antigua desaparece inmediatamente del inicio y queda solo en búsqueda o historial, o debe permanecer visible durante el mes del cobro?
 
@@ -67,8 +63,6 @@ Las aclaraciones atribuidas al profesor son las que el estudiante comunicó; no 
 
 ### 1.6. Cuotas futuras cuando el préstamo pasa a judicial
 
-**Base:** judicial detiene la nueva mora de todo el préstamo; eso no aclara por sí solo si cambia el calendario de exigibilidad.
-
 **Pregunta:** cuando pasa a judicial, ¿las cuotas futuras conservan sus vencimientos originales o toda la deuda pendiente se vuelve exigible inmediatamente? ¿Se conserva íntegro el interés programado de esas cuotas?
 
 **Ejemplo:** un préstamo de 50 cuotas pasa a judicial después de doce meses de atraso y aún tiene muchas cuotas futuras. ¿El asesor debe distinguir saldo vencido y saldo por vencer, o exigir todo el pendiente?
@@ -83,8 +77,6 @@ Estas dos consultas son de aceptación visual, no dos reglas financieras pendien
 
 ### 2.1. Presentación del judicial al buscarlo
 
-**Base:** judicial queda fuera del inicio, pero se puede consultar mediante búsqueda. Rojo, amarillo, verde y negro ya tienen significado para las cuotas.
-
 **Pregunta:** al buscar un préstamo judicial, ¿qué color y etiqueta deben mostrarse? ¿Judicial reemplaza visualmente los estados de todas sus cuotas, o se mantiene el color individual de cada cuota y se identifica judicial por separado a nivel del préstamo?
 
 **Ejemplo:** un préstamo judicial conserva una cuota antigua impaga y cuotas futuras. ¿Todas sus filas muestran judicial o cada cuota conserva su estado con una identificación adicional del préstamo?
@@ -92,8 +84,6 @@ Estas dos consultas son de aceptación visual, no dos reglas financieras pendien
 No se propone un color como si ya estuviera confirmado.
 
 ### 2.2. Color de las cuotas vigentes fuera de la semana
-
-**Base:** el profesor asignó negro a pagadas. Usar también negro para vigentes fuera de la semana fue una propuesta del estudiante, no una indicación confirmada del docente.
 
 **Pregunta:** ¿el negro debe reservarse exclusivamente para cuotas pagadas, o acepta que una cuota pendiente que vence más adelante también aparezca negra con la etiqueta «Vigente»? Si debe diferenciarse, ¿se admite un color neutro distinto?
 
@@ -105,15 +95,11 @@ Esta es una consulta de aceptación visual de una decisión propuesta; no contra
 
 ### 3.1. Última cuota y fin de la suspensión
 
-**Base:** la suspensión termina en relación con el siguiente vencimiento.
-
 **Pregunta:** si el cliente abona parcialmente la última cuota y ya no existe otro vencimiento, ¿hasta cuándo se suspende la mora y desde qué día se reanuda? ¿Qué ocurre si el abono se realiza cuando ya terminó todo el cronograma?
 
 **Ejemplo:** la última cuota vence el 10 de marzo y recibe un abono el 15. ¿Qué fecha concreta termina la suspensión? No asumimos treinta días desde el vencimiento ni desde el abono.
 
 ### 3.2. Abono tardío con varios vencimientos ya transcurridos
-
-**Base:** el abono se aplica primero a la más antigua y suspende solo la cuota que recibe dinero.
 
 **Pregunta:** si se abona a una cuota de enero cuando el vencimiento de febrero ya pasó, ¿la pausa de enero dura hasta el siguiente vencimiento todavía futuro del cronograma? Si no, ¿qué fecha se utiliza?
 
@@ -134,8 +120,6 @@ Son variantes de una sola regla de asignación de fecha, no tres preguntas indep
 
 ### 3.4. Redondeo de la mora compuesta
 
-**Base:** está confirmado el 1 % diario con capitalización; falta precisar el redondeo.
-
 **Pregunta:** ¿se redondea cada cargo diario a dos decimales antes de calcular el siguiente día, o se conserva precisión interna y se redondea al mostrar o cobrar? Los resultados pueden diferir tras varios días.
 
 ### 3.5. Distribución del sobrante y pagos anticipados
@@ -154,17 +138,13 @@ Consolida la parte pendiente de las anteriores 3.3 y 3.6. No exige modificar el 
 
 ### 3.6. Abono antes de que la cuota venza
 
-**Base:** se aclaró la suspensión por abono sobre deuda vencida. Falta precisar si un abono previo al vencimiento produce una suspensión futura.
-
 **Pregunta:** si se paga parcialmente una cuota antes de su vencimiento y después no se completa, ¿el saldo comienza a generar mora al día siguiente de ese vencimiento, o el abono anticipado ya concede una suspensión hasta el vencimiento posterior?
 
 **Ejemplo:** una cuota de S/ 300 vence el 9 de enero. Se abonan S/ 100 el 5 y no se paga más. ¿Los S/ 200 generan mora desde el 10 de enero o quedan protegidos hasta el siguiente vencimiento?
 
-Es distinta de 3.6: aquí no se pregunta por reducción de intereses o recálculo, sino por el inicio de la mora del saldo.
+Es distinta de 3.5: aquí no se pregunta por reducción de intereses o recálculo, sino por el inicio de la mora del saldo.
 
 ### 3.7. Vencimientos en domingo o feriado
-
-**Base:** se trabaja con cuotas cada treinta días y mora desde el día siguiente del vencimiento. No se ha comunicado una excepción por días no laborables.
 
 **Pregunta:** si el vencimiento cae en domingo o feriado, ¿se conserva la fecha y se genera mora desde el día siguiente calendario, o se concede hasta el siguiente día hábil para pagar sin mora?
 
