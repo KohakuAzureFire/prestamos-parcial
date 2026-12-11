@@ -1,21 +1,27 @@
-# Preguntas para el profesor — Sistema de préstamos
+# Preguntas pendientes para el profesor — Sistema de préstamos
 
-Actualizado: 10 de diciembre de 2026. Para consultar el viernes 11 de diciembre.
+Revisión: 11 de diciembre de 2026. Alcance: puntos 1, 2 y 3; el punto 4 queda fuera de esta revisión.
 
-Alcance: puntos 1, 2 y 3 del examen. No se amplía todavía el punto 4. Las preguntas parten de las declaraciones del profesor comunicadas por el estudiante; no son respuestas confirmadas ni instrucciones nuevas para programar. Se agrupan por su punto principal; se indica cuando afectan a otro.
+Documento depurado después de leer primero [Condiciones_aclaradas_profesor_prestamos.md](Condiciones_aclaradas_profesor_prestamos.md) y contrastar después las dieciocho entradas anteriores. No se añaden nuevos casos en esta revisión.
 
-## Aclaraciones que no se vuelven a preguntar
+Las aclaraciones atribuidas al profesor son las que el estudiante comunicó; no se dispone aquí de una nueva comprobación del audio original. Una regla implementada o una deducción no se presenta como respuesta expresa del profesor.
 
-- La mora es del 1 % diario con capitalización, incluyendo mora acumulada.
-- Cualquier abono positivo suspende nueva mora de la cuota que lo recibe, sin eliminar deuda acumulada ni estado moroso.
-- Se aplica primero a la cuota atrasada más antigua; las otras cuotas conservan su mora independiente.
-- La reanudación ordinaria ocurre al día siguiente del siguiente vencimiento: vence el 12, se reanuda el 13. Esto último fue aclarado por el estudiante en la conversación.
-- A los doce meses de atraso se pasa a judicial, se deja de aparecer en inicio y se detiene nueva mora; el registro sigue consultable mediante búsqueda.
-- Las cuotas del mismo préstamo se muestran por separado con sus propios colores. Una cuota con saldo vencido conserva el rojo aunque tenga mora suspendida.
-- La cuota pagada del mes permanece visible mientras el préstamo conserve deuda futura. Los préstamos totalmente pagados se consultan mediante búsqueda.
-- La búsqueda hasta el mes activo es una decisión del proyecto, no una nueva declaración del profesor.
+## Base ya aclarada: no volver a preguntar
 
-## Punto 1. Préstamos visibles, búsqueda y pase a judicial
+- Mora del 1 % diario con capitalización sobre el total de la cuota vencida, incluida la mora acumulada.
+- La mora empieza al día siguiente del vencimiento e incluye el día del pago. No se limita a treinta días.
+- Cualquier abono positivo suspende la nueva mora de la cuota que recibe el dinero; no exige reducir capital ni pagar toda la mora.
+- Lo acumulado se conserva descontando el abono. Una cuota con saldo vencido sigue morosa y roja, aunque su mora esté suspendida.
+- Los pagos se aplican primero a la cuota atrasada más antigua. Las otras cuotas que no reciben abono siguen generando su propia mora.
+- Una cuota nueva impaga empieza a generar su propia mora al día siguiente; la suspensión de otra cuota no la protege.
+- Según la precisión del estudiante, la reanudación ordinaria es al día siguiente del siguiente vencimiento: si vence el 12, se reanuda el 13.
+- El pase a judicial ocurre a los doce meses de atraso y detiene nueva mora de todo el préstamo, sin borrar deuda. No se espera al final de las 50 cuotas de un préstamo largo.
+- Judiciales, préstamos totalmente pagados y préstamos de otras sucursales se consultan mediante búsqueda.
+- Inicio muestra la sucursal del usuario, cuotas del mes y atrasos. La cuota pagada del mes permanece si queda deuda futura. Los estados se distinguen por cuota.
+- Rojo: morosa; amarillo: vence hoy; verde: vence en la semana actual; negro: pagada.
+- Buscar solo hasta el mes activo y usar negro también para «Vigente» son decisiones o propuestas del proyecto, no nuevas declaraciones del profesor.
+
+## Punto 1. Dudas pendientes sobre visibilidad y judicial
 
 ### 1.1. Abono parcial y plazo para judicial
 
@@ -27,15 +33,7 @@ Alcance: puntos 1, 2 y 3 del examen. No se amplía todavía el punto 4. Las preg
 
 **También afecta:** punto 3.
 
-### 1.2. Cancelación de la cuota más antigua antes del pase
-
-**Pregunta:** si se cancela completamente la cuota más antigua antes de cumplir doce meses, ¿se usa el vencimiento de la siguiente cuota atrasada que siga pendiente para calcular el pase a judicial?
-
-**Ejemplo:** la primera vence el 9 de enero de 2027 y la segunda el 8 de febrero. Si la primera se cancela antes del aniversario y la segunda sigue impaga, ¿el pase corresponde al 8 de febrero de 2028?
-
-**Implementación actual:** toma la siguiente pendiente antes del pase; se consulta para confirmar la regla académica.
-
-### 1.3. Cuota antigua pagada durante el mes actual
+### 1.2. Cuota antigua pagada durante el mes actual
 
 **Base:** la cuota pagada del mes permanece visible; los préstamos totalmente pagados se consultan al buscarlos.
 
@@ -43,7 +41,7 @@ Alcance: puntos 1, 2 y 3 del examen. No se amplía todavía el punto 4. Las preg
 
 **Ejemplo:** se paga en marzo una cuota de enero y aún hay deuda futura. La pregunta es su permanencia en el inicio, no el color negro ya definido para pagadas.
 
-### 1.4. Un cliente con dos préstamos y solo uno judicial
+### 1.3. Un cliente con dos préstamos y solo uno judicial
 
 **Pregunta:** si un cliente tiene dos préstamos y uno cumple doce meses de atraso, ¿el pase a judicial afecta únicamente a ese préstamo o al cliente y todos sus préstamos? ¿El otro conserva su visibilidad y su cálculo de mora independiente?
 
@@ -51,7 +49,7 @@ Alcance: puntos 1, 2 y 3 del examen. No se amplía todavía el punto 4. Las preg
 
 **También afecta:** punto 3. No se pregunta por bloquear nuevos préstamos.
 
-### 1.5. Pago el mismo día del pase a judicial
+### 1.4. Pago el mismo día del pase a judicial
 
 **Pregunta:** si el cliente paga la cuota que origina el pase justamente el día en que cumple doce meses de atraso, ¿todavía puede evitar el estado judicial o el cambio ya se aplica desde el inicio de ese día?
 
@@ -59,7 +57,7 @@ Alcance: puntos 1, 2 y 3 del examen. No se amplía todavía el punto 4. Las preg
 
 **También afecta:** punto 3. No se vuelve a preguntar si judicial detiene la mora; se precisa el orden del pago y el cambio de estado en la misma fecha.
 
-### 1.6. Pago de la cuota que originó judicial después del pase
+### 1.5. Pago de la cuota que originó judicial después del pase
 
 **Pregunta:** si el préstamo ya pasó a judicial y después se cancela completamente la cuota que lo originó, pero quedan otras cuotas con menos de doce meses de atraso, ¿permanece judicial hasta liquidar el préstamo o vuelve a moroso/vigente y al inicio cuando corresponda? Si vuelve, ¿se reactiva la mora?
 
@@ -67,8 +65,7 @@ Alcance: puntos 1, 2 y 3 del examen. No se amplía todavía el punto 4. Las preg
 
 **También afecta:** punto 3.
 
-
-### 1.7. Cuotas futuras cuando el préstamo pasa a judicial
+### 1.6. Cuotas futuras cuando el préstamo pasa a judicial
 
 **Base:** judicial detiene la nueva mora de todo el préstamo; eso no aclara por sí solo si cambia el calendario de exigibilidad.
 
@@ -78,7 +75,11 @@ Alcance: puntos 1, 2 y 3 del examen. No se amplía todavía el punto 4. Las preg
 
 **También afecta:** punto 3. No se está preguntando otra vez si judicial detiene la mora; se distingue mora de interés contractual y deuda vencida de deuda futura.
 
-## Punto 2. Colores y estados de las cuotas
+## Punto 2. Estados ya aclarados; presentación opcional
+
+No se repiten preguntas sobre rojo, amarillo, verde, negro para pagadas, ni sobre conservar rojo durante la suspensión: ya están cubiertas.
+
+Estas dos consultas son de aceptación visual, no dos reglas financieras pendientes. Se mantienen separadas de la lista principal y solo se revisan si el profesor desea validar la presentación.
 
 ### 2.1. Presentación del judicial al buscarlo
 
@@ -90,7 +91,6 @@ Alcance: puntos 1, 2 y 3 del examen. No se amplía todavía el punto 4. Las preg
 
 No se propone un color como si ya estuviera confirmado.
 
-
 ### 2.2. Color de las cuotas vigentes fuera de la semana
 
 **Base:** el profesor asignó negro a pagadas. Usar también negro para vigentes fuera de la semana fue una propuesta del estudiante, no una indicación confirmada del docente.
@@ -101,7 +101,7 @@ No se propone un color como si ya estuviera confirmado.
 
 Esta es una consulta de aceptación visual de una decisión propuesta; no contradice los estados ya aclarados.
 
-## Punto 3. Mora diaria, abonos y suspensión
+## Punto 3. Dudas pendientes sobre límites y aplicación de pagos
 
 ### 3.1. Última cuota y fin de la suspensión
 
@@ -119,40 +119,40 @@ Esta es una consulta de aceptación visual de una decisión propuesta; no contra
 
 **Ejemplo:** vencimientos el 9 de enero, 8 de febrero y 10 de marzo; abono a enero el 20 de febrero. ¿Su mora se reanuda el 11 de marzo?
 
-### 3.3. Un abono que alcanza a más de una cuota
+### 3.3. Fecha de reanudación con varios abonos
 
-**Base:** prioridad de la más antigua y suspensión de la cuota que recibe un abono.
+**Ya aclarado:** todo abono positivo sobre una cuota vencida suspende su nueva mora. No se vuelve a preguntar si existe ese beneficio.
 
-**Pregunta:** si un pago cancela la cuota de enero y deja un sobrante que cubre parcialmente febrero, ¿ese sobrante suspende también la mora de febrero hasta el siguiente vencimiento? ¿El excedente se distribuye automáticamente a las siguientes cuotas?
+**Precisión pendiente:** ¿qué fecha final se asigna a la suspensión cuando hay varios abonos, especialmente si uno coincide con el vencimiento que terminaba la pausa anterior?
 
-**Ejemplo:** enero debe S/ 330 y febrero S/ 320; se pagan S/ 350. Enero queda cancelada y febrero recibe S/ 20. ¿Febrero queda morosa, pero con nueva mora suspendida?
+**Ejemplo conjunto:** enero quedó con saldo y pausa hasta el vencimiento del 8 de febrero. Se abona otra vez:
+- El 25 de enero: ¿se mantiene la reanudación del 9 de febrero?
+- El mismo 8 de febrero: ¿se mantiene el 9 o se desplaza al siguiente vencimiento?
+- El 12 de febrero, después de reanudarse: ¿la nueva pausa termina en el próximo vencimiento de marzo?
 
-Se busca confirmar la distribución; ya se aclaró que una cuota con saldo vencido conserva el rojo.
+Son variantes de una sola regla de asignación de fecha, no tres preguntas independientes. Reúne las anteriores 3.4 y 3.8.
 
-### 3.4. Varios abonos sobre la misma cuota
-
-**Pregunta:** si se hace otro abono mientras la cuota tiene mora suspendida, ¿se conserva la fecha de reanudación ya prevista? Y si se abona nuevamente después de reanudarse, ¿se abre otra suspensión hasta el siguiente vencimiento?
-
-**Ejemplo:** abonos el 20 y 25 de enero; próximo vencimiento el 8 de febrero. ¿Ambos mantienen la reanudación el 9? Si se vuelve a abonar el 12 de febrero, ¿se pausa hasta el siguiente vencimiento del cronograma?
-
-### 3.5. Redondeo de la mora compuesta
+### 3.4. Redondeo de la mora compuesta
 
 **Base:** está confirmado el 1 % diario con capitalización; falta precisar el redondeo.
 
 **Pregunta:** ¿se redondea cada cargo diario a dos decimales antes de calcular el siguiente día, o se conserva precisión interna y se redondea al mostrar o cobrar? Los resultados pueden diferir tras varios días.
 
+### 3.5. Distribución del sobrante y pagos anticipados
 
-### 3.6. Excedente aplicado a cuotas futuras y cancelación anticipada
+**Ya aclarado:** se atiende primero la cuota atrasada más antigua. Si otra cuota recibe un abono positivo y sigue vencida, su nueva mora se suspende y conserva el rojo. No se repite esa consulta.
 
-**Base:** pagar primero las cuotas atrasadas no define el tratamiento de dinero que alcanza cuotas que aún no vencen.
+**Lo no descrito expresamente:** cómo se distribuye automáticamente un importe que cancela la primera cuota y sobra, y cómo se trata la parte que alcanza cuotas futuras.
 
-**Pregunta:** si el pago cubre todos los atrasos y sobra dinero, ¿el excedente adelanta cuotas completas con sus intereses originales o amortiza capital y recalcula las cuotas futuras? Si se permite recalcular, ¿se reduce el plazo o el importe de las cuotas? Si se cancela todo anticipadamente, ¿se cobra el interés futuro completo o se ajusta?
+**Pregunta:** al cancelar la cuota más antigua, ¿se continúa automáticamente con la siguiente pendiente hasta agotar el pago? Una vez cubiertos los atrasos, ¿el excedente adelanta cuotas completas con intereses originales o amortiza capital y recalcula el cronograma? Si se permite recalcular, ¿se reduce plazo o importe? En la cancelación total anticipada, ¿se conserva o se ajusta el interés futuro?
 
-**Ejemplo:** debe S/ 330 vencidos, paga S/ 1 000 y aún tiene diez cuotas por vencer. ¿Qué ocurre con los S/ 670 restantes y con el cronograma?
+**Ejemplos:**
+- Enero debe S/ 330 y febrero S/ 320; se pagan S/ 350. Solo falta confirmar la asignación automática de los S/ 20 a febrero; el efecto de un abono efectivamente asignado ya está aclarado.
+- Se pagan S/ 1 000 frente a S/ 330 vencidos y existen diez cuotas futuras. Falta definir el tratamiento de los S/ 670 restantes.
 
-No se propone modificar el cronograma sin respuesta. Es distinto de 3.3, que trata el sobrante aplicado a otra cuota ya vencida.
+Consolida la parte pendiente de las anteriores 3.3 y 3.6. No exige modificar el cronograma sin respuesta.
 
-### 3.7. Abono antes de que la cuota venza
+### 3.6. Abono antes de que la cuota venza
 
 **Base:** se aclaró la suspensión por abono sobre deuda vencida. Falta precisar si un abono previo al vencimiento produce una suspensión futura.
 
@@ -162,17 +162,7 @@ No se propone modificar el cronograma sin respuesta. Es distinto de 3.3, que tra
 
 Es distinta de 3.6: aquí no se pregunta por reducción de intereses o recálculo, sino por el inicio de la mora del saldo.
 
-### 3.8. Abono el día que termina la suspensión
-
-**Base:** una pausa ordinaria termina en relación con el siguiente vencimiento y la mora se reanuda al día siguiente. Los abonos posteriores pueden abrir otra pausa, pendiente de precisar en 3.4.
-
-**Pregunta:** si el cliente vuelve a abonar a la cuota antigua precisamente el día del siguiente vencimiento, ¿ese abono renueva la suspensión hasta el vencimiento posterior o la pausa anterior termina igual y la mora se reanuda al día siguiente?
-
-**Ejemplo:** enero quedó con saldo y mora suspendida hasta el vencimiento del 8 de febrero. Otro abono se aplica a enero el mismo 8. ¿La mora vuelve el 9 de febrero o se suspende hasta el siguiente vencimiento de marzo?
-
-El pago sigue aplicándose a la más antigua; no se presupone que también cubra febrero. Esta pregunta precisa el límite entre dos ciclos.
-
-### 3.9. Vencimientos en domingo o feriado
+### 3.7. Vencimientos en domingo o feriado
 
 **Base:** se trabaja con cuotas cada treinta días y mora desde el día siguiente del vencimiento. No se ha comunicado una excepción por días no laborables.
 
@@ -182,14 +172,44 @@ El pago sigue aplicándose a la más antigua; no se presupone que también cubra
 
 **También afecta:** punto 2. Se consulta la regla académica del profesor; no se afirma una obligación legal ni se introduce automáticamente un calendario de feriados.
 
-## Prioridad para la consulta
+## Confirmación secundaria del punto 1: no contar como duda nueva
 
-Primero resolver 3.1 (última cuota), 1.1 (abonos y judicial), 1.4 (alcance por préstamo o cliente), 1.5 (pago el día del pase), 1.7 (deuda futura), 3.6 (anticipos) y 3.7 (abono antes del vencimiento). Cambian cálculos, fechas o alcance de la deuda.
+La anterior 1.2 preguntaba si, al cancelar completamente la cuota atrasada más antigua antes del pase, se toma el vencimiento de la siguiente pendiente. Eso se desprende del criterio «cuota más antigua que siga impaga».
 
-Después revisar los demás límites temporales y distribución de abonos. Las consultas de presentación 2.1 y 2.2 pueden dejarse para el final si falta tiempo.
+El documento de condiciones todavía marca ese efecto como pendiente y la implementación ya toma la siguiente pendiente. Por tanto, puede confirmarse brevemente si hay tiempo, sin presentarlo como una respuesta expresa nueva del profesor ni repetir toda la explicación de los doce meses.
 
-No repetir como duda lo ya aclarado: 1 % compuesto, cualquier abono positivo, prioridad de la cuota más antigua, rojo mientras quede saldo vencido, mora desde el día siguiente, y detención de mora al pasar a judicial.
+Ejemplo: primera cuota del 9 de enero de 2027 cancelada antes de su aniversario; segunda del 8 de febrero todavía impaga. La interpretación actual toma el 8 de febrero de 2028.
 
-## Recuento
+## Prioridad
 
-Dieciocho consultas principales: siete del punto 1, dos del punto 2 y nueve del punto 3. Se conservan las doce anteriores y se añaden seis. La numeración cuenta temas principales; algunos incluyen preguntas relacionadas para resolver la misma regla. La lista no garantiza agotar todos los casos: las respuestas pueden resolver varias consultas a la vez o revelar una nueva incompatibilidad.
+1. Última cuota sin próximo vencimiento (3.1).
+2. Efecto del abono parcial sobre el plazo judicial (1.1).
+3. Pago el mismo día del pase y situación después del pase (1.4 y 1.5).
+4. Fecha final de suspensión con pagos tardíos o repetidos (3.2 y 3.3).
+5. Distribución y anticipos, incluidos abonos antes del vencimiento (3.5 y 3.6).
+6. Los demás casos; después, confirmación secundaria y aceptación visual.
+
+La reanudación al día siguiente del vencimiento ya está resuelta. En 3.2 y 3.3 se pregunta qué vencimiento sirve de referencia en casos especiales, no si la mora empieza el mismo día o al siguiente.
+
+## Control de depuración
+
+| Entrada anterior | Resultado |
+| --- | --- |
+| 1.1 | Conservada: efecto del abono sobre el plazo judicial no definido expresamente. |
+| 1.2 | Separada como confirmación secundaria de una interpretación; no contada como duda nueva. |
+| 1.3 | Conservada como 1.2: no se equipara cuota antigua recién pagada con cuota del mes pagada. |
+| 1.4–1.7 | Conservadas como 1.3–1.6: límites o efectos adicionales de judicial, no repetición de la detención de mora. |
+| 2.1–2.2 | Separadas como aceptación visual opcional. |
+| 3.1–3.2 | Conservadas: falta definir la fecha de fin de pausa en esos casos. |
+| 3.3 | Retiradas las preguntas sobre suspensión y rojo, ya respondidas. La distribución del sobrante se reúne en 3.5. |
+| 3.4 y 3.8 | Unidas en 3.3, con variantes de fecha en un solo caso. |
+| 3.5 | Conservada como 3.4: precisión de redondeo. |
+| 3.6 | Reunida con distribución del sobrante en 3.5. |
+| 3.7 | Conservada como 3.6: efecto de un abono previo al vencimiento. |
+| 3.9 | Conservada como 3.7, secundaria: no se ha comunicado excepción por día no laborable. |
+
+**Recuento:** trece temas principales pendientes (seis del punto 1 y siete del punto 3), dos consultas visuales opcionales del punto 2 y una confirmación secundaria. No se presentan como dieciséis dudas nuevas ni se fuerza una cantidad igual por punto.
+
+No se incorporan los ejemplos propuestos oralmente de una cuota futura pagada mientras queda una anterior pendiente ni del 29 de febrero: el primero necesita justificar cómo ocurriría con la prioridad de pago vigente; el segundo es una precisión excepcional que no se añade durante esta depuración.
+
+Esta revisión modifica solo el documento de preguntas. No cambia las condiciones aclaradas, código, base de datos ni comportamiento del sistema.
