@@ -80,25 +80,19 @@
 
 **Ejemplo:** para pagar S/ 300 en la agencia, el cliente entrega S/ 50 en efectivo, hace dos Yapes de S/ 50 y una transferencia de S/ 150. ¿Se debe admitir esa combinación?
 
-### 4.2. Dinero recibido por encima de la deuda total
-
-**Pregunta:** si por error llega más dinero que toda la deuda pendiente del préstamo, ¿el excedente debe devolverse, registrarse como saldo a favor o atenderse mediante otro procedimiento?
-
-**Ejemplo:** al cliente le quedan S/ 80 de deuda total, pero durante la atención realiza dos pagos de S/ 50 y ambos llegan a la cuenta receptora. Se aplican S/ 80 al préstamo. ¿Qué debe hacerse con los S/ 20 restantes?
-
-### 4.3. Tipo y contenido del comprobante
+### 4.2. Tipo y contenido del comprobante
 
 **Pregunta:** ¿se exige una constancia de pago del sistema o algún documento tributario específico? ¿Qué datos y desglose deben aparecer obligatoriamente: cliente, préstamo, cuotas atendidas, medios y referencias, importe abonado, capital, interés, mora, saldo restante, fecha, asesor y sucursal?
 
 **Ejemplo:** el asesor registra un abono real de S/ 150 a una cuota con mora y entrega un PDF numerado que identifica al cliente, el préstamo, el importe, la fecha y los medios utilizados. ¿Eso cumple o debe incluir otro desglose o validación externa?
 
-### 4.4. Comprobante para varias operaciones de un mismo cobro
+### 4.3. Comprobante para varias operaciones de un mismo cobro
 
 **Pregunta:** cuando el cliente paga mediante varias operaciones durante una misma atención, ¿se entrega un comprobante por cada abono confirmado o puede emitirse uno conjunto con el detalle de las operaciones recibidas?
 
 **Ejemplo:** el cliente hace dos Yapes de S/ 100 y una transferencia de S/ 100 para cubrir S/ 300. Las tres operaciones se reciben y validan durante la atención. ¿El asesor entrega tres comprobantes de S/ 100 o uno conjunto de S/ 300 con el detalle de los tres pagos?
 
-### 4.5. Entrega del comprobante durante la atención
+### 4.4. Entrega del comprobante durante la atención
 
 **Pregunta:** ¿el asesor debe entregar obligatoriamente un comprobante impreso o basta con entregarle al cliente el PDF por un medio digital?
 
