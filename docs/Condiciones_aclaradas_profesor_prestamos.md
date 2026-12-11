@@ -19,7 +19,8 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 - Sobre el pase a judicial, el estudiante indicó que a los doce meses el préstamo pasa automáticamente a ese estado y deja de aparecer en la pantalla inicial.
 - Los judiciales siguen disponibles mediante búsqueda. «Desaparece» no significa que se eliminen los registros.
 - **Pendiente:** confirmar desde qué fecha se cuentan los doce meses, si se toma la cuota vencida más antigua que sigue pendiente y qué ocurre si esa cuota se paga completamente.
-- **Pendiente:** confirmar si el pase a judicial detiene la nueva mora o si continúa acumulándose.
+- **Aclaración posterior del profesor comunicada por el estudiante:** al cumplir doce meses de atraso y pasar a judicial, deja de generarse nueva mora para todo el préstamo. Se conserva la deuda y la mora acumulada hasta ese momento.
+- El plazo contractual no retrasa el pase: un préstamo de 50 cuotas con primera cuota impaga en enero de 2027 pasa a judicial en enero de 2028. No se espera a que venzan las 50 cuotas.
 
 ## 2. Colores y estados de las cuotas
 
@@ -44,7 +45,7 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 - La mora es acumulativa con capitalización diaria: la mora de días anteriores se incluye en la base del día siguiente.
 - La mora comienza al día siguiente del vencimiento e incluye el día en que se realiza el pago.
 - Sin abonos, la mora de cada cuota continúa acumulándose aunque cambie el mes o venzan otras cuotas. No se limita a treinta días.
-- El efecto del pase a judicial sobre la generación de mora sigue pendiente de precisión.
+- Desde el día del pase a judicial se detiene la generación de nueva mora de todas las cuotas, incluidas las que venzan después. Lo acumulado no se elimina y los abonos posteriores reducen el saldo.
 
 **Ejemplos:**
 

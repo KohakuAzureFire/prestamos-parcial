@@ -12,18 +12,12 @@ Ya se aclaró que la mora del saldo vuelve a generarse en relación con el sigui
 
 **Motivo:** La generación inicial de mora empieza al día siguiente del vencimiento. Falta precisar si esa misma regla se aplica a la reanudación de un saldo cuya mora estaba suspendida.
 
-## 2. Condiciones del pase automático a judicial a los doce meses
+## 2. Pago de la primera cuota antes de cumplir doce meses de atraso
 
-Se indicó que a los doce meses se pasa automáticamente a judicial y se deja de aparecer en la pantalla inicial. Los judiciales pueden consultarse mediante búsqueda, según el enunciado.
+**Ya aclarado:** si la primera cuota sigue impaga doce meses, el préstamo pasa a judicial, deja de aparecer en inicio y deja de generar nueva mora. Los préstamos judiciales siguen disponibles mediante búsqueda y conservan la deuda acumulada.
 
-**Pregunta:** ¿Desde qué fecha se cuentan esos doce meses: desde el vencimiento de la cuota impaga más antigua, desde el último pago o desde otra fecha? Al pasar a judicial, ¿se detiene la generación de mora o continúa acumulándose aunque el préstamo ya no aparezca en el inicio?
+**Pregunta pendiente:** si el cliente cancela completamente la cuota atrasada más antigua antes de que cumpla doce meses y todavía debe otras cuotas, ¿los doce meses se cuentan desde el vencimiento de la siguiente cuota atrasada pendiente?
 
-**Ejemplo:** Si la cuota impaga más antigua venció el 12 de enero de 2026, ¿qué día corresponde el pase a judicial y qué ocurre con la mora desde ese momento?
+**Ejemplo:** la primera cuota vence el 9 de enero de 2027 y la segunda, el 8 de febrero de 2027. Si la primera se paga completamente antes del 9 de enero de 2028 y la segunda sigue impaga, ¿el pase a judicial corresponde al 8 de febrero de 2028?
 
-### Cuota vencida más antigua que sigue pendiente
-
-**Pregunta adicional:** ¿El préstamo pasa a judicial cuando la cuota vencida más antigua que todavía está pendiente cumple doce meses de atraso? Si el cliente paga por completo esa cuota, ¿los doce meses se cuentan desde el vencimiento de la siguiente cuota atrasada pendiente?
-
-**Ejemplo:** La primera cuota vence el 9 de enero de 2027 y la segunda, el 8 de febrero de 2027. Si ambas siguen impagas, ¿el préstamo pasa a judicial el 9 de enero de 2028? Si se paga completamente la primera y la segunda sigue impaga, ¿la fecha del pase a judicial cambia al 8 de febrero de 2028?
-
-Esta consulta busca confirmar el criterio del profesor; no establece una regla nueva del sistema.
+El sistema conserva este criterio para cuotas pagadas antes del pase. Una vez que el préstamo ya es judicial, un abono posterior no reactiva la mora ni lo devuelve automáticamente al inicio; este es el criterio de implementación para conservar el corte histórico.

@@ -19,7 +19,7 @@ export default async function Prestamos({searchParams}:{searchParams:Promise<{bu
   <td>{p.agencia}{p.otra_sucursal&&<small>Otra sucursal</small>}</td>
   <td><strong>Cuota {q.numero_cuota}</strong><small>{fechaCorta(q.fecha_vencimiento)}</small></td>
   <td>{money(p.monto)}</td><td><strong>{money(q.pendiente)}</strong><small>Mora incluida: {money(q.mora_pendiente)}</small></td>
-  <td><span className={'cuota-status status-'+q.color}>{({morosa:'Morosa',vence_hoy:'Vence hoy',vence_semana:'Vence esta semana',pagada:'Cuota pagada',vigente:'Vigente'} as Record<string,string>)[q.estado]||q.estado}</span>{p.resumen.estado==='judicial'&&<small>Préstamo judicial</small>}{q.pausa_hasta&&<small>Mora suspendida hasta {fechaCorta(q.pausa_hasta)}</small>}</td>
+  <td><span className={'cuota-status status-'+q.color}>{({morosa:'Morosa',vence_hoy:'Vence hoy',vence_semana:'Vence esta semana',pagada:'Cuota pagada',vigente:'Vigente'} as Record<string,string>)[q.estado]||q.estado}</span>{p.resumen.estado==='judicial'&&<small>Préstamo judicial{p.resumen.mora_detenida_judicial?' · Mora detenida':''}</small>}{q.pausa_hasta&&<small>Mora suspendida hasta {fechaCorta(q.pausa_hasta)}</small>}</td>
   <td><Link prefetch={false} className="btn btn-sm btn-secondary" href={'/dashboard/prestamos/'+p.id}>Ver detalle</Link></td>
  </tr>))}</tbody></table></div>{!error&&!filas.length&&<p className="empty-state">No hay cuotas que coincidan con esta vista.</p>}</section></div>;
 }

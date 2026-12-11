@@ -71,3 +71,9 @@ Las suites históricas mantienen las restricciones que existían en su versión.
 Ejecutar `npm run test:busqueda --prefix tests` desde app. La suite aplica la migración nueva sobre PostgreSQL efímero con sesiones y control de agencias vigentes. Cubre DNI, RUC10, RUC20, representante y código; corte a fin del mes activo; cambio de mes/año y semana entre meses; primera cuota futura sin resultados vacíos; historial pagado; judiciales; otras agencias; saldo, cotización y cronograma completo del detalle; abono mínimo y pausa; RLS y sesión. Compara una huella de las filas de negocio y del reloj antes y después de la migración. No conecta al Supabase remoto.
 
 La prueba histórica controles-prueba conserva su expectativa anterior de búsqueda completa, anterior a esta migración. La suite busqueda-mensual define el comportamiento nuevo.
+
+## Detención de mora por pase a judicial
+
+Ejecutar `npm run test:judicial --prefix tests`. La suite nueva aplica las migraciones vigentes sobre una instancia PostgreSQL en memoria. Cubre 50 cuotas; el día anterior, exacto y posterior al aniversario de doce meses; conservación de capital e intereses del cronograma; detención global de mora; cuotas futuras; cuota cancelada antes del aniversario; pago parcial y cancelación después del pase sin reactivar cargos; cancelación total; búsqueda entre agencias; ocultamiento inicial; años bisiestos; retroceso de pruebas; cotizaciones obsoletas; constancias inmutables; datos intactos en la migración y funciones auxiliares sin permisos públicos.
+
+Las suites anteriores conservan las reglas de la migración histórica que verifican. La suite judicial-mora establece el comportamiento vigente desde esta migración.
