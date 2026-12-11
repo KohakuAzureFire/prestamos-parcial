@@ -76,60 +76,36 @@
 
 ### 4.1. Combinación de medios y varias operaciones del mismo medio
 
-**Pregunta:** ¿el asesor debe poder registrar el pago de una misma cuota combinando efectivo, Yape y transferencia, incluyendo varias operaciones del mismo medio en un solo cobro?
+**Pregunta:** ¿el asesor debe poder registrar el pago de una misma cuota combinando efectivo, Yape y transferencia, incluyendo varias operaciones del mismo medio durante una atención?
 
-**Ejemplo:** durante la atención presencial, para pagar S/ 300, el cliente entrega S/ 50 en efectivo, hace dos Yapes de S/ 50 y una transferencia de S/ 150. ¿El sistema debe permitir registrar esa combinación como un cobro?
+**Ejemplo:** para pagar S/ 300 en la agencia, el cliente entrega S/ 50 en efectivo, hace dos Yapes de S/ 50 y una transferencia de S/ 150. ¿Se debe admitir esa combinación?
 
-### 4.2. Confirmación parcial de un pago mixto
+### 4.2. Fecha del abono cuando la confirmación llega después
 
-**Pregunta:** si un cobro tiene varias operaciones y solo algunas se confirman, ¿cada importe recibido debe aplicarse inmediatamente como abono parcial o debe permanecer recibido pendiente de aplicación hasta completar el total solicitado? ¿Desde cuál de esos momentos se considera realizado el abono para suspender la mora?
+**Pregunta:** si el dinero se recibió en la cuenta de la agencia un día, pero el sistema obtiene la confirmación al día siguiente, ¿qué fecha se utiliza para registrar el abono, calcular la mora y emitir el comprobante?
 
-**Ejemplo:** se pretende pagar S/ 300 mediante tres operaciones de S/ 100. Dos se confirman y la tercera falla o queda pendiente. ¿Los S/ 200 recibidos reducen la deuda y suspenden la nueva mora de la cuota afectada inmediatamente, aunque el cliente no complete la tercera operación?
+**Ejemplo:** el banco acredita un pago el día 12 a las 11:59 p. m. y el sistema recibe su confirmación el día 13 a las 12:01 a. m. ¿El abono corresponde al día 12 o al 13?
 
-### 4.3. Fecha del pago cuando la confirmación llega después
+### 4.3. Dinero recibido por encima de la deuda total
 
-**Pregunta:** para aplicar el abono y calcular la mora, ¿se utiliza la fecha de la operación exitosa informada por el banco o proveedor, la fecha en que el dinero estuvo disponible en la cuenta receptora o la fecha en que el sistema recibió la confirmación?
+**Pregunta:** si por error llega más dinero que toda la deuda pendiente del préstamo, ¿el excedente debe devolverse, registrarse como saldo a favor o atenderse mediante otro procedimiento?
 
-**Ejemplo:** el banco informa que un pago se realizó y quedó recibido el día 12 a las 11:59 p. m., pero la web recibe la confirmación el día 13 a las 12:01 a. m. ¿El abono corresponde al día 12 o al 13 y qué fecha debe figurar en el comprobante?
+**Ejemplo:** al cliente le quedan S/ 80 de deuda total, pero durante la atención realiza dos pagos de S/ 50 y ambos llegan a la cuenta receptora. Se aplican S/ 80 al préstamo. ¿Qué debe hacerse con los S/ 20 restantes?
 
-### 4.4. Dinero recibido por encima de la deuda total
+### 4.4. Tipo y contenido del comprobante
 
-**Pregunta:** si se recibe más dinero que toda la deuda pendiente del préstamo, ¿qué tratamiento debe darse al excedente: devolución, saldo a favor u otro procedimiento? ¿El comprobante debe distinguir lo recibido, lo aplicado a deuda y lo pendiente de devolver?
+**Pregunta:** ¿se exige una constancia de pago del sistema o algún documento tributario específico? ¿Qué datos y desglose deben aparecer obligatoriamente: cliente, préstamo, cuotas atendidas, medios y referencias, importe abonado, capital, interés, mora, saldo restante, fecha, asesor y sucursal?
 
-**Ejemplo:** quedan S/ 80 para liquidar el préstamo, pero llegan dos pagos reales de S/ 50 antes de que el asesor vea actualizado el saldo y comunique al cliente que la deuda quedó cubierta. ¿Qué se hace con los S/ 20 que exceden la deuda total?
+**Ejemplo:** el asesor registra un abono real de S/ 150 a una cuota con mora y entrega un PDF numerado que identifica al cliente, el préstamo, el importe, la fecha y los medios utilizados. ¿Eso cumple o debe incluir otro desglose o validación externa?
 
-### 4.5. Comisiones de la pasarela o del medio de pago
+### 4.5. Comprobante para varias operaciones de un mismo cobro
 
-**Pregunta:** si el cliente paga un importe y el proveedor descuenta una comisión al receptor, ¿la deuda se reduce por todo lo pagado por el cliente o por el importe neto recibido? ¿Quién debe asumir esa diferencia?
+**Pregunta:** cuando el cliente paga mediante varias operaciones durante una misma atención, ¿se entrega un comprobante por cada abono confirmado o puede emitirse uno conjunto con el detalle de las operaciones recibidas?
 
-**Ejemplo:** el cliente paga S/ 100 y una comisión hipotética de S/ 3 deja S/ 97 disponibles para la agencia. ¿Se registra un abono de S/ 100 o de S/ 97 y cómo se refleja la diferencia en el comprobante?
+**Ejemplo:** el cliente hace dos Yapes de S/ 100 y una transferencia de S/ 100 para cubrir S/ 300. Solo los Yapes se confirman mientras está en la agencia. ¿El asesor entrega dos comprobantes o uno por los S/ 200 recibidos? Si la transferencia se confirma después, ¿se emite otro comprobante o se incorpora mediante un documento complementario?
 
-### 4.6. Corrección de un pago confirmado
+### 4.6. Entrega del comprobante durante la atención
 
-**Pregunta:** si un pago real confirmado se aplica por error al préstamo equivocado, ¿debe permitirse corregir su asignación? ¿Quién puede hacerlo y cómo se corrige el comprobante sin borrar el ingreso original ni contabilizarlo dos veces?
+**Pregunta:** ¿el asesor debe entregar obligatoriamente un comprobante impreso o basta con entregarle al cliente el PDF por un medio digital?
 
-**Ejemplo:** una transferencia real de S/ 100 para el préstamo A se registra por error en el préstamo B. El cliente ya recibió el comprobante. ¿Se permite trasladar el abono, anular su aplicación y emitir un documento corregido, o se exige otro procedimiento?
-
-### 4.7. Tipo de comprobante exigido
-
-**Pregunta:** ¿el comprobante que debemos entregar es una constancia de pago emitida por el sistema o se exige algún documento tributario específico con validación externa?
-
-**Ejemplo:** después de confirmar un pago real de S/ 100, el sistema genera un PDF numerado con los datos de la operación. ¿Eso cumple lo solicitado o debe emitirse otro tipo de documento?
-
-### 4.8. Comprobante de pagos mixtos y parciales
-
-**Pregunta:** ¿se entrega un comprobante por cada abono confirmado o uno conjunto por el cobro mixto? Si parte del cobro sigue pendiente, ¿qué documento se entrega por el dinero que ya se recibió?
-
-**Ejemplo:** un cobro previsto de S/ 300 incluye dos Yapes de S/ 100 confirmados y una transferencia de S/ 100 pendiente. ¿El cliente recibe dos comprobantes, uno por S/ 200 y otro cuando llegue el resto, o un documento conjunto que distinga importes confirmados y pendientes?
-
-### 4.9. Datos y desglose obligatorio del comprobante
-
-**Pregunta:** ¿qué datos debe contener obligatoriamente el comprobante: cliente y documento, préstamo y cuotas atendidas, importe recibido y aplicado, medios y referencias de cada operación, fecha, asesor, sucursal, saldo restante y desglose de capital, interés y mora?
-
-**Ejemplo:** un abono de S/ 150 cubre parte de una cuota con mora acumulada y se paga con efectivo y Yape. ¿Basta identificar cliente, préstamo, total y medios, o debe detallarse cuánto corresponde a cada concepto y cuánto queda pendiente?
-
-### 4.10. Forma de entrega del comprobante
-
-**Pregunta:** ¿basta que el asesor descargue o imprima el comprobante para entregárselo al cliente, o debe poder enviárselo desde el sistema por un canal digital específico? ¿Debe poder recuperarlo para entregar una copia después?
-
-**Ejemplo:** el asesor registra un pago confirmado y el cliente solicita su comprobante por WhatsApp. ¿Basta que el asesor descargue el PDF y lo comparta por su cuenta o se exige un botón de envío integrado? El cliente recibe el documento sin ingresar a la web.
+**Ejemplo:** al terminar el cobro presencial, el asesor descarga el comprobante y se lo comparte al cliente. ¿Esa entrega digital cumple el enunciado o también debe imprimirse?
