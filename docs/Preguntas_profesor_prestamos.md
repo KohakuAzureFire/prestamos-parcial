@@ -76,7 +76,7 @@
 
 ### 4.1. Combinación de medios y varias operaciones del mismo medio
 
-**Pregunta:** ¿una misma cuota puede pagarse combinando efectivo, Yape y transferencia, incluyendo varias operaciones del mismo medio en un solo cobro?
+**Pregunta:** ¿el asesor debe poder registrar el pago de una misma cuota combinando efectivo, Yape y transferencia, incluyendo varias operaciones del mismo medio en un solo cobro?
 
 **Ejemplo:** para pagar S/ 300, el cliente entrega S/ 50 en efectivo, hace dos Yapes de S/ 50 y una transferencia de S/ 150. ¿El sistema debe permitir registrar esa combinación como un cobro?
 
@@ -100,15 +100,15 @@
 
 ### 4.5. Operaciones recibidas antes de iniciar el registro del cobro
 
-**Pregunta:** ¿el sistema debe validar y vincular también Yapes o transferencias que el cliente ya envió antes de que el asesor abra el registro del pago, o todos los pagos digitales deben iniciarse desde una solicitud generada por el sistema?
+**Pregunta:** ¿el asesor debe poder localizar y vincular Yapes o transferencias que el cliente ya envió directamente a la cuenta receptora, o debe generar previamente una solicitud de cobro en la web para que el sistema pueda validar la operación?
 
-**Ejemplo:** el cliente llega y dice que transfirió S/ 100 hace diez minutos. ¿Se debe poder localizar y validar ese ingreso real para aplicarlo al préstamo o se exige que la operación se haya iniciado desde el sistema?
+**Ejemplo:** el cliente llega y dice que transfirió S/ 100 hace diez minutos. ¿El asesor puede localizar y validar ese ingreso real para aplicarlo al préstamo o debía haber generado previamente una solicitud de cobro?
 
 ### 4.6. Dinero recibido por encima de la deuda total
 
 **Pregunta:** si se recibe más dinero que toda la deuda pendiente del préstamo, ¿qué tratamiento debe darse al excedente: devolución, saldo a favor u otro procedimiento? ¿El comprobante debe distinguir lo recibido, lo aplicado a deuda y lo pendiente de devolver?
 
-**Ejemplo:** quedan S/ 80 para liquidar el préstamo, pero llegan dos pagos reales de S/ 50 antes de que el cliente vea actualizado el saldo. ¿Qué se hace con los S/ 20 que exceden la deuda total?
+**Ejemplo:** quedan S/ 80 para liquidar el préstamo, pero llegan dos pagos reales de S/ 50 antes de que el asesor vea actualizado el saldo y comunique al cliente que la deuda quedó cubierta. ¿Qué se hace con los S/ 20 que exceden la deuda total?
 
 ### 4.7. Comisiones de la pasarela o del medio de pago
 
@@ -154,9 +154,9 @@
 
 ### 4.14. Forma de entrega del comprobante
 
-**Pregunta:** ¿basta que el comprobante pueda descargarse e imprimirse desde el sistema o se exige entregarlo también por algún canal digital específico? ¿Debe poder recuperarse y volver a entregarse después del cobro?
+**Pregunta:** ¿basta que el asesor descargue o imprima el comprobante para entregárselo al cliente, o debe poder enviárselo desde el sistema por un canal digital específico? ¿Debe poder recuperarlo para entregar una copia después?
 
-**Ejemplo:** se confirma el pago, pero el cliente no tiene correo electrónico ni impresora disponible. ¿Es suficiente que el asesor descargue el PDF para entregárselo, o debe existir envío desde el sistema por WhatsApp u otro medio?
+**Ejemplo:** el asesor registra un pago confirmado y el cliente solicita su comprobante por WhatsApp. ¿Basta que el asesor descargue el PDF y lo comparta por su cuenta o se exige un botón de envío integrado? El cliente recibe el documento sin ingresar a la web.
 
 ### 4.15. Pago recibido sin validación automática disponible
 
