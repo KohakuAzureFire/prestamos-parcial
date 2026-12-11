@@ -56,9 +56,9 @@
 
 ### 3.4. Distribución del sobrante y cuotas futuras
 
-**Pregunta:** cuando un pago cancela la cuota más antigua, ¿el sobrante se aplica automáticamente a las siguientes cuotas pendientes? Si alcanza cuotas que aún no vencen, ¿se permite adelantarlas y se mantienen sus importes originales, o corresponde reducir capital y recalcular el cronograma?
+**Pregunta:** cuando un pago cancela la cuota más antigua, ¿el sobrante se aplica automáticamente a las siguientes cuotas pendientes? Si alcanza cuotas que aún no vencen, ¿se permite adelantarlas y se mantienen sus importes originales, o corresponde reducir capital y recalcular el cronograma? Si se recalcula, ¿se reduce el importe de las cuotas, la cantidad de cuotas pendientes o puede elegirse entre ambas opciones?
 
-**Ejemplo:** las cuotas vencidas suman S/ 330 y el cliente paga S/ 1 000, teniendo todavía diez cuotas futuras. ¿Cómo se aplican los S/ 670 restantes y qué ocurre con el cronograma?
+**Ejemplo:** las cuotas vencidas suman S/ 330 y el cliente paga S/ 1 000, teniendo todavía diez cuotas futuras. ¿Los S/ 670 restantes cubren cuotas futuras con sus importes originales o reducen capital? Si reducen capital, ¿quedan diez cuotas de menor importe o menos cuotas conservando un importe similar?
 
 ### 3.5. Abono antes del vencimiento
 
@@ -68,9 +68,9 @@
 
 ### 3.6. Vencimiento en domingo o feriado
 
-**Pregunta:** si una cuota vence en domingo o feriado, ¿se mantiene esa fecha como último día para pagar sin mora o se permite pagar hasta el siguiente día hábil?
+**Pregunta:** si una cuota vence en domingo o feriado, ¿se mantiene esa fecha como último día para pagar sin mora o se permite pagar hasta el siguiente día hábil? Si se concede ese plazo adicional, ¿solo cambia el límite para pagar esa cuota o se desplazan también los vencimientos posteriores del cronograma?
 
-**Ejemplo:** una cuota vence un domingo y se paga el lunes. ¿Corresponde un día de mora o el pago todavía está dentro del plazo?
+**Ejemplo:** una cuota vence un domingo y se paga el lunes. ¿Corresponde un día de mora o el pago todavía está dentro del plazo? Si se permite pagar el lunes sin mora, ¿la cuota siguiente conserva su vencimiento original o pasa a vencer treinta días después de ese lunes?
 
 ## 4. Registro presencial de pagos y entrega del comprobante
 
