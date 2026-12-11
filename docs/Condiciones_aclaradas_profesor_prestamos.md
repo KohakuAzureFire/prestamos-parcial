@@ -76,6 +76,7 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 - El enunciado exige registrar pagos en efectivo, Yape o transferencia.
 - Debe entregarse un comprobante al cliente mediante la atención del asesor; no se presupone acceso del cliente a la web.
 - **Aclaración del profesor comunicada por el estudiante:** se exige validar dinero real. Para la demostración, el dinero debe verse recibido y disponible en una cuenta de los integrantes, no solo como una operación simulada o un cobro pendiente de depósito posterior.
+- **Precisión temporal comunicada por el estudiante:** el dinero debe recibirse y validarse durante la misma atención presencial y el mismo día. Se admite una espera de uno o dos minutos; no cumple trasladar la confirmación al día siguiente. Es un requisito de aceptación, no una garantía técnica ya verificada de una integración.
 - El registro y la validación se gestionan desde la sesión del asesor. No se está solicitando un portal de pagos para clientes.
 - En la revisión de la pregunta sobre el comprobante de una amortización, el estudiante indicó que esa parte no fue detallada.
 - No quedó confirmado que el comprobante deba desglosar mora, interés y capital, saldo pendiente o fecha de suspensión.
