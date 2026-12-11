@@ -6,7 +6,7 @@ Documento de apoyo para implementar y exponer las condiciones del sistema. Recog
 
 Las condiciones están organizadas según los cuatro puntos del examen. Se distinguen las aclaraciones atribuidas al profesor, las decisiones de presentación del proyecto y lo que todavía falta confirmar. Las preguntas pendientes se mantienen en [Preguntas_profesor_prestamos.md](Preguntas_profesor_prestamos.md).
 
-**Condición general de uso:** el estudiante comunicó que el profesor indicó que el sistema debe funcionar para los trabajadores de la agencia. Esto no define por sí solo permisos específicos por cargo ni agrega un quinto punto de evaluación.
+**Condición general de uso:** el estudiante precisó que la web es de uso interno para los trabajadores o asesores de la agencia. Los clientes no tienen acceso a la página ni una sesión propia. El asesor consulta la deuda, gestiona el registro y validación del cobro y entrega el comprobante; el cliente realiza el pago por el medio correspondiente y recibe su documento. Esto no define por sí solo permisos específicos por cargo ni agrega un quinto punto de evaluación.
 
 ## 1. Préstamos que deben aparecer inicialmente
 
@@ -74,7 +74,9 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 ## 4. Medios de pago y comprobante
 
 - El enunciado exige registrar pagos en efectivo, Yape o transferencia.
-- Debe entregarse un comprobante al cliente.
+- Debe entregarse un comprobante al cliente mediante la atención del asesor; no se presupone acceso del cliente a la web.
+- **Aclaración del profesor comunicada por el estudiante:** se exige validar dinero real. Para la demostración, el dinero debe verse recibido y disponible en una cuenta de los integrantes, no solo como una operación simulada o un cobro pendiente de depósito posterior.
+- El registro y la validación se gestionan desde la sesión del asesor. No se está solicitando un portal de pagos para clientes.
 - En la revisión de la pregunta sobre el comprobante de una amortización, el estudiante indicó que esa parte no fue detallada.
 - No quedó confirmado que el comprobante deba desglosar mora, interés y capital, saldo pendiente o fecha de suspensión.
 - Cualquier detalle adicional del comprobante debe identificarse como decisión del proyecto, salvo posterior indicación del docente.
