@@ -20,7 +20,13 @@
 
 **Ejemplo:** una cuota vence el 9 de enero de 2027 y se cancela el 9 de enero de 2028, quedando otras cuotas pendientes con menos de doce meses de atraso. ¿Ese préstamo ya debe aparecer como judicial al buscarlo?
 
-## 2. Colores y estados — sin preguntas pendientes
+## 2. Colores y estados
+
+### 2.1. Color de una cuota con mora suspendida por un abono parcial
+
+**Pregunta:** si un cliente realiza un abono parcial que suspende la generación de nueva mora, ¿la cuota pasa a negro durante la suspensión o sigue roja como morosa hasta cancelar todo el saldo vencido?
+
+**Ejemplo:** una cuota vencida tiene una deuda total acumulada de S/ 330. El cliente abona S/ 0,01, se suspende la nueva mora y quedan S/ 329,99 pendientes. Mientras dure la suspensión, ¿esa cuota debe mostrarse negra o roja?
 
 ## 3. Mora del 1 % diario y pagos parciales
 
