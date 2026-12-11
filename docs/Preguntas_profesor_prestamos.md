@@ -92,8 +92,3 @@
 
 **Ejemplo:** el cliente hace dos Yapes de S/ 100 y una transferencia de S/ 100 para cubrir S/ 300. Las tres operaciones se reciben y validan durante la atención. ¿El asesor entrega tres comprobantes de S/ 100 o uno conjunto de S/ 300 con el detalle de los tres pagos?
 
-### 4.4. Entrega del comprobante durante la atención
-
-**Pregunta:** ¿el asesor debe entregar obligatoriamente un comprobante impreso o basta con entregarle al cliente el PDF por un medio digital?
-
-**Ejemplo:** al terminar el cobro presencial, el asesor descarga el comprobante y se lo comparte al cliente. ¿Esa entrega digital cumple el enunciado o también debe imprimirse?
