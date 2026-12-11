@@ -80,31 +80,25 @@
 
 **Ejemplo:** para pagar S/ 300 en la agencia, el cliente entrega S/ 50 en efectivo, hace dos Yapes de S/ 50 y una transferencia de S/ 150. ¿Se debe admitir esa combinación?
 
-### 4.2. Fecha del abono cuando la confirmación llega después
-
-**Pregunta:** si el dinero se recibió en la cuenta de la agencia un día, pero el sistema obtiene la confirmación al día siguiente, ¿qué fecha se utiliza para registrar el abono, calcular la mora y emitir el comprobante?
-
-**Ejemplo:** el banco acredita un pago el día 12 a las 11:59 p. m. y el sistema recibe su confirmación el día 13 a las 12:01 a. m. ¿El abono corresponde al día 12 o al 13?
-
-### 4.3. Dinero recibido por encima de la deuda total
+### 4.2. Dinero recibido por encima de la deuda total
 
 **Pregunta:** si por error llega más dinero que toda la deuda pendiente del préstamo, ¿el excedente debe devolverse, registrarse como saldo a favor o atenderse mediante otro procedimiento?
 
 **Ejemplo:** al cliente le quedan S/ 80 de deuda total, pero durante la atención realiza dos pagos de S/ 50 y ambos llegan a la cuenta receptora. Se aplican S/ 80 al préstamo. ¿Qué debe hacerse con los S/ 20 restantes?
 
-### 4.4. Tipo y contenido del comprobante
+### 4.3. Tipo y contenido del comprobante
 
 **Pregunta:** ¿se exige una constancia de pago del sistema o algún documento tributario específico? ¿Qué datos y desglose deben aparecer obligatoriamente: cliente, préstamo, cuotas atendidas, medios y referencias, importe abonado, capital, interés, mora, saldo restante, fecha, asesor y sucursal?
 
 **Ejemplo:** el asesor registra un abono real de S/ 150 a una cuota con mora y entrega un PDF numerado que identifica al cliente, el préstamo, el importe, la fecha y los medios utilizados. ¿Eso cumple o debe incluir otro desglose o validación externa?
 
-### 4.5. Comprobante para varias operaciones de un mismo cobro
+### 4.4. Comprobante para varias operaciones de un mismo cobro
 
 **Pregunta:** cuando el cliente paga mediante varias operaciones durante una misma atención, ¿se entrega un comprobante por cada abono confirmado o puede emitirse uno conjunto con el detalle de las operaciones recibidas?
 
-**Ejemplo:** el cliente hace dos Yapes de S/ 100 y una transferencia de S/ 100 para cubrir S/ 300. Solo los Yapes se confirman mientras está en la agencia. ¿El asesor entrega dos comprobantes o uno por los S/ 200 recibidos? Si la transferencia se confirma después, ¿se emite otro comprobante o se incorpora mediante un documento complementario?
+**Ejemplo:** el cliente hace dos Yapes de S/ 100 y una transferencia de S/ 100 para cubrir S/ 300. Las tres operaciones se reciben y validan durante la atención. ¿El asesor entrega tres comprobantes de S/ 100 o uno conjunto de S/ 300 con el detalle de los tres pagos?
 
-### 4.6. Entrega del comprobante durante la atención
+### 4.5. Entrega del comprobante durante la atención
 
 **Pregunta:** ¿el asesor debe entregar obligatoriamente un comprobante impreso o basta con entregarle al cliente el PDF por un medio digital?
 
