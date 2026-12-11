@@ -20,6 +20,12 @@
 
 **Ejemplo:** una cuota vence el 9 de enero de 2027 y se cancela el 9 de enero de 2028, quedando otras cuotas pendientes con menos de doce meses de atraso. ¿Ese préstamo ya debe aparecer como judicial al buscarlo?
 
+### 1.4. Visibilidad de una cuota antigua con mora suspendida
+
+**Pregunta:** si un abono parcial suspende la mora de una cuota de un mes anterior y se determina que durante esa pausa deja de considerarse morosa, ¿su saldo pendiente sigue apareciendo en la pantalla inicial o solamente mediante búsqueda?
+
+**Ejemplo:** la última cuota de un préstamo venció en enero y en febrero todavía debe S/ 330. El cliente abona S/ 0,01 y quedan S/ 329,99 con nueva mora suspendida. Si durante la suspensión esa cuota deja de considerarse morosa, ¿la deuda de enero sigue visible en el inicio de febrero o hay que buscarla para verla?
+
 ## 2. Colores y estados
 
 ### 2.1. Color de una cuota con mora suspendida por un abono parcial
