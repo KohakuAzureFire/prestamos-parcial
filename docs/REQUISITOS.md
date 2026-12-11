@@ -1,5 +1,7 @@
 # Examen final del sistema de préstamos
 
+> Documento base de requisitos y decisiones técnicas. Las reglas provisionales históricas que contradigan las aclaraciones posteriores se consideran sustituidas por [Condiciones_aclaradas_profesor_prestamos.md](Condiciones_aclaradas_profesor_prestamos.md). Las dudas vigentes están exclusivamente en [Preguntas_profesor_prestamos.md](Preguntas_profesor_prestamos.md); las referencias antiguas a P01–P28 ya no son vigentes.
+
 El asesor consulta rápidamente los préstamos de su sucursal y registra préstamos y amortizaciones. Esta versión se centra en los cuatro puntos del examen: cartera mensual, colores, mora y pagos con comprobante. El registro de efectivo, Yape y transferencia entrega una constancia interna y permanece como demostración, sin integración bancaria.
 
 ## Requisitos del profesor

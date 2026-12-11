@@ -18,7 +18,7 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 - **Criterio de presentación acordado para el proyecto:** al buscar por DNI, RUC o código, mostrar cuotas de meses anteriores y del mes de la fecha activa, sin adelantar cuotas de meses futuros. El cronograma completo se consulta en el detalle. Este ajuste de búsqueda fue solicitado por el estudiante; no se atribuye como una nueva aclaración del profesor.
 - Sobre el pase a judicial, el estudiante indicó que a los doce meses el préstamo pasa automáticamente a ese estado y deja de aparecer en la pantalla inicial.
 - Los judiciales siguen disponibles mediante búsqueda. «Desaparece» no significa que se eliminen los registros.
-- **Pendiente:** confirmar desde qué fecha se cuentan los doce meses, si se toma la cuota vencida más antigua que sigue pendiente y qué ocurre si esa cuota se paga completamente.
+- **Precisión comunicada por el estudiante durante la conversación:** los doce meses se cuentan desde el vencimiento de la cuota más antigua que siga impaga, sea la primera, segunda u otra. No se espera al final del cronograma. Sigue pendiente precisar el efecto de los abonos parciales y de cancelar completamente esa cuota antes del pase.
 - **Aclaración posterior del profesor comunicada por el estudiante:** al cumplir doce meses de atraso y pasar a judicial, deja de generarse nueva mora para todo el préstamo. Se conserva la deuda y la mora acumulada hasta ese momento.
 - El plazo contractual no retrasa el pase: un préstamo de 50 cuotas con primera cuota impaga en enero de 2027 pasa a judicial en enero de 2028. No se espera a que venzan las 50 cuotas.
 
@@ -68,7 +68,8 @@ Las condiciones están organizadas según los cuatro puntos del examen. Se disti
 
 - La suspensión se vincula al siguiente vencimiento; no termina automáticamente el día 1 del mes siguiente.
 - Aunque inicialmente se habló del «resto del mes», la aclaración posterior fue «fecha de vencimiento». Para la implementación debe prevalecer esta última aclaración.
-- **Pendiente:** confirmar si la reanudación ocurre el mismo día del siguiente vencimiento o al día siguiente.
+- **Aclarado por el estudiante durante la conversación:** la mora del saldo pendiente se reanuda al día siguiente del próximo vencimiento. Si vence el 12 de febrero, se reanuda el 13; el día 12 todavía es el último día para pagar.
+- **Pendiente:** si el abono corresponde a la última cuota o se realiza después de terminar el cronograma, no se ha definido otra fecha de vencimiento para terminar la suspensión. No se da por confirmado un plazo adicional de treinta días.
 
 ## 4. Medios de pago y comprobante
 
@@ -89,3 +90,12 @@ Estas frases son paráfrasis para explicar las condiciones; no son citas textual
 - «La columna con etiquetas ovaladas es nuestra propuesta para mostrar los estados de forma legible».
 
 Este documento registra condiciones para la evaluación académica; no afirma que el software ya las implemente o que se hayan validado mediante pruebas.
+
+## Organización y decisiones técnicas del proyecto
+
+Los documentos vigentes de esta carpeta son requisitos, sprint, contrato, condiciones aclaradas y preguntas pendientes. Los informes técnicos de cambios se consolidaron aquí; sus versiones anteriores permanecen en el historial de Git.
+
+- Cartera: una fila por cuota; búsqueda limitada hasta el mes activo y cronograma completo en el detalle.
+- Controles de demostración: selector de fecha compacto, limpieza con confirmación y revisión de fecha, cinco accesos por agencia. La limpieza conserva usuarios, agencias y configuración. La sesión mantiene autenticación, sesión única y cierre manual; se retiró el cierre por inactividad.
+- Judicial: la implementación conserva el corte histórico de mora una vez producido; los abonos posteriores reducen deuda sin reactivarla. Antes del pase, usa la siguiente cuota pendiente si la anterior se cancela. Estos detalles de implementación no sustituyen las respuestas pendientes del profesor.
+- Las migraciones conservan sus archivos en app/supabase/migrations. Las pruebas técnicas de estos cambios están en app/tests/controles-prueba.test.mjs, busqueda-mensual.test.mjs y judicial-mora.test.mjs. Esta consolidación documental no modifica código, base de datos ni reglas financieras.
