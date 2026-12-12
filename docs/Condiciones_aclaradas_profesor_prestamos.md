@@ -1,6 +1,6 @@
 # Condiciones aclaradas — Sistema de préstamos
 
-Actualizado: 11 de diciembre de 2026 (hora de Perú).
+Actualizado: 12 de diciembre de 2026 (hora de Perú).
 
 ## Procedencia y alcance
 
@@ -99,3 +99,7 @@ Solo quedan dos **confirmaciones de criterios adoptados**, descritas en `Pregunt
 - Probar en PostgreSQL aislado los días 359, 360 y 361, abonos que no reinician plazo, cancelación el último día, siguiente cuota pendiente, corte histórico y retroceso de fecha; acumulación decimal y liquidación sin residuos; filas por cuota, pagadas ocultas, búsqueda normal y judicial.
 - La sesión mantiene autenticación, sesión única y cierre manual. Se había retirado el cierre por inactividad; esta entrega no lo cambia.
 - Los cambios de código se revisan y prueban localmente antes de aplicar Supabase o publicar en Vercel. Las reglas de este documento no certifican por sí solas que estén desplegadas.
+
+### Estado de publicación — 12 de diciembre de 2026
+
+Los cambios de los puntos 1–3 se integraron en `main` desde el código funcional `3d1cb80`. Supabase tiene aplicadas `aclaraciones_mora_precision_judicial_360` y `cartera_pagadas_y_busqueda_judicial` (versiones remotas `20261212202441` y `20261212202442`). Vercel publicó ese código en producción con estado `READY` y el enlace habitual. La comprobación de integridad confirmó datos de negocio y reloj sin cambios. Las 18 suites, lint y compilación se verificaron antes de publicar; los escenarios con cuotas se probaron en PostgreSQL aislado. El punto 4 de pagos reales permanece aplazado y no se presenta como implementado.

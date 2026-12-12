@@ -78,18 +78,18 @@ Medición Chromium local con 120 ms simulados por consulta: cartera 208 014 a 14
 
 Aplicar una vez supabase/migrations/20261208231937_alcance_final_sin_cupo_y_fecha_manual.sql después de simplificar_sesion_panel_examen, publicada con versión 20261208230120. Cambia solo las funciones de registro manual y retira el índice redundante comprobado. Conserva las filas existentes, autorización, mora, cuotas y pagos. No ejecutar limpiezas ni repetir las migraciones anteriores. El código y el esquema deben desplegarse juntos para admitir fechas manuales y montos sin cupo acumulado.
 
-## Actualización local del 12 de diciembre
+## Actualización publicada el 12 de diciembre
 
-Cambios preparados y probados localmente; pendientes de aplicar al entorno publicado. Aplicar en orden, después de `20261211014905_detener_mora_al_pasar_a_judicial.sql`, únicamente al coordinar la publicación:
+Las siguientes migraciones se aplicaron a Supabase el 12/12/2026, después de `detener_mora_al_pasar_a_judicial`. Para preparar otro entorno, conservar este orden:
 
 1. `20261212010000_aclaraciones_mora_precision_judicial_360.sql`.
 2. `20261212011000_cartera_pagadas_y_busqueda_judicial.sql`.
 
-Reemplazan funciones, sin escribir filas de negocio ni el reloj. Las consultas usarán el nuevo cálculo; por ello se invalidan cotizaciones anteriores. Pagos y constancias confirmados conservan sus registros. Revisar saldos de datos existentes en QA antes de aplicar; no es una migración ya ejecutada en Supabase.
+Reemplazan funciones, sin escribir filas de negocio ni el reloj. Las consultas usarán el nuevo cálculo; por ello se invalidan cotizaciones anteriores. Pagos y constancias confirmados conservan sus registros. En producción quedaron registradas con versiones `20261212202441` y `20261212202442`, respectivamente. La huella de datos de negocio y del reloj fue idéntica antes y después.
 
 Las cuotas ya liquidadas con el cálculo anterior permanecen pagadas. El cambio de precisión no reabre una cuota cuyo capital e interés fueron cubiertos por cobros confirmados, que se aplican después de la mora.
 
-La búsqueda ordinaria muestra cuotas hasta la fecha activa inclusive; la judicial incluye futuras. Detalle e impresión conservan cronograma completo. El punto 4 sigue aplazado: se conserva la interfaz manual existente y se documenta el objetivo futuro de dinero real y confirmación automática.
+El código funcional `3d1cb80` se integró en `main` y Vercel lo publicó en producción con estado `READY`, conservando https://prestamos-parcial.vercel.app. La búsqueda ordinaria muestra cuotas hasta la fecha activa inclusive; la judicial incluye futuras. Detalle e impresión conservan cronograma completo. El punto 4 sigue aplazado: se conserva la interfaz manual existente y se documenta el objetivo futuro de dinero real y confirmación automática.
 
 Ejecutar `npm run test:aclaraciones --prefix tests`, además de regresión, lint y build. Las suites históricas verifican sus migraciones respectivas; `aclaraciones-diciembre` verifica estas reglas nuevas.
 
