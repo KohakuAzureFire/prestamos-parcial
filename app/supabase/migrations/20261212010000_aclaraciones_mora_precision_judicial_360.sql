@@ -29,6 +29,10 @@ declare q public.cuotas;evento record;cap numeric;intr numeric;mor numeric:=0;ge
    -- Cada cobro liquida los conceptos a céntimos; sin residuos invisibles.
    mor:=round(mor,2);
    cap:=greatest(0,cap-evento.capital);intr:=greatest(0,intr-evento.interes);mor:=greatest(0,mor-evento.mora);
+   -- Los cobros confirmados cubren primero mora e interés y al final capital.
+   -- Agotar ambos conceptos ordinarios acredita que esa cuota se liquidó con
+   -- el cálculo vigente al cobrar. Cambiar el redondeo no reabre ese cobro.
+   if cap+intr=0 then mor:=0;end if;
    if evento.capital+evento.interes+evento.mora>0 and cap+intr+mor>0 and evento.fecha>=q.fecha_vencimiento then
     -- Ciclo propio de esta cuota, incluso tras el final del cronograma.
     -- La fecha del abono no desplaza los vencimientos: el siguiente cargo
