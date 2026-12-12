@@ -1,106 +1,101 @@
 # Condiciones aclaradas — Sistema de préstamos
 
-Fecha de revisión: 11 de diciembre de 2026.
+Actualizado: 11 de diciembre de 2026 (hora de Perú).
 
-Documento de apoyo para implementar y exponer las condiciones del sistema. Recoge el enunciado del examen y las respuestas que el estudiante transmitió durante la revisión del audio del profesor. No es una transcripción literal ni una verificación independiente del audio. Los ejemplos explican las reglas; no son citas textuales del docente.
+## Procedencia y alcance
 
-Las condiciones están organizadas según los cuatro puntos del examen. Se distinguen las aclaraciones atribuidas al profesor, las decisiones de presentación del proyecto y lo que todavía falta confirmar. Las preguntas pendientes se mantienen en [Preguntas_profesor_prestamos.md](Preguntas_profesor_prestamos.md).
+Consolida el enunciado, las aclaraciones del profesor transmitidas por el estudiante y la revisión conversada del audio `Voz 261211_112041.m4a`, más las decisiones de la conversación de hoy. No es una transcripción literal ni una nueva verificación independiente del audio. Las interpretaciones y decisiones del proyecto se identifican expresamente. Las precisiones posteriores sustituyen formulaciones anteriores incompatibles.
 
-**Condición general de uso:** el estudiante precisó que la web es de uso interno para los trabajadores o asesores de la agencia. Los clientes no tienen acceso a la página ni una sesión propia. El asesor consulta la deuda, gestiona el registro y validación del cobro y entrega el comprobante; el cliente realiza el pago por el medio correspondiente y recibe su documento. Esto no define por sí solo permisos específicos por cargo ni agrega un quinto punto de evaluación.
+**Trabajo actual:** puntos 1, 2 y 3. El punto 4 se conserva como requisito del trabajo final; su integración y sus pruebas reales quedan aplazadas. Este documento distingue requisitos de comportamiento implementado y no acredita un despliegue.
 
-## 1. Préstamos que deben aparecer inicialmente
+## 1. Cartera, consultas y pase a judicial
 
-- Mostrar inicialmente los préstamos de la sucursal del usuario con cuotas del mes actual, más los morosos.
-- Un préstamo sin cuotas del mes ni atrasos aparece inicialmente desde el mes de su primer vencimiento. Si se otorga el 10 de diciembre y la primera cuota vence en enero, no aparece en el inicio de diciembre; aparece desde el 1 de enero.
-- La cuota del mes continúa visible después de pagarse, aunque queden cuotas futuras. Se muestra como cuota pagada; eso no significa que todo el préstamo esté cancelado.
-- Las cuotas del mismo préstamo pueden aparecer en filas separadas, con estados independientes. Por ejemplo, una cuota atrasada de octubre puede aparecer roja y la cuota de diciembre en otra fila con su propio estado. No se crean dos préstamos distintos.
-- Los préstamos totalmente pagados, judiciales y de otras sucursales se muestran al buscarlos. Debe distinguirse una cuota mensual pagada de un préstamo totalmente pagado.
-- **Criterio de presentación acordado para el proyecto:** al buscar por DNI, RUC o código, mostrar cuotas de meses anteriores y del mes de la fecha activa, sin adelantar cuotas de meses futuros. El cronograma completo se consulta en el detalle. Este ajuste de búsqueda fue solicitado por el estudiante; no se atribuye como una nueva aclaración del profesor.
-- Sobre el pase a judicial, el estudiante indicó que a los doce meses el préstamo pasa automáticamente a ese estado y deja de aparecer en la pantalla inicial.
-- Los judiciales siguen disponibles mediante búsqueda. «Desaparece» no significa que se eliminen los registros.
-- **Precisión comunicada por el estudiante durante la conversación:** los doce meses se cuentan desde el vencimiento de la cuota más antigua que siga impaga, sea la primera, segunda u otra. No se espera al final del cronograma. Sigue pendiente precisar el efecto de los abonos parciales y de cancelar completamente esa cuota antes del pase.
-- **Aclaración posterior del profesor comunicada por el estudiante:** al cumplir doce meses de atraso y pasar a judicial, deja de generarse nueva mora para todo el préstamo. Se conserva la deuda y la mora acumulada hasta ese momento.
-- El plazo contractual no retrasa el pase: un préstamo de 50 cuotas con primera cuota impaga en enero de 2027 pasa a judicial en enero de 2028. No se espera a que venzan las 50 cuotas.
+### Vista inicial y búsqueda
 
-## 2. Colores y estados de las cuotas
+- Inicio muestra los préstamos de la sucursal del asesor con cuotas del mes calendario activo y las cuotas morosas anteriores. El mes de la vista es calendario; el cronograma usa períodos exactos de 30 días.
+- Un préstamo sin cuotas del mes ni atrasos aparece desde el mes de su primer vencimiento, no desde el mes de creación.
+- Cada cuota tiene su propia fila y su propio estado. Un mismo préstamo puede mostrar una cuota antigua morosa y otra vigente o que vence esta semana.
+- **Aclaración posterior:** las cuotas completamente pagadas se ocultan del inicio, incluidas las del mes activo. Esto sustituye la regla anterior que mantenía visible la cuota mensual pagada. No se borran: siguen en el detalle y en la consulta histórica.
+- Los préstamos totalmente pagados, judiciales y de otras sucursales se recuperan mediante búsqueda exacta por DNI, RUC o código; no aparecen en la cartera inicial ordinaria.
+- En búsqueda de un préstamo no judicial, las filas de cuotas llegan hasta la fecha activa inclusive. En búsqueda judicial se muestra también lo futuro. Esto sustituye el corte anterior de búsqueda al final del mes. El detalle y la impresión conservan el cronograma completo.
+- La consulta de otra sucursal conserva el origen del préstamo y los permisos del asesor.
 
-- **Rojo — Morosa o judicial:** el estudiante ratificó que ambos estados usan rojo. El estado y color de una cuota con saldo vencido cuya nueva mora se suspende por un abono se reabrieron como consulta pendiente; no se dan por resueltos hasta responder la pregunta 2.1.
-- **Amarillo — Vence hoy:** corresponde al vencimiento del día.
-- **Verde — Vence esta semana:** corresponde al vencimiento de la semana actual; no es una ventana móvil de siete días.
-- **Negro — Vigente o cuota pagada:** el estudiante ratificó que ambos usan negro. En vigentes, se conservan las alertas amarilla para hoy y verde para la semana actual. El pago de una cuota no cancela automáticamente las cuotas futuras.
-- Si se cancela una cuota atrasada y queda otra pendiente de la semana actual, cada una puede mostrarse por separado con su propio estado.
+### Plazo de judicial acordado hoy
 
-**Presentación propuesta por el estudiante:**
+- La referencia es el vencimiento original de la cuota más antigua que conserve saldo, incluida su mora. No es la fecha de creación, el último abono ni el final del cronograma.
+- **Criterio adoptado con el estudiante:** doce períodos de 30 días equivalen a **360 días de atraso**. No se usan doce meses calendario ni una constante de 365 días. Esta equivalencia es la decisión acordada al precisar el cronograma; no se presenta como una cita literal del profesor.
+- Día de vencimiento = día 0. El día `vencimiento + 360 días` es todavía el último día para cancelar completamente esa cuota, incluida la mora. Si termina con saldo pendiente, el préstamo pasa a judicial el día `vencimiento + 361 días`.
+- Un abono parcial o la suspensión temporal de nueva mora no cambian el vencimiento ni reinician los 360 días.
+- Si se cancela la cuota más antigua antes de producirse el pase, se toma la siguiente pendiente con su propio vencimiento. El plazo no empieza desde cero en la fecha del pago.
+- El número de cuotas contratadas no retrasa el pase: también se aplica a préstamos de una cuota o de 50 cuotas.
+- Una vez producido el pase, se detiene nueva mora de **todo el préstamo**, incluidas cuotas que venzan después; quedan exigibles los importes del cronograma y la mora acumulada. No se eliminan registros.
+- Los pagos posteriores reducen la deuda y no reactivan la mora ni deshacen el corte histórico. Al cancelar toda la deuda, el préstamo queda pagado. El reloj de pruebas permite consultar el estado histórico anterior sin alterar pagos.
 
-- Agregar una columna «Estado» con una etiqueta ovalada que incluya texto y color.
-- El uso de negro para cuotas vigentes fuera de su semana de vencimiento fue ratificado por el estudiante como color ya establecido; se distingue de las pagadas por el texto del estado.
-- Textos propuestos: «Moroso», «Judicial», «Vence hoy», «Vence esta semana», «Cuota pagada» y «Vigente».
-- Las etiquetas ovaladas son una decisión de diseño del proyecto; no deben presentarse como una instrucción literal del profesor.
+**Ejemplo de límite:** cuota vencida el día V. Hasta V + 360 puede liquidarse y evitar que esa cuota cause judicial. En V + 361 se evalúa el saldo al cierre de V + 360. Si queda deuda, judicial empieza en V + 361 y la mora se congela desde ese día. El último día con posible cargo es V + 360.
 
-## 3. Mora del 1 % diario y pagos parciales
+## 2. Estados y colores por cuota
 
-**Cálculo de la mora:**
+| Situación | Color | Comportamiento |
+|---|---|---|
+| Cuota vencida con saldo | Rojo | Sigue morosa aunque un abono suspenda nueva mora. |
+| Vence hoy | Amarillo | El vencimiento es el último día para pagar sin nueva mora inicial. |
+| Vence esta semana | Verde | Semana calendario actual de lunes a domingo; hoy tiene prioridad amarilla. |
+| Vigente fuera de esa semana | Negro | Etiqueta «Vigente». |
+| Cuota completamente pagada | Negro | Se consulta en detalle/historial o búsqueda; se oculta del inicio. |
 
-- El 1 % diario se aplica al importe completo de la cuota vencida. Ante la respuesta «todo», se interpretó capital más interés; la aclaración posterior confirmó que también se incluye la mora acumulada.
-- La mora es acumulativa con capitalización diaria: la mora de días anteriores se incluye en la base del día siguiente.
-- La mora comienza al día siguiente del vencimiento e incluye el día en que se realiza el pago.
-- Sin abonos, la mora de cada cuota continúa acumulándose aunque cambie el mes o venzan otras cuotas. No se limita a treinta días.
-- Desde el día del pase a judicial se detiene la generación de nueva mora de todas las cuotas, incluidas las que venzan después. Lo acumulado no se elimina y los abonos posteriores reducen el saldo.
+Las etiquetas ovaladas con texto y color son una decisión visual del proyecto. No se atribuyen literalmente al profesor. Un préstamo puede tener varias filas de colores diferentes. Suspender mora no equivale a cancelar la cuota.
 
-**Ejemplos:**
+## 3. Mora, abonos, suspensión y redondeo
 
-- Una cuota de S/ 300 vencida el 9 de diciembre genera S/ 3 el día 10 y queda en S/ 303. El día 11 genera S/ 3,03 y queda en S/ 306,03.
-- Si una cuota vence el 10 de enero y se paga el 13, corresponden los días 11, 12 y 13: tres días de mora.
+### Base y días
 
-**Abonos y suspensión:**
+- Mora del **1 % diario con capitalización** sobre el saldo total impago: capital, interés y mora acumulada.
+- Empieza al día siguiente del vencimiento e incluye el día del pago. Se consideran días calendario.
+- No se limita a 30 días de cobro: sin abonos continúa hasta cancelación o corte judicial.
+- Cada cuota es independiente. Una cuota nueva impaga genera su propia mora desde el día siguiente aunque otra esté suspendida.
+- Ejemplo: cuota de S/ 300 vencida el día 9; el 10 debe S/ 303 y el 11 S/ 306,03, sin pagos.
 
-- El abono suspende la generación de nueva mora, pero no elimina la mora ya acumulada. La deuda acumulada se conserva, descontando el pago recibido.
-- Cualquier importe positivo detiene automáticamente la nueva mora de la cuota que recibe el abono, incluso si solo cubre parte de la mora acumulada. No se indicó un mínimo superior a S/ 0,01.
-- No se exige que el pago reduzca primero el capital para suspender la mora.
-- Sobre la distribución del abono, el profesor fue referido con la explicación «como es acumulado, es el total». Se interpretó que el abono se descuenta del saldo total acumulado: si debe S/ 330 y abona S/ 100, quedan S/ 230.
-- No se confirmó una prioridad contable entre mora, interés y capital.
-- Si existen varias cuotas atrasadas, el pago se aplica primero a la más antigua. Si debe enero y febrero y el pago solo cubre parte de una cuota, se aplica a enero.
-- La suspensión afecta únicamente a la cuota que recibe el abono. Las demás cuotas atrasadas siguen generando mora.
-- Una nueva cuota que vence durante la suspensión genera su propia mora desde el día siguiente si no se paga. La suspensión de otra cuota del préstamo no la protege.
-- **Pendiente de confirmación, pregunta 2.1:** se había registrado que suspender la mora conservaba el estado moroso y el rojo hasta cancelar el saldo vencido. Durante esta conversación se reabrió expresamente esa regla: falta confirmar si durante la suspensión continúa roja o pasa a negro. La suspensión de nuevos cargos y la conservación de la deuda acumulada sí están aclaradas.
+### Abonos y reanudación
 
-**Reanudación:**
+- Cualquier abono positivo suspende la generación de nueva mora de la cuota que recibe dinero, aunque solo alcance a parte de la mora acumulada. No borra deuda anterior ni el estado rojo si queda saldo vencido.
+- El pago se aplica primero a la cuota pendiente más antigua. Si alcanza varias, se distribuye en orden; cada cuota que recibe un abono tiene su tratamiento independiente. Una cuota no alcanzada por el dinero sigue generando mora.
+- Distribuir contablemente primero a mora, luego interés y capital es una decisión técnica existente. No se presenta como prioridad contable expresamente indicada por el profesor; el importe abonado se descuenta íntegro del total.
+- La suspensión llega hasta el siguiente vencimiento del ciclo de 30 días. La nueva mora se reanuda **al día siguiente**, no el propio vencimiento ni el día 1 del mes calendario.
+- Un abono tardío usa el siguiente vencimiento del ciclo que todavía sea futuro respecto del abono; no una fecha ya transcurrida. Varios abonos dentro del mismo ciclo conservan el mismo límite; un abono posterior a la reanudación abre la pausa del ciclo correspondiente.
+- **Última cuota o cronograma terminado:** se prolonga el ciclo de vencimientos cada 30 días únicamente para delimitar la suspensión. No se crean cuotas, capital ni intereses contractuales adicionales.
+- Al reanudarse, se calcula el 1 % sobre **todo el saldo restante**, incluida la mora anterior no pagada. Una suspensión parcial del mes anterior no elimina esa mora.
+- Ejemplo: saldo acumulado S/ 330 menos un abono de S/ 100 = S/ 230. Durante la pausa no crece; al reanudarse, la base es S/ 230, incluida la parte de mora que conserve.
+- Los adelantos no recalculan las fechas ni los importes del cronograma confirmado.
 
-- La suspensión se vincula al siguiente vencimiento; no termina automáticamente el día 1 del mes siguiente.
-- Aunque inicialmente se habló del «resto del mes», la aclaración posterior fue «fecha de vencimiento». Para la implementación debe prevalecer esta última aclaración.
-- **Aclarado por el estudiante durante la conversación:** la mora del saldo pendiente se reanuda al día siguiente del próximo vencimiento. Si vence el 12 de febrero, se reanuda el 13; el día 12 todavía es el último día para pagar.
-- **Pendiente:** si el abono corresponde a la última cuota o se realiza después de terminar el cronograma, no se ha definido otra fecha de vencimiento para terminar la suspensión. No se da por confirmado un plazo adicional de treinta días.
+### Redondeo adoptado, pendiente de conformidad del profesor
 
-## 4. Medios de pago y comprobante
+- El profesor no precisó el método. Se adopta conservar precisión decimal interna durante los días de acumulación y redondear a dos decimales al obtener un importe monetario a cobrar. No se redondea el cargo de cada día a céntimos.
+- Consultar o mostrar una cifra con dos decimales no altera la base interna del cálculo del día siguiente.
+- Al registrar un pago, el importe liquidado y sus conceptos se fijan a céntimos. La cuota cancelada no conserva fracciones invisibles que vuelvan a generar deuda. El tramo siguiente parte del saldo monetario restante e incluye la mora no pagada.
+- Ejemplo, sin abonos: S/ 100,50 × 1,01² = S/ 102,52005; importe a cobrar S/ 102,52. El redondeo diario habría dado S/ 102,53.
+- Referencia orientativa: BBVA Perú publica para cuentas de ahorro factores con ocho dígitos, intereses con cuatro y liquidación a dos. No prueba una regla uniforme de mora de préstamos ni sustituye la decisión académica. Fuente: https://www.bbva.pe/content/dam/public-web/peru/documents/personas/cuentas/cuenta-digital/Liquidacion-de-Interes-Calculo-de-Tasa-de-Rendimiento-Efectiva-Anual.pdf (actualización enero de 2025).
 
-- El enunciado exige registrar pagos en efectivo, Yape o transferencia.
-- Debe entregarse un comprobante al cliente mediante la atención del asesor; no se presupone acceso del cliente a la web.
-- **Precisión del estudiante sobre la entrega:** el comprobante debe generarse con un formato preparado para su entrega e impresión. Durante la exposición no se imprimirá físicamente; se mostrará el documento generado. Se propone conservarlo como PDF descargable e imprimible, sin dar por resueltos su tipo ni el desglose requerido.
-- **Aclaración del profesor comunicada por el estudiante:** se exige validar dinero real. Para la demostración, el dinero debe verse recibido y disponible en una cuenta de los integrantes, no solo como una operación simulada o un cobro pendiente de depósito posterior.
-- **Precisión temporal comunicada por el estudiante:** el dinero debe recibirse y validarse durante la misma atención presencial y el mismo día. Se admite una espera de uno o dos minutos; no cumple trasladar la confirmación al día siguiente. Es un requisito de aceptación, no una garantía técnica ya verificada de una integración.
-- **Regla precisada por el estudiante:** no se permiten cobros ni abonos registrados superiores a la deuda total pendiente. El límite se aplica también a la suma de los componentes de un pago mixto y debe volver a validarse al confirmar. Es una condición para el sistema; no afirma que la web pueda impedir una transferencia externa enviada directamente a la cuenta receptora.
-- El registro y la validación se gestionan desde la sesión del asesor. No se está solicitando un portal de pagos para clientes.
-- En la revisión de la pregunta sobre el comprobante de una amortización, el estudiante indicó que esa parte no fue detallada.
-- No quedó confirmado que el comprobante deba desglosar mora, interés y capital, saldo pendiente o fecha de suspensión.
-- Cualquier detalle adicional del comprobante debe identificarse como decisión del proyecto, salvo posterior indicación del docente.
+## 4. Pagos y comprobante — conservado para el trabajo final
 
-## Apoyo para la exposición
+**No implementar todavía la integración de este punto.** La autorización de hoy es documentar lo conversado y programar los puntos 1–3.
 
-Estas frases son paráfrasis para explicar las condiciones; no son citas textuales:
+- Medios requeridos: efectivo, Yape y transferencia, con comprobante al cliente.
+- El objetivo del trabajo final incluye **movimientos de dinero real**, de montos pequeños, con validación automática de pagos digitales. El estudiante acepta crear cuentas y asumir los costes necesarios; no se ha elegido proveedor ni se ha contratado, creado una cuenta o efectuado un cobro por esta conversación.
+- Para confirmar automáticamente un ingreso, el sistema necesita una fuente bancaria o del proveedor de pagos. Una captura, referencia manual o lectura de voucher por sí sola no confirma que llegó el dinero.
+- Una confirmación válida debe permitir comprobar operación, importe, moneda, destinatario y fecha efectiva, vincular el pago al préstamo e impedir su aplicación duplicada.
+- Criterio adoptado para registro tardío: usar la fecha efectiva del pago verificado para calcular mora y guardar aparte el momento real de registro. Si paga el 10 y se registra el 12, calcular hasta el 10 inclusive. La fecha exacta que certifique el proveedor sigue pendiente de conformidad; no basta una fecha declarada por el cliente.
+- Un aviso recibido con retraso no debe generar mora adicional atribuible al retraso del sistema. La solución de eventos fuera de orden y recálculo se diseñará al abordar el punto 4; no se habilita ahora registro retroactivo arbitrario.
+- Mercado Pago se investigó como **candidato**, por soporte de Yape y notificaciones automáticas. Falta confirmar admisión del uso para cuotas de préstamos, requisitos, importe mínimo, comisiones e impuestos. No se considera aprobado ni contratado. Cobrar desde una pasarela no equivale a detectar transferencias libres a una cuenta BCP.
+- El registro manual y la constancia interna PDF existentes se conservan mientras se trabaja en los puntos 1–3; no se presentan como validación bancaria automática ni como comprobante tributario.
+- El desglose actual del comprobante es una decisión del proyecto. No se atribuyen al profesor campos que no detalló. No se ha acordado un tratamiento bancario especial de feriados; debe prevalecer la fecha efectiva verificada que se confirme.
 
-- «Según lo aclarado, mostramos por separado las cuotas del mismo préstamo para distinguir la atrasada de la cuota actual».
-- «Aplicamos el 1 % diario incluyendo la mora acumulada del día anterior».
-- «Un pago parcial detiene la nueva mora de esa cuota y no borra la deuda acumulada; su estado y color durante la suspensión se consultarán al profesor».
-- «Aplicamos los pagos primero a la cuota atrasada más antigua».
-- «La columna con etiquetas ovaladas es nuestra propuesta para mostrar los estados de forma legible».
+## Aclaraciones pendientes para llevar al profesor
 
-Este documento registra condiciones para la evaluación académica; no afirma que el software ya las implemente o que se hayan validado mediante pruebas.
+Solo quedan dos **confirmaciones de criterios adoptados**, descritas en `Preguntas_profesor_prestamos.md`: redondeo sobre el acumulado y fecha efectiva del pago verificado. Judicial de 360 días y oportunidad de pago en el último día quedan resueltos con el estudiante y no se vuelven a preguntar.
 
-## Organización y decisiones técnicas del proyecto
+## Implementación y conservación
 
-Los documentos vigentes de esta carpeta son requisitos, sprint, contrato, condiciones aclaradas y preguntas pendientes. Los informes técnicos de cambios se consolidaron aquí; sus versiones anteriores permanecen en el historial de Git.
-
-- Cartera: una fila por cuota; búsqueda limitada hasta el mes activo y cronograma completo en el detalle.
-- Controles de demostración: selector de fecha compacto, limpieza con confirmación y revisión de fecha, cinco accesos por agencia. La limpieza conserva usuarios, agencias y configuración. La sesión mantiene autenticación, sesión única y cierre manual; se retiró el cierre por inactividad.
-- Judicial: la implementación conserva el corte histórico de mora una vez producido; los abonos posteriores reducen deuda sin reactivarla. Antes del pase, usa la siguiente cuota pendiente si la anterior se cancela. Estos detalles de implementación no sustituyen las respuestas pendientes del profesor.
-- Las migraciones conservan sus archivos en app/supabase/migrations. Las pruebas técnicas de estos cambios están en app/tests/controles-prueba.test.mjs, busqueda-mensual.test.mjs y judicial-mora.test.mjs. Esta consolidación documental no modifica código, base de datos ni reglas financieras.
+- Nuevas migraciones sobre las existentes; conservar cronogramas, pagos, comprobantes, usuarios, agencias y reloj. No ejecutar limpiezas ni crear operaciones reales para probar estas reglas.
+- Probar en PostgreSQL aislado los días 359, 360 y 361, abonos que no reinician plazo, cancelación el último día, siguiente cuota pendiente, corte histórico y retroceso de fecha; acumulación decimal y liquidación sin residuos; filas por cuota, pagadas ocultas, búsqueda normal y judicial.
+- La sesión mantiene autenticación, sesión única y cierre manual. Se había retirado el cierre por inactividad; esta entrega no lo cambia.
+- Los cambios de código se revisan y prueban localmente antes de aplicar Supabase o publicar en Vercel. Las reglas de este documento no certifican por sí solas que estén desplegadas.

@@ -1,94 +1,34 @@
-# Preguntas para el profesor — Sistema de préstamos
+# Confirmaciones para el profesor — Sistema de préstamos
 
-## 1. Préstamos que deben aparecer inicialmente
+Actualizado: 11 de diciembre de 2026 (hora de Perú).
 
-### 1.1. Abono parcial y plazo para pasar a judicial
+Las dudas ya resueltas se retiraron. Las condiciones completas están en `Condiciones_aclaradas_profesor_prestamos.md`. Se trabaja ahora en los puntos 1, 2 y 3; la integración de pagos del punto 4 queda para el trabajo final.
 
-**Pregunta:** si la cuota vencida más antigua recibe un abono parcial, ¿los doce meses para pasar a judicial siguen contando desde su vencimiento original mientras quede saldo, o se cuentan desde el último abono?
+## 1. Conformidad con el redondeo del acumulado — punto 3
 
-**Ejemplo:** una cuota vence el 9 de enero de 2027 y recibe un abono parcial en diciembre de 2027. Si todavía queda saldo, ¿el préstamo pasa a judicial el 9 de enero de 2028?
+**Criterio que vamos a usar:** conservar precisión decimal interna durante la acumulación de mora y redondear a dos decimales al determinar el importe a cobrar, sin redondear cada cargo diario. Los pagos registrados se liquidan en céntimos y no dejan fracciones invisibles al cancelar.
 
-### 1.2. Cuota antigua pagada durante el mes actual
+**Para aclarar con el profesor:** «Profesor, estamos calculando la mora con precisión interna y redondeando a dos decimales al obtener el importe a cobrar, en lugar de redondear cada día. ¿Está de acuerdo con ese criterio?».
 
-**Pregunta:** si se cancela una cuota atrasada de un mes anterior y el préstamo todavía tiene cuotas futuras, ¿esa cuota antigua desaparece del inicio o permanece visible durante el mes en que se pagó?
+**Ejemplo:** S/ 100,50 durante dos días al 1 % compuesto da S/ 102,52005: se cobran S/ 102,52. Redondear cada día produciría S/ 102,53.
 
-**Ejemplo:** en marzo se cancela una cuota de enero y todavía quedan cuotas futuras. ¿La cuota de enero queda solamente en búsqueda o historial, o sigue apareciendo en el inicio de marzo?
+El profesor no precisó esta elección; es una decisión del proyecto pendiente de conformidad.
 
-### 1.3. Pago el día en que se cumplen doce meses de atraso
+## 2. Conformidad con la fecha efectiva del pago — punto 4, aplazado
 
-**Pregunta:** si se cancela la cuota más antigua justo el día en que cumple doce meses de atraso, ¿todavía se evita el pase a judicial o el cambio ya se aplica desde el inicio de ese día?
+**Criterio que vamos a usar al implementar pagos reales:** calcular mora con la fecha efectiva del pago verificado por el banco/proveedor y guardar por separado la fecha y hora de registro o recepción de la confirmación.
 
-**Ejemplo:** una cuota vence el 9 de enero de 2027 y se cancela el 9 de enero de 2028, quedando otras cuotas pendientes con menos de doce meses de atraso. ¿Ese préstamo ya debe aparecer como judicial al buscarlo?
+**Para aclarar con el profesor:** «Si un pago se confirma como realizado el día 10 y el sistema o el asesor lo registra el 12, usaremos el día 10 para el cálculo de mora, incluyéndolo, y conservaremos el registro del día 12 como auditoría. ¿Está de acuerdo? Para transferencias diferidas o feriados, ¿tomamos la fecha de recepción efectiva en la cuenta de destino certificada por el proveedor?».
 
-### 1.4. Visibilidad de una cuota antigua con mora suspendida
+Una captura o una fecha declarada no bastan como verificación automática. El alcance del trabajo final requiere dinero real de montos pequeños; no una simulación. Esta pregunta no autoriza a implementar todavía el punto 4.
 
-**Pregunta:** si un abono parcial suspende la mora de una cuota de un mes anterior y se determina que durante esa pausa deja de considerarse morosa, ¿su saldo pendiente sigue apareciendo en la pantalla inicial o solamente mediante búsqueda?
+## Temas cerrados que no se repiten
 
-**Ejemplo:** la última cuota de un préstamo venció en enero y en febrero todavía debe S/ 330. El cliente abona S/ 0,01 y quedan S/ 329,99 con nueva mora suspendida. Si durante la suspensión esa cuota deja de considerarse morosa, ¿la deuda de enero sigue visible en el inicio de febrero o hay que buscarla para verla?
-
-## 2. Colores y estados
-
-### 2.1. Color de una cuota con mora suspendida por un abono parcial
-
-**Pregunta:** si un cliente realiza un abono parcial que suspende la generación de nueva mora, ¿la cuota pasa a negro durante la suspensión o sigue roja como morosa hasta cancelar todo el saldo vencido?
-
-**Ejemplo:** una cuota vencida tiene una deuda total acumulada de S/ 330. El cliente abona S/ 0,01, se suspende la nueva mora y quedan S/ 329,99 pendientes. Mientras dure la suspensión, ¿esa cuota debe mostrarse negra o roja?
-
-## 3. Mora del 1 % diario y pagos parciales
-
-### 3.1. Abono parcial de la última cuota
-
-**Pregunta:** si se abona parcialmente la última cuota y ya no existe otro vencimiento, ¿hasta qué fecha se suspende la mora y desde qué día vuelve a generarse sobre el saldo?
-
-**Ejemplo:** la última cuota vence el 10 de marzo y recibe un abono parcial el 15. ¿En qué fecha vuelve a generar mora el saldo pendiente?
-
-### 3.2. Nuevo abono en la fecha que termina una suspensión
-
-**Pregunta:** si se vuelve a abonar a una cuota atrasada el mismo día del vencimiento que terminaba su suspensión, ¿la mora del saldo se reanuda al día siguiente o el nuevo abono extiende la suspensión hasta el vencimiento posterior?
-
-**Ejemplo:** una cuota de enero tiene mora suspendida hasta el vencimiento del 8 de febrero. Si recibe otro abono parcial el mismo 8, ¿la mora vuelve el 9 de febrero o después del siguiente vencimiento de marzo?
-
-### 3.3. Redondeo de la mora compuesta
-
-**Pregunta:** ¿la mora diaria se redondea a dos decimales antes de calcular el día siguiente, o se conserva toda la precisión y se redondea únicamente al mostrar o cobrar?
-
-**Ejemplo:** una cuota de S/ 100,40 acumula dos días de mora del 1 %. ¿Cada incremento diario se redondea primero a céntimos o se calcula todo con decimales y se redondea al final?
-
-### 3.4. Distribución del sobrante y cuotas futuras
-
-**Pregunta:** cuando un pago cancela la cuota más antigua, ¿el sobrante se aplica automáticamente a las siguientes cuotas pendientes? Si alcanza cuotas que aún no vencen, ¿se permite adelantarlas y se mantienen sus importes originales, o corresponde reducir capital y recalcular el cronograma? Si se recalcula, ¿se reduce el importe de las cuotas, la cantidad de cuotas pendientes o puede elegirse entre ambas opciones?
-
-**Ejemplo:** las cuotas vencidas suman S/ 330 y el cliente paga S/ 1 000, teniendo todavía diez cuotas futuras. ¿Los S/ 670 restantes cubren cuotas futuras con sus importes originales o reducen capital? Si reducen capital, ¿quedan diez cuotas de menor importe o menos cuotas conservando un importe similar?
-
-### 3.5. Abono antes del vencimiento
-
-**Pregunta:** si se abona parcialmente una cuota antes de que venza y después no se completa, ¿el saldo genera mora desde el día siguiente de su vencimiento o ese abono anticipado también suspende la mora hasta el vencimiento posterior?
-
-**Ejemplo:** una cuota de S/ 300 vence el 9 de enero. El cliente abona S/ 100 el 5 y no paga más. ¿Los S/ 200 generan mora desde el 10 de enero o quedan suspendidos hasta el siguiente vencimiento?
-
-### 3.6. Vencimiento en domingo o feriado
-
-**Pregunta:** si una cuota vence en domingo o feriado, ¿se mantiene esa fecha como último día para pagar sin mora o se permite pagar hasta el siguiente día hábil? Si se concede ese plazo adicional, ¿solo cambia el límite para pagar esa cuota o se desplazan también los vencimientos posteriores del cronograma?
-
-**Ejemplo:** una cuota vence un domingo y se paga el lunes. ¿Corresponde un día de mora o el pago todavía está dentro del plazo? Si se permite pagar el lunes sin mora, ¿la cuota siguiente conserva su vencimiento original o pasa a vencer treinta días después de ese lunes?
-
-## 4. Registro presencial de pagos y entrega del comprobante
-
-### 4.1. Combinación de medios y varias operaciones del mismo medio
-
-**Pregunta:** ¿el asesor debe poder registrar el pago de una misma cuota combinando efectivo, Yape y transferencia, incluyendo varias operaciones del mismo medio durante una atención?
-
-**Ejemplo:** para pagar S/ 300 en la agencia, el cliente entrega S/ 50 en efectivo, hace dos Yapes de S/ 50 y una transferencia de S/ 150. ¿Se debe admitir esa combinación?
-
-### 4.2. Tipo y contenido del comprobante
-
-**Pregunta:** ¿se exige una constancia de pago del sistema o algún documento tributario específico? ¿Qué datos y desglose deben aparecer obligatoriamente: cliente, préstamo, cuotas atendidas, medios y referencias, importe abonado, capital, interés, mora, saldo restante, fecha, asesor y sucursal?
-
-**Ejemplo:** el asesor registra un abono real de S/ 150 a una cuota con mora y entrega un PDF numerado que identifica al cliente, el préstamo, el importe, la fecha y los medios utilizados. ¿Eso cumple o debe incluir otro desglose o validación externa?
-
-### 4.3. Comprobante para varias operaciones de un mismo cobro
-
-**Pregunta:** cuando el cliente paga mediante varias operaciones durante una misma atención, ¿se entrega un comprobante por cada abono confirmado o puede emitirse uno conjunto con el detalle de las operaciones recibidas?
-
-**Ejemplo:** el cliente hace dos Yapes de S/ 100 y una transferencia de S/ 100 para cubrir S/ 300. Las tres operaciones se reciben y validan durante la atención. ¿El asesor entrega tres comprobantes de S/ 100 o uno conjunto de S/ 300 con el detalle de los tres pagos?
-
+- Judicial según la cuota pendiente más antigua: doce períodos de 30 días = 360 días; puede liquidarse con mora el día 360, y si persiste saldo pasa el 361. Abonos parciales no reinician el plazo; cancelar la más antigua antes del pase traslada la referencia a la siguiente pendiente. Es el criterio adoptado con el estudiante.
+- El pase congela nueva mora de todo el préstamo; conserva deuda y consulta por búsqueda.
+- Mora del 1 % diario compuesto, incluida mora acumulada; empieza al día siguiente e incluye día del pago.
+- Cualquier abono positivo suspende solo la cuota alcanzada y conserva su estado moroso si queda saldo. Los pagos siguen el orden de cuotas antiguas.
+- Reanudación al día siguiente del siguiente vencimiento del ciclo; tras la última cuota se prolonga el ciclo de 30 días solo para delimitar la pausa.
+- Mora anterior no pagada se incluye al reanudarse; las demás cuotas conservan sus cálculos independientes.
+- Cuotas pagadas se ocultan del inicio y quedan consultables. Búsqueda no judicial hasta la fecha activa; judicial incluye futuras; detalle conserva cronograma completo.
+- Adelantos no cambian fechas ni importes contractuales.
