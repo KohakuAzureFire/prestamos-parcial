@@ -1,6 +1,6 @@
 # Confirmaciones para el profesor — Sistema de préstamos
 
-Actualizado: 11 de diciembre de 2026 (hora de Perú).
+Actualizado: 12 de diciembre de 2026 (hora de Perú).
 
 Las dudas ya resueltas se retiraron. Las condiciones completas están en `Condiciones_aclaradas_profesor_prestamos.md`. Se trabaja ahora en los puntos 1, 2 y 3; la integración de pagos del punto 4 queda para el trabajo final.
 
@@ -22,12 +22,18 @@ El profesor no precisó esta elección; es una decisión del proyecto pendiente 
 
 Una captura o una fecha declarada no bastan como verificación automática. El alcance del trabajo final requiere dinero real de montos pequeños; no una simulación. Esta pregunta no autoriza a implementar todavía el punto 4.
 
+## 3. Elección de la cuota que recibe el abono — punto 3
+
+**Pregunta:** si hay varias cuotas vencidas, ¿el abono debe aplicarse obligatoriamente a la más antigua o el cliente puede elegir una cuota posterior para detener la generación de nueva mora de esa cuota, dejando pendiente la anterior?
+
+**Ejemplo:** enero y febrero están vencidos y cada uno tiene un saldo total de S/ 100, incluida su mora pendiente. El cliente abona S/ 90 y pide aplicarlos a febrero. ¿Se permite dejar enero con S/ 100 y febrero con S/ 10, suspendiendo solo la nueva mora de febrero? ¿O los S/ 90 deben cubrir enero, que quedaría con S/ 10, mientras febrero conserva sus S/ 100 y sigue generando mora?
+
 ## Temas cerrados que no se repiten
 
 - Judicial según la cuota pendiente más antigua: doce períodos de 30 días = 360 días; puede liquidarse con mora el día 360, y si persiste saldo pasa el 361. Abonos parciales no reinician el plazo; cancelar la más antigua antes del pase traslada la referencia a la siguiente pendiente. Es el criterio adoptado con el estudiante.
 - El pase congela nueva mora de todo el préstamo; conserva deuda y consulta por búsqueda.
 - Mora del 1 % diario compuesto, incluida mora acumulada; empieza al día siguiente e incluye día del pago.
-- Cualquier abono positivo suspende solo la cuota alcanzada y conserva su estado moroso si queda saldo. Los pagos siguen el orden de cuotas antiguas.
+- Cualquier abono positivo suspende solo la cuota alcanzada y conserva su estado moroso si queda saldo.
 - Reanudación al día siguiente del siguiente vencimiento del ciclo; tras la última cuota se prolonga el ciclo de 30 días solo para delimitar la pausa.
 - Mora anterior no pagada se incluye al reanudarse; las demás cuotas conservan sus cálculos independientes.
 - Cuotas pagadas se ocultan del inicio y quedan consultables. Búsqueda no judicial hasta la fecha activa; judicial incluye futuras; detalle conserva cronograma completo.
