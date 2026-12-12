@@ -1,6 +1,6 @@
 # Sistema de préstamos para el examen final
 
-Versión de trabajo del 8 de diciembre de 2026, ajustada sobre `a6411b3`. Cubre cartera mensual, colores, mora con amortizaciones y pagos con comprobante. Los medios de pago digitales son una demostración de registro manual, sin integración bancaria. Requisitos y precisiones: [REQUISITOS.md](../docs/REQUISITOS.md) y [Word](../docs/Sprint_1_Sistema_Prestamos.docx). Pruebas: [tests/README.md](tests/README.md).
+Versión de trabajo actualizada el 12 de diciembre de 2026. Cubre cartera mensual, colores, mora con amortizaciones y pagos con comprobante. Los medios de pago digitales son una demostración de registro manual, sin integración bancaria. Requisitos y precisiones: [REQUISITOS.md](../docs/REQUISITOS.md) y [Word](../docs/Sprint_1_Sistema_Prestamos.docx). Pruebas: [tests/README.md](tests/README.md).
 
 ## Preparar el proyecto
 
@@ -20,22 +20,22 @@ Las cuotas nuevas vencen cada 30 días desde la fecha del préstamo. TEA 30 %, s
 
 ## Cartera y cobros
 
-Inicio muestra préstamos con cuota del mes calendario y morosos anteriores de la sucursal actual. Oculta liquidaciones y judiciales. Un campo de documento/código exacto permite buscarlos, incluyendo todas las sucursales y estados. No hay desplegables de filtros. Otra sucursal exige búsqueda exacta; no se abre su cartera indiscriminadamente.
+Inicio muestra cuotas pendientes del mes calendario y morosas anteriores de la sucursal actual; oculta cuotas totalmente pagadas. Oculta liquidaciones y judiciales. Un campo de documento/código exacto permite buscarlos, incluyendo todas las sucursales y estados. No hay desplegables de filtros. Otra sucursal exige búsqueda exacta; no se abre su cartera indiscriminadamente.
 
-Color por préstamo: rojo ante cualquier cuota vencida, amarillo al vencer hoy, verde al vencer durante la semana lunes–domingo. Negro para liquidado o cuotas del mes ya pagadas sin atraso; resto neutro. Primero se aplica la selección mensual. El detalle separa cuota, interés, capital, mora y pagos; el registro de abonos está dentro del detalle.
+Color por cuota: rojo al estar vencida con saldo, amarillo al vencer hoy y verde para otros vencimientos de la semana lunes–domingo. Vigentes fuera de esa semana y pagadas usan negro; las pagadas se ocultan del inicio. Suspender nueva mora con un abono conserva el rojo. Primero se aplica la selección mensual. El detalle separa cuota, interés, capital, mora y pagos; el registro de abonos está dentro del detalle.
 
 El servidor conserva una cotización con huella y fecha. Un saldo o día cambiado exige actualizar. Los cobros son transaccionales e idempotentes. Efectivo, Yape y transferencia son medios declarados; los dos últimos requieren referencia. Se confirma recepción del dinero y se emite constancia interna PDF con desglose. No valida ni ejecuta transacciones bancarias.
 
-## Mora provisional
+## Mora vigente — aclaraciones del 11 de diciembre
 
-Estas precisiones están pendientes de respuesta del profesor y se documentan con sus preguntas. No deben presentarse como reglas oficiales confirmadas.
+Fuente: [Condiciones aclaradas](../docs/Condiciones_aclaradas_profesor_prestamos.md). Las dos confirmaciones pendientes se conservan en [Preguntas](../docs/Preguntas_profesor_prestamos.md).
 
-- 1 % diario simple sobre capital más interés pendiente de la cuota vencida, sin aplicar mora sobre mora.
-- Comienza al día siguiente del vencimiento, incluye día del cobro y todos los días calendario. Redondea la mora diaria a céntimos.
+- 1 % diario compuesto sobre capital, interés y mora acumulada pendientes de cada cuota.
+- Comienza al día siguiente del vencimiento, incluye día del cobro y todos los días calendario. Conserva precisión interna; redondea al liquidar el importe a cobrar. Un pago total no deja fracciones invisibles.
 - Abono primero a cuota más antigua; dentro de ella, mora, interés y capital.
-- Si reduce capital o interés de una cuota vencida, conserva la mora acumulada y pausa la nueva hasta fin de ese mes calendario. Si solo paga mora no hay pausa.
-- Reactiva el día 1 del siguiente mes sobre el saldo ordinario. Otras cuotas sin amortizar continúan su propio cálculo.
-- Judicial académico a los doce meses calendario desde la cuota impaga más antigua de ese préstamo; un abono no cambia el vencimiento.
+- Cualquier abono positivo pausa la nueva mora de la cuota que lo recibe hasta el siguiente vencimiento del ciclo; conserva mora acumulada y rojo si queda saldo.
+- Reactiva al día siguiente del siguiente vencimiento sobre todo el saldo, incluida mora anterior. Tras la última cuota se prolonga el ciclo de 30 días sin crear cuotas ni intereses.
+- Judicial académico: 360 días desde la cuota pendiente más antigua; último día pagable el 360, pase el 361. El abono parcial no reinicia plazo. El pase congela nueva mora de todo el préstamo; pagos posteriores no la reactivan.
 - Los cobros usan la fecha activa del sistema; no se elige otra fecha individual ni se edita/anula un cobro confirmado. No se cobra mora retroactiva a préstamos anteriores a esta versión.
 
 ## Fechas de pruebas y nombres
@@ -77,6 +77,19 @@ Medición Chromium local con 120 ms simulados por consulta: cartera 208 014 a 14
 ## Migración de esta actualización
 
 Aplicar una vez supabase/migrations/20261208231937_alcance_final_sin_cupo_y_fecha_manual.sql después de simplificar_sesion_panel_examen, publicada con versión 20261208230120. Cambia solo las funciones de registro manual y retira el índice redundante comprobado. Conserva las filas existentes, autorización, mora, cuotas y pagos. No ejecutar limpiezas ni repetir las migraciones anteriores. El código y el esquema deben desplegarse juntos para admitir fechas manuales y montos sin cupo acumulado.
+
+## Actualización local del 12 de diciembre
+
+Cambios preparados y probados localmente; pendientes de aplicar al entorno publicado. Aplicar en orden, después de `20261211014905_detener_mora_al_pasar_a_judicial.sql`, únicamente al coordinar la publicación:
+
+1. `20261212010000_aclaraciones_mora_precision_judicial_360.sql`.
+2. `20261212011000_cartera_pagadas_y_busqueda_judicial.sql`.
+
+Reemplazan funciones, sin escribir filas de negocio ni el reloj. Las consultas usarán el nuevo cálculo; por ello se invalidan cotizaciones anteriores. Pagos y constancias confirmados conservan sus registros. Revisar saldos de datos existentes en QA antes de aplicar; no es una migración ya ejecutada en Supabase.
+
+La búsqueda ordinaria muestra cuotas hasta la fecha activa inclusive; la judicial incluye futuras. Detalle e impresión conservan cronograma completo. El punto 4 sigue aplazado: se conserva la interfaz manual existente y se documenta el objetivo futuro de dinero real y confirmación automática.
+
+Ejecutar `npm run test:aclaraciones --prefix tests`, además de regresión, lint y build. Las suites históricas verifican sus migraciones respectivas; `aclaraciones-diciembre` verifica estas reglas nuevas.
 
 ## Publicación
 

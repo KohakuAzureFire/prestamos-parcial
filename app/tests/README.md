@@ -76,4 +76,11 @@ La prueba histórica controles-prueba conserva su expectativa anterior de búsqu
 
 Ejecutar `npm run test:judicial --prefix tests`. La suite nueva aplica las migraciones vigentes sobre una instancia PostgreSQL en memoria. Cubre 50 cuotas; el día anterior, exacto y posterior al aniversario de doce meses; conservación de capital e intereses del cronograma; detención global de mora; cuotas futuras; cuota cancelada antes del aniversario; pago parcial y cancelación después del pase sin reactivar cargos; cancelación total; búsqueda entre agencias; ocultamiento inicial; años bisiestos; retroceso de pruebas; cotizaciones obsoletas; constancias inmutables; datos intactos en la migración y funciones auxiliares sin permisos públicos.
 
-Las suites anteriores conservan las reglas de la migración histórica que verifican. La suite judicial-mora establece el comportamiento vigente desde esta migración.
+Las suites anteriores conservan las reglas de la migración histórica que verifican. La suite judicial-mora conserva las expectativas de esa versión histórica; las aclaraciones posteriores se verifican en la suite descrita a continuación.
+
+
+## Aclaraciones del 11 de diciembre — reglas actuales
+
+Ejecutar `npm run test:aclaraciones --prefix tests` desde app. La suite `aclaraciones-diciembre.test.mjs` aplica las dos migraciones nuevas después del corte judicial histórico. Verifica 360 días exactos y pase en el 361, pago completo el último día, abono parcial sin reinicio, siguiente cuota pendiente, año bisiesto y conservación del corte después de pagos. Cubre pagadas ocultas del inicio, búsqueda ordinaria hasta hoy y judicial con futuras, detalle completo, redondeo acumulado (S/ 102,52), liquidación sin residuos, abonos repetidos y en la fecha que termina la suspensión, última cuota, reanudación con mora previa, independencia de cuotas, adelantos sin cambiar el cronograma, sobrepago rechazado, semana entre meses, vencimiento en feriado, cotizaciones invalidadas, constancia inmutable, migraciones sin escritura de datos y funciones internas protegidas.
+
+Las expectativas de doce meses calendario, redondeo diario y cuota mensual pagada visible en suites anteriores pertenecen a esas versiones históricas. No describen las reglas vigentes. Ninguna prueba de esta actualización conecta al proyecto remoto ni mueve dinero real. La integración del punto 4 permanece aplazada.

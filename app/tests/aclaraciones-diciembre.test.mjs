@@ -1,0 +1,183 @@
+// Esta instancia PostgreSQL vive en memoria y no conecta al proyecto remoto.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {randomUUID} from 'node:crypto';
+process.argv.push('--serve-fechas');
+await import('./fechas-prueba.test.mjs');
+const {db,users,rpc}=await import('./operaciones.test.mjs');
+const sql=name=>fs.readFileSync(new URL('../supabase/migrations/'+name,import.meta.url),'utf8');
+try {
+ for(const n of ['20261208222753_optimizar_cartera_y_contexto_panel.sql','20261208231937_alcance_final_sin_cupo_y_fecha_manual.sql','20261209031338_fechas_prueba_retroceso_libre.sql','20261210192934_aclaraciones_profesor_cuotas_mora_compuesta.sql'])await db.exec(sql(n));
+ await db.exec(`create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz);
+ create function auth.jwt() returns jsonb language sql stable as $$select nullif(current_setting('request.jwt.claims',true),'')::jsonb$$;
+ grant execute on function auth.jwt() to authenticated;`);
+ await db.exec(fs.readFileSync(new URL('../scripts/control_sesiones.sql',import.meta.url),'utf8'));
+ for(const n of ['20261210200116_controles_prueba_y_sesion_sin_inactividad.sql','20261210231920_busqueda_cuotas_hasta_mes_activo.sql'])await db.exec(sql(n));
+ // Se descartan solo los datos ficticios de las suites históricas, nunca datos reales.
+ await db.exec('truncate public.clientes,public.prestamos,public.cuotas,public.pagos restart identity cascade');
+ const sessions={};
+ for(const uid of [users.trujillo,users.chimbote]){
+  sessions[uid]=randomUUID();await db.query('insert into auth.sessions values($1,$2,clock_timestamp())',[sessions[uid],uid]);
+  await rpc('control_sesion',{p_accion:'iniciar'},uid,sessions[uid]);
+ }
+ const call=(name,args={},uid=users.trujillo)=>rpc(name,args,uid,sessions[uid]);
+ const move=async date=>call('final_configurar_fecha',{p_fecha:date,p_revision:(await call('final_contexto_fecha')).revision});
+ const make=async(documento,date='2026-12-10',n=50)=>call('final_confirmar_prestamo',{
+  p_datos:{tipo:'dni',documento,nombres:'CLIENTE',apellidos:'JUDICIAL DE PRUEBA',fecha_prestamo:date,reloj_revision:(await call('final_contexto_fecha')).revision},
+  p_monto:1000,p_meses:n,p_clave:randomUUID()});
+ const detail=id=>call('final_detalle',{p_id:id});
+ const pay=async(id,importe,uid=users.trujillo)=>{const d=await detail(id);return call('final_registrar_abono',{p_prestamo:id,p_importe:importe,p_cotizacion:d.cotizacion,p_clave:randomUUID()},uid);};
+ const search=(doc,uid=users.trujillo)=>call('final_cartera_ligera',{p_filtros:{busqueda:doc,ambito:'todas',estado:'todos'}},uid);
+
+ const snapshot=async()=> (await db.query(`select md5(jsonb_build_object('clientes',(select jsonb_agg(t order by id) from public.clientes t),'prestamos',(select jsonb_agg(t order by id) from public.prestamos t),'cuotas',(select jsonb_agg(t order by id) from public.cuotas t),'pagos',(select jsonb_agg(t order by id) from public.pagos t),'abonos',(select jsonb_agg(t order by id) from public.abonos_cuota t),'reloj',(select to_jsonb(t) from private.reloj_pruebas t))::text) h`)).rows[0].h;
+ await db.exec(sql('20261211014905_detener_mora_al_pasar_a_judicial.sql'));
+ await move('2028-01-03');
+ const loan=await make('99771001'),lastDay=await make('99771002'),partial=await make('99771003');
+ const legacy=await make('99771012','2026-12-10',1);
+ const legacyPayment=await pay(legacy,(await detail(legacy)).resumen.deuda_pendiente);
+ const legacyReceipt=await call('final_constancia',{p_pago:legacyPayment});
+ const before=await snapshot(),oldQuote=(await detail(loan)).cotizacion;
+ for(const n of ['20261212010000_aclaraciones_mora_precision_judicial_360.sql','20261212011000_cartera_pagadas_y_busqueda_judicial.sql'])await db.exec(sql(n));
+ assert.equal(await snapshot(),before,'Migraciones no alteran registros ni reloj');
+ assert.deepEqual(await call('final_constancia',{p_pago:legacyPayment}),legacyReceipt,'La migración conserva comprobantes ya emitidos');
+ assert.equal((await detail(legacy)).resumen.estado,'pagado','Cobro histórico no deja deuda residual');
+ await assert.rejects(call('final_registrar_abono',{p_prestamo:loan,p_importe:.01,p_cotizacion:oldQuote,p_clave:randomUUID()}),/cambió/);
+ let d=await detail(loan);
+ assert.equal(d.resumen.cuotas[0].fecha_vencimiento,'2027-01-09');
+ assert.equal(d.resumen.estado,'moroso','Día 359');
+ await move('2028-01-04');
+ assert.equal((await detail(loan)).resumen.estado,'moroso','Día 360 todavía permite pago');
+ await pay(lastDay,(await detail(lastDay)).resumen.cuotas[0].pendiente);
+ await pay(partial,.01);
+ const at360=await detail(loan);
+ await move('2028-01-05');
+ d=await detail(loan);
+ assert.equal(d.resumen.estado,'judicial');assert.equal(d.resumen.fecha_judicial,'2028-01-05');
+ assert.equal(d.resumen.mora_pendiente,at360.resumen.mora_pendiente,'No cobra mora desde el día 361');
+ assert.equal((await detail(partial)).resumen.estado,'judicial','Abono parcial no reinicia plazo');
+ assert.equal((await detail(lastDay)).resumen.estado,'moroso','Cancelar el día 360 evita el pase por esa cuota');
+ assert.equal((await call('final_cartera_ligera')).some(p=>p.id===loan),false);
+ assert.equal((await search('99771001'))[0].cuotas_visibles.length,50,'Judicial buscado incluye futuras');
+ assert.equal((await search('99771001',users.chimbote))[0].otra_sucursal,true);
+ const frozen=d.resumen.mora_pendiente;
+ await pay(loan,d.resumen.cuotas[0].pendiente);
+ await move('2028-02-03');assert.equal((await detail(lastDay)).resumen.estado,'moroso','Segunda cuota: aún día 360');
+ await move('2028-02-04');assert.equal((await detail(lastDay)).resumen.fecha_judicial,'2028-02-04');
+ d=await detail(loan);assert.equal(d.resumen.fecha_judicial,'2028-01-05','Pago posterior conserva corte histórico');
+ const remaining=d.resumen.mora_pendiente;
+ assert.ok(remaining<frozen);
+ await move('2028-12-31');assert.equal((await detail(loan)).resumen.mora_pendiente,remaining);
+ await pay(loan,(await detail(loan)).resumen.deuda_pendiente);
+ assert.equal((await detail(loan)).resumen.estado,'pagado');
+ // Bisiesto: 360 días exactos, sin aniversario de meses calendario.
+ const leap=await make('99771004','2028-01-30',2);
+ assert.equal((await detail(leap)).resumen.cuotas[0].fecha_vencimiento,'2028-02-29');
+ await move('2029-02-23');assert.equal((await detail(leap)).resumen.estado,'moroso');
+ await move('2029-02-24');assert.equal((await detail(leap)).resumen.fecha_judicial,'2029-02-24');
+ // Decimales: dos días sin redondeo diario; las consultas no cambian el resultado.
+ await move('2030-01-03');
+ const exact=await make('99771005','2029-12-02',1),paused=await make('99771006','2029-12-02',1);
+ for(const id of [exact,paused])await db.query('update public.cuotas set amortizacion=100,interes=.50,cuota_total=100.50 where prestamo_id=$1',[id]);
+ assert.equal((await detail(exact)).resumen.deuda_pendiente,102.52);
+ assert.equal((await detail(exact)).resumen.deuda_pendiente,102.52);
+ const receiptId=await pay(exact,102.52),receipt=await call('final_constancia',{p_pago:receiptId});
+ assert.equal((await detail(exact)).resumen.deuda_pendiente,0,'Liquidación no deja fracciones invisibles');
+ await pay(paused,.01);await pay(paused,.01);
+ assert.equal((await detail(paused)).resumen.deuda_pendiente,102.50);
+ assert.equal((await detail(paused)).resumen.cuotas[0].pausa_hasta,'2030-01-31','Última cuota prolonga ciclo, sin nueva cuota');
+ // Inicio mantiene cuotas futuras del mes, búsqueda no judicial llega a hoy.
+ const visible=await make('99771007','2029-12-02',3);
+ let row=(await call('final_cartera_ligera')).find(p=>p.id===visible);
+ assert.deepEqual(row.cuotas_visibles.map(q=>q.fecha_vencimiento),['2030-01-01','2030-01-31']);
+ assert.deepEqual((await search('99771007'))[0].cuotas_visibles.map(q=>q.fecha_vencimiento),['2030-01-01']);
+ await pay(visible,(await detail(visible)).resumen.cuotas[0].pendiente);
+ row=(await call('final_cartera_ligera')).find(p=>p.id===visible);
+ assert.deepEqual(row.cuotas_visibles.map(q=>q.fecha_vencimiento),['2030-01-31'],'Pagada del mes desaparece de inicio');
+ assert.equal((await search('99771007'))[0].cuotas_visibles[0].estado,'pagada','Pagada conserva consulta histórica');
+ const future=await make('99771008','2030-01-03',1);
+ assert.deepEqual(await search('99771008'),[],'Sin resultados vacíos antes del primer vencimiento');
+ await move('2030-01-31');assert.equal((await detail(paused)).resumen.deuda_pendiente,102.50);
+ await move('2030-02-01');assert.equal((await detail(paused)).resumen.deuda_pendiente,103.53,'Reanuda con mora anterior incluida');
+ assert.equal((await detail(exact)).resumen.deuda_pendiente,0);
+ assert.deepEqual(await call('final_constancia',{p_pago:receiptId}),receipt,'Constancia no cambia al avanzar fecha');
+ // Ciclos independientes: un céntimo mantiene rojo y solo pausa su cuota.
+ await move('2032-01-15');
+ const independent=await make('99771009','2031-12-12',3);
+ const independentIds=(await detail(independent)).resumen.cuotas.map(q=>q.id);
+ for(let i=0;i<independentIds.length;i++)await db.query('update public.cuotas set amortizacion=$1,interes=.50,cuota_total=$1+.50 where id=$2',[(i+1)*100,independentIds[i]]);
+ await pay(independent,.01);
+ let parts=(await detail(independent)).resumen.cuotas;
+ const pausedBalance=parts[0].pendiente;
+ assert.equal(parts[0].estado,'morosa');assert.equal(parts[0].color,'rojo');
+ assert.equal(parts[0].pausa_hasta,'2032-02-10');
+ // Abonar en la fecha que cierra la pausa extiende al siguiente ciclo.
+ await move('2032-02-10');
+ parts=(await detail(independent)).resumen.cuotas;
+ assert.equal(parts[0].pendiente,pausedBalance);
+ assert.equal(parts[1].estado,'vence_hoy');assert.equal(parts[1].color,'amarillo');
+ await pay(independent,.01);
+ parts=(await detail(independent)).resumen.cuotas;
+ assert.equal(parts[0].pausa_hasta,'2032-03-11');
+ const pausedAgain=parts[0].pendiente;
+ await move('2032-02-11');
+ parts=(await detail(independent)).resumen.cuotas;
+ assert.equal(parts[0].pendiente,pausedAgain);
+ assert.equal(parts[1].pendiente,202.51,'La segunda cuota genera mora aunque la primera esté suspendida');
+ assert.equal(parts[2].color,'negro','Cuota futura fuera de semana');
+ await move('2032-02-20');
+ parts=(await detail(independent)).resumen.cuotas;
+ assert.equal(parts[0].pendiente,pausedAgain);
+ await pay(independent,Math.round((parts[0].pendiente+parts[1].mora_pendiente+.01)*100)/100);
+ parts=(await detail(independent)).resumen.cuotas;
+ assert.equal(parts[0].pagada,true);
+ assert.equal(parts[1].pausa_hasta,'2032-03-11');
+ assert.equal(parts[1].pendiente,200.49);
+ assert.equal(parts[2].pausa_hasta,null);
+ await move('2032-03-11');
+ assert.equal((await detail(independent)).resumen.cuotas[1].pendiente,200.49);
+ await move('2032-03-12');
+ parts=(await detail(independent)).resumen.cuotas;
+ assert.equal(parts[1].pendiente,202.49);
+ assert.equal(parts[2].pendiente,303.51);
+ // Adelantos conservan importes, fechas e intereses; sobrepago rechazado.
+ const advance=await make('99771010','2032-03-12',3);
+ let advanceDetail=await detail(advance);
+ const schedule=q=>q.map(({fecha_vencimiento,cuota_total,interes,amortizacion})=>({fecha_vencimiento,cuota_total,interes,amortizacion}));
+ const originalSchedule=schedule(advanceDetail.resumen.cuotas);
+ await assert.rejects(pay(advance,Math.round((advanceDetail.resumen.deuda_pendiente+.01)*100)/100),/supera/);
+ const advanceReceipt=await pay(advance,advanceDetail.resumen.cuotas[0].pendiente+50);
+ advanceDetail=await detail(advance);
+ assert.deepEqual(schedule(advanceDetail.resumen.cuotas),originalSchedule);
+ assert.equal(advanceDetail.resumen.cuotas[0].pagada,true);
+ assert.equal(advanceDetail.resumen.cuotas[1].pendiente,originalSchedule[1].cuota_total-50);
+ assert.equal(advanceDetail.resumen.cuotas[1].pausa_hasta,null,'Adelanto no suspende un atraso futuro');
+ const advanceProof=await call('final_constancia',{p_pago:advanceReceipt});
+ const advanced=advanceDetail.resumen.cuotas[1].pendiente;
+ await move('2032-05-12');
+ assert.equal((await detail(advance)).resumen.cuotas[1].pendiente,Math.round(advanced*1.01*100)/100);
+ assert.deepEqual(await call('final_constancia',{p_pago:advanceReceipt}),advanceProof);
+ // Semana de lunes a domingo: amarillo prevalece; no cruza el filtro mensual.
+ await move('2032-12-27');
+ const boundary=await make('99771011','2032-12-02',2);
+ assert.equal((await detail(boundary)).resumen.cuotas[0].color,'verde');
+ assert.equal((await call('final_cartera_ligera')).some(p=>p.id===boundary),false,'Enero no entra en la cartera de diciembre aunque sea la misma semana');
+ assert.deepEqual(await search('99771011'),[]);
+ await move('2033-01-01');
+ assert.equal((await detail(boundary)).resumen.cuotas[0].color,'amarillo','Feriado no desplaza vencimiento');
+ await move('2033-01-02');
+ assert.equal((await detail(boundary)).resumen.cuotas[0].color,'rojo');
+ await pay(boundary,(await detail(boundary)).resumen.cuotas[0].pendiente);
+ const boundaryRows=(await call('final_cartera_ligera')).find(p=>p.id===boundary).cuotas_visibles;
+ assert.deepEqual(boundaryRows.map(q=>q.numero_cuota),[2],'Cuota pagada oculta y cuota futura del mismo mes visible');
+ assert.equal(boundaryRows[0].color,'negro');
+ assert.equal((await search('99771011'))[0].cuotas_visibles[0].estado,'pagada');
+ // Detalle completo y funciones auxiliares protegidas.
+ assert.equal((await detail(visible)).resumen.cuotas.length,3);
+ assert.equal((await detail(future)).resumen.cuotas.length,1);
+ for(const fn of ['private.final_fecha_judicial(uuid,date)','private.final_cuota_calculo(uuid,date,date)','private.final_mora_compuesta(numeric,integer)']){
+  for(const role of ['authenticated','anon'])assert.equal((await db.query('select has_function_privilege($1,$2,\'execute\') ok',[role,fn])).rows[0].ok,false);
+ }
+ await assert.rejects(rpc('final_cartera_ligera',{},users.trujillo),/Sesión/);
+ await move('2028-01-04');assert.equal((await detail(loan)).resumen.estado,'moroso','Retroceso histórico anterior a judicial');
+ console.log('PASS: aclaraciones 11/12; días 359/360/361 y bisiesto; último día pagable; parcial no reinicia; corte histórico; búsqueda judicial futura y ordinaria hasta hoy; pagadas ocultas; acumulado preciso; abonos repetidos y en fecha de vencimiento; última cuota y reanudación con mora anterior; cuotas independientes; adelantos sin recálculo ni sobrepago; colores y semana entre meses; feriado; saldo cero; constancias inmutables; datos, permisos y sesiones.');
+} finally {await db.close();}
