@@ -245,6 +245,10 @@ try {
  const post=await detail(cuenta);
  await assert.rejects(call('caja',{...args,p_cotizacion:post.cotizacion,p_lineas:JSON.stringify([{medio:'efectivo',importe:10,clave:randomUUID()},{medio:'transferencia',importe:15,clave:randomUUID(),referencia:'bcp-1234'}])}),/ya registrada/);
  assert.equal((await detail(cuenta)).cotizacion,post.cotizacion);
+ await db.exec(sql('20261213224500_limpieza_compatible_orders.sql'));
+ const limpiar=async()=>call('final_limpiar_pruebas',{p_confirmacion:'LIMPIAR',p_revision:(await call('final_contexto_fecha')).revision});
+ assert.ok((await limpiar()).eliminados.pagos>0);
+ assert.equal((await db.query('select count(*)::int n from public.prestamos')).rows[0].n,0);
  await move(null);
  await db.exec("create or replace function public.fecha_peru() returns date language sql stable set search_path='' as $$select (now() at time zone 'America/Lima')::date$$");
  const dia=(await call('final_contexto_fecha')).fecha;
@@ -254,11 +258,13 @@ try {
  return call('mp_evento',{p_texto,p_mac:createHmac('sha256',secret).update('mp:v1:'+p_texto).digest('hex')})};
  await assert.rejects(call('mp_evento',{p_texto:'{}',p_mac:'falsa'}),/Firma/);
  await mp('crear',{cotizacion:(await detail(real)).cotizacion});
+ await assert.rejects(limpiar(),/Mercado Pago/);
  await mp('enlazar',{enlace:'https://www.mercadopago.com.pe/'});
  await assert.rejects(pay(real,1),/orden digital/);
  const conf={moneda:'PEN',medio:'yape',transaccion:'PAY12345',fecha:new Date().toISOString()};
  const recibo=await mp('acreditar',conf);
  assert.ok(recibo.pago); assert.equal((await mp('acreditar',conf)).pago,recibo.pago);
+ await assert.rejects(limpiar(),/Mercado Pago/);
  assert.equal((await detail(real)).pagos.length,1);
  console.log('PASS caja, duplicados, reversión de lote, reserva, firma y webhook repetido');
 } finally {await db.close();}
