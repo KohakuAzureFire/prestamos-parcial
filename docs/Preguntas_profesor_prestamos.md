@@ -28,11 +28,11 @@ Una captura o una fecha declarada no bastan como verificación automática. El a
 
 **Ejemplo:** enero y febrero están vencidos y cada uno tiene un saldo total de S/ 100, incluida su mora pendiente. El cliente abona S/ 90 y pide aplicarlos a febrero. ¿Se permite dejar enero con S/ 100 y febrero con S/ 10, suspendiendo solo la nueva mora de febrero? ¿O los S/ 90 deben cubrir enero, que quedaría con S/ 10, mientras febrero conserva sus S/ 100 y sigue generando mora?
 
-## 4. Elección del préstamo cuando un cliente tiene dos deudas vencidas — punto 3
+## 4. Pase a judicial cuando un cliente tiene dos préstamos — puntos 1 y 3
 
-**Pregunta:** Si un cliente tiene dos préstamos con cuotas vencidas, ¿puede elegir a cuál abonar o debe pagar primero la cuota vencida más antigua entre ambos préstamos?
+**Pregunta:** Si uno de los préstamos de un cliente pasa a judicial, ¿el otro también pasa a judicial automáticamente o se evalúa por separado según su propia cuota vencida más antigua?
 
-**Ejemplo:** El préstamo A tiene una cuota vencida el 10 de enero y el préstamo B, una vencida el 10 de febrero. Cada cuota tiene un saldo de S/ 100 y ambas generan mora. El cliente quiere abonar S/ 90 al préstamo B. ¿Puede el asesor aplicar el abono a B y suspender solo la mora de esa cuota, mientras A sigue acumulándola? ¿O debe aplicar los S/ 90 a A por tener el vencimiento más antiguo?
+**Ejemplo:** En la misma sucursal, la cuota pendiente más antigua del préstamo A lleva 361 días de atraso y la del préstamo B, 60 días. El cliente no ha hecho abonos. Cuando A pasa a judicial, ¿B sigue visible como moroso y acumulando mora, o también se oculta de la vista inicial y deja de generar mora?
 
 ## Temas cerrados que no se repiten
 
