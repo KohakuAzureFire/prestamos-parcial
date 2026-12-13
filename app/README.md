@@ -104,3 +104,11 @@ Aplicar después `20261213163000_historial_por_cuota.sql` antes de publicar el d
 El código se revisa y se sube a GitHub por el usuario o por el asistente autorizado. Después confirma para verificar el commit y coordinar Supabase/Vercel con raíz `app`. No usar el flujo nuevo hasta completar esquema y código. Nunca registrar operaciones ficticias en producción para verificar una entrega.
 
 La entrega incluye instrucciones de commits y verificaciones. Las reglas provisionales deben revisarse con el profesor; no implica garantía de una calificación. Conservar las cuatro piezas de documentación: este README, tests/README.md, requisitos y su Word. Las preguntas se mantienen en el archivo de trabajo independiente del usuario.
+
+## Caja y Checkout Pro con Orders
+
+Aplicar una sola vez 20261213221500_cobros_orders.sql tras historial_por_cuota. Hasta entonces el detalle conserva el formulario anterior. No borrar registros. El entorno Production necesita MERCADOPAGO_ACCESS_TOKEN y MERCADOPAGO_WEBHOOK_SECRET solo en servidor, además de IDENTITY_SIGNING_SECRET ya sincronizado con private.configuracion. El mensaje firmado a la base lleva el prefijo mp:v1: y expira en 120 segundos. No se necesita service_role.
+
+Configurar Order (Mercado Pago) en /api/mercadopago/webhook. La notificación firmada solo inicia la consulta de la orden. La acreditación requiere coincidencia de orden vinculada, vendedor, importe, PEN y transacción única. Si solo se conoce la actualización y no se puede determinar el día efectivo de Lima, queda en revisión. Una reserva abierta bloquea otros cobros del préstamo hasta resolverla. Si se corta la creación, reintentar con el mismo correo. Ante una discrepancia, conciliar con el proveedor antes de liberar la reserva. No se revierten automáticamente devoluciones ni contracargos.
+
+Efectivo y transferencia se confirman por el asesor; verificar el abono en la cuenta e indicar banco y operación. El QR abre Checkout Pro desde la cámara del celular, con fecha real, sin sesión de asesor en el dispositivo. La disponibilidad de Yape depende del proveedor. No se ha acreditado la autorización del proveedor para recaudar préstamos simulados. Los PDF académicos no son comprobantes electrónicos SUNAT. Probar sin dinero con npm test --prefix tests (Node 24).

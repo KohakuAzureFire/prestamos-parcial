@@ -1,19 +1,394 @@
-'use client';
-import {useRef,useState} from 'react';import {useRouter} from 'next/navigation';
-import {clienteAcciones} from '@/lib/clienteAcciones';import {formatImporte as money} from '@/lib/presentacion';import {fechaCorta} from '@/lib/operaciones';import {useBorradorGuard} from '@/lib/useBorradorGuard';
-export default function AbonoPrestamo({prestamo,cotizacion,pendiente,conciliado,fecha}:{prestamo:string;cotizacion:string;pendiente:number;conciliado:boolean;fecha:string}){
- const router=useRouter();const [importe,setImporte]=useState(''),[medio,setMedio]=useState('efectivo'),[referencia,setReferencia]=useState(''),[recibido,setRecibido]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const [clave]=useState(()=>crypto.randomUUID());const enviando=useRef(false);useBorradorGuard(!!importe&&!busy);
- const valido=/^\d{1,10}(\.\d{1,2})?$/.test(importe)&&Number(importe)>0&&Number(importe)<=pendiente;
- async function guardar(){if(enviando.current||!valido||!recibido)return;if(!confirm('Registrar un abono de '+money(Number(importe))+'? El cobro confirmado no se puede editar.'))return;
-  enviando.current=true;setBusy(true);setError('');try{const {data,error}=await (await clienteAcciones()).rpc('final_registrar_abono',{p_prestamo:prestamo,p_importe:Number(importe),p_clave:clave,p_cotizacion:cotizacion,p_medio:medio,p_referencia:medio==='efectivo'?null:referencia});if(error)throw error;document.body.dataset.borrador='false';router.push('/dashboard/pagos/'+data);}catch(e){setError((e as Error).message||'No se pudo confirmar el cobro. Revisa el historial antes de iniciar otra operación.');setBusy(false);enviando.current=false;}}
- if(!conciliado)return <p className="alert alert-warning">Este historial requiere conciliación antes de registrar pagos.</p>;
- return <section className="card" id="registrar-abono"><div className="section-heading"><div><h2>Registrar pago o amortización</h2><p className="page-subtitle">Fecha del cobro: {fechaCorta(fecha)} · Disponible para pagar: {money(pendiente)}</p></div><button className="btn btn-secondary" type="button" disabled={busy} onClick={()=>router.refresh()}>Actualizar deuda</button></div>
- <form onSubmit={e=>{e.preventDefault();void guardar();}}><fieldset disabled={busy} style={{border:0,padding:0,margin:0}}><div className="final-payment-grid"><div className="form-group"><label className="form-label" htmlFor="importe-abono">Importe recibido (S/)</label><input id="importe-abono" className="form-input" inputMode="decimal" maxLength={13} value={importe} onChange={e=>{if(/^\d{0,10}(\.\d{0,2})?$/.test(e.target.value)){setImporte(e.target.value);setRecibido(false);setError('');}}} required/><button type="button" className="identity-correction" onClick={()=>{setImporte(Number(pendiente).toFixed(2));setRecibido(false);}}>Usar deuda total</button></div>
- <div className="form-group"><label htmlFor="medio-abono" className="form-label">Medio declarado</label><select id="medio-abono" className="form-input" value={medio} onChange={e=>{setMedio(e.target.value);setReferencia('');setRecibido(false);}}><option value="efectivo">Efectivo</option><option value="yape">Yape</option><option value="transferencia">Transferencia</option></select></div>
- {medio!=='efectivo'&&<div className="form-group full-width"><label htmlFor="referencia-abono" className="form-label">Número o referencia de operación</label><input id="referencia-abono" className="form-input" maxLength={80} minLength={4} pattern="[A-Za-z0-9\x2F\x2D]{4,80}" value={referencia} onChange={e=>{if(/^[A-Za-z0-9/-]*$/.test(e.target.value))setReferencia(e.target.value);}} required/></div>}
- <p className="page-subtitle full-width">Los abonos cubren primero la cuota pendiente más antigua: mora acumulada, interés y capital. Un abono parcial mantiene la cuota morosa y suspende su nueva mora hasta el siguiente vencimiento de su ciclo de 30 días. Al día siguiente vuelve a calcularse sobre el saldo total, incluida la mora anterior pendiente. Las demás cuotas se calculan independientemente.</p>
- <label className="form-checkbox full-width"><input type="checkbox" checked={recibido} onChange={e=>setRecibido(e.target.checked)}/>Confirmo que recibí el importe y revisé los datos del cobro.</label></div></fieldset>
- <p className="page-subtitle">Medios digitales en demostración: se registra lo declarado por el asesor; no se verifica ni se ejecuta una transacción bancaria.</p>{error&&<p className="alert alert-error" role="alert">{error}</p>}{importe&&!valido&&<p className="form-error">Ingresa un importe positivo de hasta {money(pendiente)}, con dos decimales como máximo.</p>}
- <div className="loan-actions loan-actions-end"><button className="btn btn-primary" disabled={busy||!valido||!recibido||(medio!=='efectivo'&&!/^[A-Za-z0-9/-]{4,80}$/.test(referencia))}>{busy?'Registrando…':'Confirmar cobro'}</button></div></form></section>;
+"use client";
+import { useEffect, useRef, useState } from "react";
+
+import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
+import { clienteAcciones } from "@/lib/clienteAcciones";
+import { formatImporte as money } from "@/lib/presentacion";
+import { fechaCorta } from "@/lib/operaciones";
+import { useBorradorGuard } from "@/lib/useBorradorGuard";
+
+type Orden = {
+  estado: string;
+  importe: number;
+  clave: string;
+  grupo: string;
+  enlace?: string;
+  pago?: string;
+};
+type Linea = {
+  clave: string;
+  medio: string;
+  importe: string;
+  referencia: string;
+};
+const nueva = (): Linea => ({
+  clave: crypto.randomUUID(),
+  medio: "efectivo",
+  importe: "",
+  referencia: "",
+});
+const cent = (v: string | number) => Math.round(Number(v) * 100);
+
+export default function AbonoPrestamo({
+  prestamo,
+  cotizacion,
+  pendiente,
+  conciliado,
+  fecha,
+  orden,
+  simulado,
+}: {
+  prestamo: string;
+  cotizacion: string;
+  pendiente: number;
+  conciliado: boolean;
+  fecha: string;
+  orden: Orden | null;
+  simulado: boolean;
+}) {
+
+  const [lineas, setLineas] = useState(() => [nueva()]);
+  const [actual, setActual] = useState(orden);
+  const [grupo] = useState(() => orden?.grupo || crypto.randomUUID());
+  const [saldo, setSaldo] = useState(cent(pendiente));
+  const [firma, setFirma] = useState(cotizacion);
+  const [recibos, setRecibos] = useState<string[]>([]);
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+  const [confirmado, setConfirmado] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const bloqueo = useRef(false);
+  const qr = lineas[0].medio === "mp" || !!actual;
+  const total = lineas.reduce((s, l) => s + cent(l.importe), 0);
+  const valido =
+    lineas.every(
+      (l) =>
+        /^\d{1,10}(\.\d{1,2})?$/.test(l.importe) &&
+        cent(l.importe) > 0 &&
+        (l.medio !== "transferencia" ||
+          /^[A-Za-z0-9/-]{4,80}$/.test(l.referencia)),
+    ) && total <= saldo;
+  useBorradorGuard(!busy && !actual && lineas.some((l) => !!l.importe));
+  function cambiar(filas: Linea[]) {
+    setLineas(filas);
+    setConfirmado(false);
+    setError("");
+  }
+  function editar(i: number, datos: Partial<Linea>) {
+    cambiar(lineas.map((l, j) => (i === j ? { ...l, ...datos } : l)));
+  }
+  async function finalizar(ids: string[]) {
+    setRecibos((prev) => Array.from(new Set([...prev, ...ids])));
+    setActual(null);
+    cambiar([nueva()]);
+    setEmail("");
+    setSaldo(0);
+    const { data } = await (
+      await clienteAcciones()
+    ).rpc("final_detalle_web", { p_id: prestamo });
+    if (!data) {
+      setError("Pago registrado. Actualiza el préstamo para ver el saldo.");
+      return;
+    }
+    setSaldo(cent(data.resumen.deuda_pendiente));
+    setFirma(data.cotizacion);
+  }
+  async function mp(accion: string) {
+    const l = lineas[0];
+    const res = await fetch("/api/mercadopago", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accion,
+        prestamo,
+        grupo,
+        clave: actual?.clave || l.clave,
+        importe: actual?.importe || l.importe,
+        email: email.trim(),
+        cotizacion: firma,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (accion === "crear" && res.status === 409 && !actual) editar(0,{clave:crypto.randomUUID()});
+      throw Error(data.error);
+    }
+    if (data?.pago) {
+      await finalizar([data.pago]);
+      return;
+    }
+    if (data?.estado === "cancelada") {
+      setActual(null);
+      cambiar([nueva()]);
+      setError("Orden cerrada sin pago.");
+      return;
+    }
+    if (data) setActual(data);
+  }
+  async function ejecutar(accion: string) {
+    if (bloqueo.current) return;
+    bloqueo.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      if (accion !== "manual") await mp(accion);
+      else {
+        const { data, error } = await (
+          await clienteAcciones()
+        ).rpc("caja", {
+          p_prestamo: prestamo,
+          p_grupo: grupo,
+          p_cotizacion: firma,
+          p_lineas: lineas.map((l) => ({
+            ...l,
+            referencia: l.referencia || null,
+          })),
+        });
+        if (error) throw Error(error.message);
+        await finalizar(data);
+      }
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Verifica el historial antes de reintentar.",
+      );
+    } finally {
+      bloqueo.current = false;
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (!actual?.enlace || actual.estado !== "pendiente") return;
+    const id = setInterval(() => {
+      if (!document.hidden) void ejecutar("estado");
+    }, 6500);
+    return () => clearInterval(id);
+    // Solo cambia la operación observada al recibir otra orden.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actual?.clave, actual?.estado, actual?.enlace]);
+  if (!conciliado)
+    return (
+      <p className="alert alert-warning">
+        Este historial requiere conciliación.
+      </p>
+    );
+  return (
+    <section className="card" id="registrar-abono">
+      <div className="section-heading">
+        <div>
+          <h2>Registrar pago</h2>
+          <p className="page-subtitle">
+            {fechaCorta(fecha)} · Saldo del préstamo: {money(saldo / 100)}
+          </p>
+        </div>
+        <button
+          className="btn btn-secondary"
+          disabled={busy}
+          onClick={() => window.location.reload()}
+        >
+          {recibos.length ? "Finalizar atención" : "Actualizar deuda"}
+        </button>
+      </div>
+      {!!recibos.length && (
+        <div className="alert alert-success">
+          Pagos registrados.{" "}
+          {recibos.map((id, i) => (
+            <Link
+              prefetch={false}
+              key={id}
+              target="_blank"
+              className="text-link"
+              href={"/dashboard/pagos/" + id}
+            >
+              Comprobante {i + 1} ↗　
+            </Link>
+          ))}
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="alert alert-error">
+          {error}
+        </p>
+      )}
+      {actual?.estado === "ocupada" ? (
+        <p>Otro asesor tiene una orden en curso.</p>
+      ) : actual?.estado === "revisar" ? (
+        <p>
+          Orden en revisión. Verifica el movimiento antes de volver a cobrar.
+        </p>
+      ) : actual?.enlace ? (
+        <div style={{ textAlign: "center" }}>
+          <h3>Mercado Pago · {money(actual.importe)}</h3>
+          <QRCodeSVG value={actual.enlace} size={215} marginSize={4} />
+          <p>Escanea con la cámara del celular y elige Yape en Mercado Pago.</p>
+          <p role="status">Esperando confirmación…</p>
+          <button
+            className="btn btn-secondary"
+            disabled={busy}
+            onClick={() => void ejecutar("estado")}
+          >
+            Consultar pago
+          </button>
+        </div>
+      ) : (
+        saldo > 0 && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (qr || (valido && confirmado))
+                void ejecutar(qr ? "crear" : "manual");
+            }}
+          >
+            <fieldset
+              disabled={busy}
+              style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+            >
+              <p className="page-subtitle">
+                Puedes combinar medios. Para incluir Yape, cobra cada QR por
+                separado y continúa aquí con el saldo restante. Se aplica
+                primero a la cuota más antigua.
+              </p>
+              {actual ? (
+                <p>
+                  Recuperar orden de {money(actual.importe)} con el mismo correo
+                  del cliente.
+                </p>
+              ) : (
+                lineas.map((l, i) => (
+                  <div
+                    className="final-payment-grid"
+                    key={l.clave}
+                    style={{ marginBlock: 18 }}
+                  >
+                    <label className="form-group">
+                      Medio de pago
+                      <select
+                        className="form-input"
+                        value={l.medio}
+                        onChange={(e) =>
+                          editar(i, { medio: e.target.value, referencia: "" })
+                        }
+                      >
+                        <option value="efectivo">Efectivo</option>
+                        <option value="transferencia">
+                          Transferencia · revisión manual
+                        </option>
+                        {lineas.length === 1 && (
+                          <option value="mp" disabled={simulado}>
+                            Yape / Mercado Pago
+                            {simulado ? " · requiere fecha real" : ""}
+                          </option>
+                        )}
+                      </select>
+                    </label>
+                    <label className="form-group">
+                      Importe (S/)
+                      <input
+                        required
+                        className="form-input"
+                        inputMode="decimal"
+                        value={l.importe}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(",", ".");
+                          if (/^\d{0,10}(\.\d{0,2})?$/.test(v))
+                            editar(i, { importe: v });
+                        }}
+                      />
+                    </label>
+                    {l.medio === "transferencia" && (
+                      <label className="form-group">
+                        Banco y operación (ej. BCP-1234)
+                        <input
+                          className="form-input"
+                          required
+                          maxLength={80}
+                          pattern="[A-Za-z0-9\/\-]{4,80}"
+                          value={l.referencia}
+                          onChange={(e) =>
+                            editar(i, {
+                              referencia: e.target.value.trim().toUpperCase(),
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                    {lineas.length > 1 && (
+                      <button
+                        type="button"
+                        className="identity-correction"
+                        onClick={() =>
+                          cambiar(lineas.filter((_, j) => j !== i))
+                        }
+                      >
+                        Quitar operación
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+              {qr ? (
+                <label className="form-group">
+                  Correo del pagador
+                  <input
+                    className="form-input"
+                    type="email"
+                    required
+                    maxLength={254}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
+              ) : (
+                <>
+                  <button
+                    className="btn btn-secondary"
+                    type="button"
+                    disabled={lineas.length >= 20}
+                    onClick={() => cambiar([...lineas, nueva()])}
+                  >
+                    + Agregar operación
+                  </button>
+                  <label className="form-checkbox" style={{ marginBlock: 18 }}>
+                    <input
+                      type="checkbox"
+                      checked={confirmado}
+                      onChange={(e) => setConfirmado(e.target.checked)}
+                    />
+                    Confirmo el efectivo recibido y las transferencias
+                    comprobadas en la cuenta de destino.
+                  </label>
+                </>
+              )}
+              {!actual && (
+                <p className={total > saldo ? "form-error" : "page-subtitle"}>
+                  {total > saldo
+                    ? "Supera la deuda pendiente."
+                    : "Total: " +
+                      money(total / 100) +
+                      " · Quedaría: " +
+                      money((saldo - total) / 100)}
+                </p>
+              )}
+              <div className="loan-actions loan-actions-end">
+                <button
+                  className="btn btn-primary"
+                  disabled={
+                    busy || (!actual && !valido) || (!qr && !confirmado)
+                  }
+                >
+                  {busy
+                    ? "Procesando…"
+                    : qr
+                      ? "Generar QR de pago"
+                      : "Confirmar cobro"}
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        )
+      )}
+    </section>
+  );
 }

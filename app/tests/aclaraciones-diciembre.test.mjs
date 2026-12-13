@@ -1,10 +1,10 @@
 // Esta instancia PostgreSQL vive en memoria y no conecta al proyecto remoto.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHmac} from 'node:crypto';
 process.argv.push('--serve-fechas');
 await import('./fechas-prueba.test.mjs');
-const {db,users,rpc}=await import('./operaciones.test.mjs');
+const {db,users,rpc,secret}=await import('./operaciones.test.mjs');
 const sql=name=>fs.readFileSync(new URL('../supabase/migrations/'+name,import.meta.url),'utf8');
 try {
  for(const n of ['20261208222753_optimizar_cartera_y_contexto_panel.sql','20261208231937_alcance_final_sin_cupo_y_fecha_manual.sql','20261209031338_fechas_prueba_retroceso_libre.sql','20261210192934_aclaraciones_profesor_cuotas_mora_compuesta.sql'])await db.exec(sql(n));
@@ -235,4 +235,30 @@ try {
  };
  console.log('Cartera local, mediana de 7 (ms), anterior / nueva:',await medir(()=>call('final_cartera_ligera')),await medir(()=>listar()));
  console.log('PASS: aclaraciones 11/12; días 359/360/361 y bisiesto; último día pagable; parcial no reinicia; corte histórico; búsqueda judicial futura y ordinaria hasta hoy; pagadas ocultas; acumulado preciso; abonos repetidos y en fecha de vencimiento; última cuota y reanudación con mora anterior; cuotas independientes; adelantos sin recálculo ni sobrepago; colores y semana entre meses; feriado; saldo cero; constancias inmutables; datos, permisos y sesiones.');
+ await db.exec(sql('20261213221500_cobros_orders.sql'));
+ await move('2035-01-01');
+ const cuenta=await make('98765001','2035-01-01',4);
+ const args={p_prestamo:cuenta,p_grupo:randomUUID(),p_cotizacion:(await detail(cuenta)).cotizacion,p_lineas:JSON.stringify([{medio:'efectivo',importe:10,clave:randomUUID()},{medio:'transferencia',importe:15,clave:randomUUID(),referencia:'BCP-1234'}])};
+ const ids=await call('caja',args);
+ assert.equal(ids.length,2);assert.deepEqual(ids,await call('caja',args));
+ assert.equal((await call('final_constancia',{p_pago:ids[0]})).comprobante,'Boleta');
+ const post=await detail(cuenta);
+ await assert.rejects(call('caja',{...args,p_cotizacion:post.cotizacion,p_lineas:JSON.stringify([{medio:'efectivo',importe:10,clave:randomUUID()},{medio:'transferencia',importe:15,clave:randomUUID(),referencia:'bcp-1234'}])}),/ya registrada/);
+ assert.equal((await detail(cuenta)).cotizacion,post.cotizacion);
+ await move(null);
+ await db.exec("create or replace function public.fecha_peru() returns date language sql stable set search_path='' as $$select (now() at time zone 'America/Lima')::date$$");
+ const dia=(await call('final_contexto_fecha')).fecha;
+ const real=await make('98765002',dia,3),clave=randomUUID();
+ const mp=async(accion,datos={})=>{
+ const p_texto=JSON.stringify({accion,clave,ts:Date.now()/1000,prestamo:real,importe:12,grupo:randomUUID(),orden:'ORD12345',vendedor:'999',...datos});
+ return call('mp_evento',{p_texto,p_mac:createHmac('sha256',secret).update('mp:v1:'+p_texto).digest('hex')})};
+ await assert.rejects(call('mp_evento',{p_texto:'{}',p_mac:'falsa'}),/Firma/);
+ await mp('crear',{cotizacion:(await detail(real)).cotizacion});
+ await mp('enlazar',{enlace:'https://www.mercadopago.com.pe/'});
+ await assert.rejects(pay(real,1),/orden digital/);
+ const conf={moneda:'PEN',medio:'yape',transaccion:'PAY12345',fecha:new Date().toISOString()};
+ const recibo=await mp('acreditar',conf);
+ assert.ok(recibo.pago); assert.equal((await mp('acreditar',conf)).pago,recibo.pago);
+ assert.equal((await detail(real)).pagos.length,1);
+ console.log('PASS caja, duplicados, reversión de lote, reserva, firma y webhook repetido');
 } finally {await db.close();}

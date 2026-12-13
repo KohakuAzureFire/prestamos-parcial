@@ -75,20 +75,15 @@ Las etiquetas ovaladas con texto y color son una decisión visual del proyecto. 
 - Ejemplo, sin abonos: S/ 100,50 × 1,01² = S/ 102,52005; importe a cobrar S/ 102,52. El redondeo diario habría dado S/ 102,53.
 - Referencia orientativa: BBVA Perú publica para cuentas de ahorro factores con ocho dígitos, intereses con cuatro y liquidación a dos. No prueba una regla uniforme de mora de préstamos ni sustituye la decisión académica. Fuente: https://www.bbva.pe/content/dam/public-web/peru/documents/personas/cuentas/cuenta-digital/Liquidacion-de-Interes-Calculo-de-Tasa-de-Rendimiento-Efectiva-Anual.pdf (actualización enero de 2025).
 
-## 4. Pagos y comprobante — conservado para el trabajo final
+## 4. Pagos y comprobante
 
-**No implementar todavía la integración de este punto.** La autorización de hoy es documentar lo conversado y programar los puntos 1–3.
+- El asesor atiende al cliente presencialmente. Debe poder combinar dos o más operaciones con efectivo, Yape y transferencia, y entregar una boleta o factura por operación.
+- Se pidió demostrar el ingreso real y su validación automática. Una captura o un número declarado no acreditan el depósito.
+- Criterio de trabajo: distinguir la fecha efectiva de la fecha de registro y evitar cobrar mora por retrasos de notificación. La fecha certificada por el proveedor queda por confirmar.
 
-- Medios requeridos: efectivo, Yape y transferencia, con comprobante al cliente.
-- Para el punto 4, permitir combinar al menos dos medios en una atención y emitir boleta o factura por cada operación. La constancia interna actual no sustituye ese requisito.
-- El objetivo del trabajo final incluye **movimientos de dinero real**, de montos pequeños, con validación automática de pagos digitales. El estudiante acepta crear cuentas y asumir los costes necesarios; no se ha elegido proveedor ni se ha contratado, creado una cuenta o efectuado un cobro por esta conversación.
-- Para confirmar automáticamente un ingreso, el sistema necesita una fuente bancaria o del proveedor de pagos. Una captura, referencia manual o lectura de voucher por sí sola no confirma que llegó el dinero.
-- Una confirmación válida debe permitir comprobar operación, importe, moneda, destinatario y fecha efectiva, vincular el pago al préstamo e impedir su aplicación duplicada.
-- Criterio adoptado para registro tardío: usar la fecha efectiva del pago verificado para calcular mora y guardar aparte el momento real de registro. Si paga el 10 y se registra el 12, calcular hasta el 10 inclusive. La fecha exacta que certifique el proveedor sigue pendiente de conformidad; no basta una fecha declarada por el cliente.
-- Un aviso recibido con retraso no debe generar mora adicional atribuible al retraso del sistema. La solución de eventos fuera de orden y recálculo se diseñará al abordar el punto 4; no se habilita ahora registro retroactivo arbitrario.
-- Mercado Pago se investigó como **candidato**, por soporte de Yape y notificaciones automáticas. Falta confirmar admisión del uso para cuotas de préstamos, requisitos, importe mínimo, comisiones e impuestos. No se considera aprobado ni contratado. Cobrar desde una pasarela no equivale a detectar transferencias libres a una cuenta BCP.
-- El registro manual y la constancia interna PDF existentes se conservan mientras se trabaja en los puntos 1–3; no se presentan como validación bancaria automática ni como comprobante tributario.
-- El desglose actual del comprobante es una decisión del proyecto. No se atribuyen al profesor campos que no detalló. No se ha acordado un tratamiento bancario especial de feriados; debe prevalecer la fecha efectiva verificada que se confirme.
+### Alcance implementado para la demostración
+
+Tras instalar la migración de caja, el asesor puede registrar efectivo y transferencias revisadas manualmente en destino. Cada pago en Checkout Pro se realiza por separado desde el teléfono del cliente, sin abrir la sesión del asesor. El QR abre Checkout Pro; no es un QR nativo de Yape. Se conserva el mismo identificador de atención hasta finalizar. Los PDF son académicos, no documentos fiscales. La transferencia directa a BCP no tiene verificación bancaria automática.
 
 ## Aclaraciones pendientes para llevar al profesor
 

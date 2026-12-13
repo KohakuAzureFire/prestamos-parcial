@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {evaluar,firmaValida} from '../src/lib/mpOrden.ts';
+const ts=Math.floor(Date.now()/1000);
+const v1=createHmac('sha256','local').update('id:ord123;request-id:abc;ts:'+ts+';').digest('hex');
+const req=new Request('https://example.invalid/',{headers:{'x-signature':'ts='+ts+',v1='+v1,'x-request-id':'abc'}});
+assert.ok(firmaValida(req,'ORD123','local'));
+assert.ok(!firmaValida(req,'ORD124','local'));
+assert.ok(!firmaValida(req,'ORD123','otro'));
+const estado={status:'processed',status_detail:'accredited'};
+const pago={...estado,id:'PAY01',amount:'9.90',payment_method:{id:'yape'}};
+const o={...estado,created_date:'2026-12-14T01:00:00Z',last_updated_date:'2026-12-14T02:00:00Z',currency:'PEN',total_amount:'9.90',transactions:{payments:[pago]}};
+assert.equal(evaluar(o).medio,'yape');
+assert.equal(evaluar({...o,status:'created'}),null);
+for(const cambio of [{total_amount:'8.00'},{currency:'USD'},{transactions:{payments:[pago,pago]}},{last_updated_date:'2026-12-14T05:00:00Z'}])assert.equal(evaluar({...o,...cambio}).accion,'revisar');
+console.log('PASS: firma, orden pendiente, importe, moneda, duplicado y medianoche de Lima');
