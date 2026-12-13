@@ -204,6 +204,29 @@ try {
  await assert.rejects(rpc('final_cartera_visible',{},users.trujillo),/Sesión/);
  for(const fn of ['public.final_cartera_visible(text)','private.final_cartera_visible(text)','public.final_detalle_web(uuid)'])
   assert.equal((await db.query("select has_function_privilege('anon',$1,'execute') ok",[fn])).rows[0].ok,false);
+ const registros=await snapshot();
+ await db.exec(sql('20261213163000_historial_por_cuota.sql'));
+ assert.equal(await snapshot(),registros);
+ const consultar=async(id,uid=users.trujillo)=>{
+  const {historial_cuotas,...actual}=await call('final_detalle_web',{p_id:id},uid);
+  const original=await call('final_detalle',{p_id:id},uid);
+  delete original.cuotas;
+  assert.deepEqual(actual,original,'La cotización y el resumen permanecen intactos');
+  return actual.resumen.cuotas.map(q=>{
+   const h=historial_cuotas[q.id];
+   assert.equal(Math.round((q.cuota_total+h.mora_pagada+q.mora_pendiente-h.abonado)*100),Math.round(q.pendiente*100));
+   return h;
+  });
+ };
+ await move('2030-01-02');
+ assert.equal((await consultar(exact))[0].abonado,0,'El retroceso no anticipa pagos');
+ await move('2030-01-03');
+ assert.deepEqual((await consultar(exact))[0],{abonado:102.52,mora_pagada:2.02});
+ assert.deepEqual((await consultar(paused,users.chimbote))[0],{abonado:.02,mora_pagada:.02});
+ await move('2032-05-12');
+ assert.equal((await consultar(advance))[1].abonado,50);
+ await consultar(independent);
+ await assert.rejects(rpc('final_detalle_web',{p_id:loan},users.trujillo),/Sesión/);
  await move('2027-01-09');
  const medir=async fn=>{
   const tiempos=[];

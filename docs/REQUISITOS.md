@@ -188,3 +188,8 @@ En Chromium local, la cartera pasó de 208 014 a 140 555 bytes de JavaScript com
 Las pruebas automatizadas usan datos ficticios y PostgreSQL aislado. El modo académico de la aplicación permite controlar las fechas de la demostración sin modificar la hora de seguridad. Cubren mes/semana, varios atrasos, pausa y reactivación, judicial a doce meses, pagos cruzados, claves, permisos y rollback. No usan producción.
 
 Las reglas provisionales de mora deben contrastarse con el profesor. La migración retira cupo y bloqueos para nuevos préstamos y permite fecha manual; no cambia filas existentes. Se verifican código, esquema y despliegue.
+
+
+## Detalle de cuotas y pagos
+
+Por cuota se muestra vencimiento, importe original, mora generada (pagada más pendiente), total abonado, saldo a pagar y estado. Los abonos incluyen solo lo aplicado a esa cuota hasta la fecha activa. Un abono que solo cubre mora también se identifica como parcial si queda saldo. La cartera sigue mostrando la mora pendiente y el cronograma conserva el desglose original.

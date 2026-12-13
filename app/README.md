@@ -97,6 +97,8 @@ Ejecutar `npm run test:aclaraciones --prefix tests`, además de regresión, lint
 
 Aplicar `20261213153004_cartera_visible_y_detalle_compacto.sql` después de las dos migraciones anteriores y antes de publicar la interfaz. La cartera usa `final_cartera_visible` con la fecha activa y la agencia de la sesión. El detalle web consume `final_detalle_web` sin duplicar el cronograma; impresión conserva `final_detalle`. No se reutilizan saldos entre peticiones.
 
+Aplicar después `20261213163000_historial_por_cuota.sql` antes de publicar el detalle con mora generada y total abonado. La consulta incluye los importes por cuota sin modificar la cotización.
+
 ## Publicación
 
 El código se revisa y se sube a GitHub por el usuario o por el asistente autorizado. Después confirma para verificar el commit y coordinar Supabase/Vercel con raíz `app`. No usar el flujo nuevo hasta completar esquema y código. Nunca registrar operaciones ficticias en producción para verificar una entrega.
