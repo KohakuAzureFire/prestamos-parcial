@@ -266,5 +266,25 @@ try {
  assert.ok(recibo.pago); assert.equal((await mp('acreditar',conf)).pago,recibo.pago);
  await assert.rejects(limpiar(),/Mercado Pago/);
  assert.equal((await detail(real)).pagos.length,1);
+ await db.exec(sql('20261213233000_limpieza_selectiva.sql'));
+ const otro=await make('98765002',dia,4);
+ const solo=await make('98765003',dia,3);
+ const parcial=await make('98765004',dia,4);
+ await pay(parcial,0.01);
+ const reservado=await make('98765005',dia,2);
+ await mp('crear',{clave:randomUUID(),prestamo:reservado,cotizacion:(await detail(reservado)).cotizacion});
+ const antesPago=await detail(parcial),antesReal=await detail(real);
+ const fichas=async()=> (await db.query('select id from public.clientes order by id')).rows;
+ const originales=await fichas();
+ await move('2001-01-01');
+ assert.deepEqual((await limpiar()).eliminados,{prestamos:2,clientes:0,pagos:0,cuotas:7});
+ assert.equal((await db.query('select id from public.prestamos where id in ($1,$2)',[otro,solo])).rows.length,0);
+ assert.deepEqual(await fichas(),originales);
+ assert.equal((await limpiar()).eliminados.prestamos,0);
+ await move(null);
+ assert.deepEqual((await detail(parcial)).pagos,antesPago.pagos);
+ assert.deepEqual((await detail(real)).pagos,antesReal.pagos);
+ assert.equal((await detail(reservado)).id,reservado);
+ console.log('PASS limpieza selectiva, pagos futuros, fichas compartidas y orden pendiente');
  console.log('PASS caja, duplicados, reversión de lote, reserva, firma y webhook repetido');
 } finally {await db.close();}
