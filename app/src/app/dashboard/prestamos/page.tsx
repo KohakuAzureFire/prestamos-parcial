@@ -20,7 +20,7 @@ export default async function Prestamos({searchParams}:{searchParams:Promise<{bu
   <td>{codigo(p.id)}</td><td>{p.documento.length===8?'DNI':'RUC'} {p.documento}</td><td>{p.cliente}</td>
   <td>{p.agencia}{p.otra_sucursal&&<small>Otra sucursal</small>}</td>
   <td><strong>Cuota {q.numero_cuota}</strong><small>{fechaCorta(q.fecha_vencimiento)}</small></td>
-  <td>{money(p.monto)}</td><td><strong>{money(q.pendiente)}</strong><small>Mora incluida: {money(q.mora_pendiente)}</small></td>
+  <td>{money(p.monto)}</td><td><strong>{money(q.pendiente)}</strong></td>
   <td><EstadoCuota cuota={q} judicial={p.judicial}/></td>
   <td><Link prefetch={false} className="btn btn-sm btn-secondary" href={'/dashboard/prestamos/'+p.id}>Ver detalle</Link></td>
  </tr>))}</tbody></table></div>{!error&&!filas.length&&<p className="empty-state">No hay cuotas que coincidan con esta vista.</p>}</section></div>;
