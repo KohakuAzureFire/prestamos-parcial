@@ -35,6 +35,7 @@ type Pago = {
   payment_method?: { id: string };
 };
 export type Orden = {
+  config?: { online?: { retries?: { allowed?: boolean } } };
   id: string;
   external_reference: string;
   user_id: string;
@@ -52,17 +53,48 @@ const lima = (date: string) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima" }).format(
     new Date(date),
   );
+function sinMovimiento(o: Orden) {
+  return (
+    Number(o.total_paid_amount ?? 0) === 0 &&
+    !o.transactions?.refunds?.length &&
+    (o.transactions?.payments ?? []).every(
+      (p) =>
+        Number(p.paid_amount ?? 0) === 0 &&
+        [
+          "created",
+          "action_required",
+          "expired",
+          "failed",
+          "rejected",
+          "canceled",
+          "cancelled",
+        ].includes(p.status),
+    )
+  );
+}
+
+export function cancelable(o: Orden) {
+  return ["created", "action_required"].includes(o.status) && sinMovimiento(o);
+}
+
 export function evaluar(o: Orden) {
   const pagos = o.transactions?.payments || [];
   const pagados = pagos.filter(
     (p) => p.status === "processed" && p.status_detail === "accredited",
   );
+  // Un intento rechazado no basta si la orden sigue abierta a reintentos.
   if (
-    ["expired", "canceled", "cancelled"].includes(o.status) &&
-    !pagados.length &&
-    !Number(o.total_paid_amount)
-  )
-    return { accion: "cancelar" };
+    ["expired", "canceled", "cancelled"].includes(o.status) ||
+    (o.status === "failed" &&
+      !o.config?.online?.retries?.allowed &&
+      pagos.every((p) =>
+        ["failed", "rejected", "expired", "canceled", "cancelled"].includes(
+          p.status,
+        ),
+      ))
+  ) {
+    return { accion: sinMovimiento(o) ? "cancelar" : "revisar" };
+  }
   if (o.status !== "processed" || o.status_detail !== "accredited") return null;
   const p = pagados[0];
   if (
@@ -89,4 +121,24 @@ export function evaluar(o: Orden) {
     vendedor: String(o.user_id),
     medio: p.payment_method.id === "yape" ? "yape" : "mercadopago",
   };
+}
+
+// El catálogo de la cuenta puede omitir medios que sí ofrece Checkout Pro.
+export function limiteYape(medios: unknown, importe: number) {
+  if (!Array.isArray(medios)) return null;
+  const yape = medios.find((m) => m?.id === "yape");
+  if (!yape) return null;
+  if (yape.status === "inactive")
+    return "Yape no está activo para esta cuenta.";
+  const min = Number(yape.min_allowed_amount),
+    max = Number(yape.max_allowed_amount);
+  if (min > 0 && importe < min)
+    return (
+      "El mínimo de Yape para esta cuenta es S/ " +
+      min.toFixed(2) +
+      ". Cambia el importe o el medio."
+    );
+  if (max > 0 && importe > max)
+    return "El máximo de Yape para esta cuenta es S/ " + max.toFixed(2) + ".";
+  return null;
 }

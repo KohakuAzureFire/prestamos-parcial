@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { createClient as anon } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
-import { evaluar, type Orden } from "./mpOrden";
+import { cancelable, evaluar, type Orden } from "./mpOrden";
 
 export async function evento(datos: Record<string, unknown>, sesion = false) {
   const secret = process.env.IDENTITY_SIGNING_SECRET;
@@ -30,7 +30,7 @@ export async function mercado(path: string, body?: object, key?: string) {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN;
   if (!token) throw Error("Credencial ausente.");
   return fetch("https://api.mercadopago.com/v1/orders" + path, {
-    method: body ? "POST" : "GET",
+    method: key ? "POST" : "GET",
     cache: "no-store",
     redirect: "error",
     headers: {
@@ -42,16 +42,56 @@ export async function mercado(path: string, body?: object, key?: string) {
     signal: AbortSignal.timeout(8500),
   });
 }
-export async function verificar(id: string) {
+async function consultar(id: string) {
   if (!/^ORD[A-Z0-9]+$/.test(id)) throw Error("Orden inválida.");
   const res = await mercado("/" + id);
   if (!res.ok) throw Error("Consulta pendiente.");
   const o: Orden = await res.json();
   if (o.id !== id || !o.external_reference || !o.user_id)
     throw Error("Datos incompletos.");
+  return o;
+}
+
+type Reserva = {
+  clave: string;
+  vendedor: string;
+  importe: number;
+  orden: string;
+};
+export async function verificar(id: string, cancelar?: Reserva) {
+  let o = await consultar(id);
+  if (cancelar) {
+    if (
+      o.external_reference !== cancelar.clave ||
+      String(o.user_id) !== cancelar.vendedor ||
+      o.currency !== "PEN" ||
+      Number(o.total_amount) !== Number(cancelar.importe)
+    )
+      throw Error("Orden no vinculada.");
+    if (cancelable(o)) {
+      // Clave estable distinta de la de creación. La respuesta al POST no sustituye la consulta final.
+      await mercado(
+        "/" + id + "/cancel",
+        undefined,
+        "cancel-" + cancelar.clave,
+      );
+      o = await consultar(id);
+      if (
+        o.external_reference !== cancelar.clave ||
+        String(o.user_id) !== cancelar.vendedor
+      )
+        throw Error("Orden no vinculada.");
+    }
+  }
   if (!/^[a-f0-9-]{36}$/i.test(o.external_reference)) return null;
   const cambio = evaluar(o);
-  return cambio
-    ? evento({ ...cambio, orden: id, clave: o.external_reference })
-    : null;
+  if (!cambio) return null;
+  const registro = await evento({
+    ...cambio,
+    orden: id,
+    clave: o.external_reference,
+  });
+  return registro?.estado === "cancelada"
+    ? { ...registro, motivo: o.status, detalle: o.status_detail }
+    : registro;
 }

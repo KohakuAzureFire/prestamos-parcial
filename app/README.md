@@ -116,3 +116,5 @@ Efectivo y transferencia se confirman por el asesor; verificar el abono en la cu
 ## Pruebas y limpieza selectiva
 
 En Pruebas se cambia la fecha compartida y se accede a Limpiar préstamos sin pagos. La confirmación LIMPIAR afecta a las cinco sucursales. Se conservan todas las fichas, cualquier préstamo con pagos incluso parciales o posteriores al reloj, sus comprobantes y los vínculos con solicitudes históricas. Las órdenes en curso o en revisión protegen su préstamo. Solo se eliminan los préstamos elegibles, sus cuotas y las órdenes canceladas sin movimiento. La instalación de la migración no ejecuta la limpieza.
+
+En el QR, «Cancelar cobro» consulta la orden del asesor, solicita la cancelación solo si sigue abierta y verifica el resultado antes de desbloquear el préstamo. Si se acreditó durante la operación se registra el abono. La reserva se conserva ante errores o estados inciertos. Las nuevas órdenes excluyen el saldo de Mercado Pago y se comprueban los límites de Yape si el catálogo de la cuenta los proporciona. El QR es de Checkout Pro y no garantiza que Yape esté disponible para cada comprador.

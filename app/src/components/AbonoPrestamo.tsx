@@ -47,7 +47,6 @@ export default function AbonoPrestamo({
   orden: Orden | null;
   simulado: boolean;
 }) {
-
   const [lineas, setLineas] = useState(() => [nueva()]);
   const [actual, setActual] = useState(orden);
   const [grupo] = useState(() => orden?.grupo || crypto.randomUUID());
@@ -55,6 +54,8 @@ export default function AbonoPrestamo({
   const [firma, setFirma] = useState(cotizacion);
   const [recibos, setRecibos] = useState<string[]>([]);
   const [email, setEmail] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [cancelando, setCancelando] = useState(false);
   const [error, setError] = useState("");
   const [confirmado, setConfirmado] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -111,7 +112,8 @@ export default function AbonoPrestamo({
     });
     const data = await res.json();
     if (!res.ok) {
-      if (accion === "crear" && res.status === 409 && !actual) editar(0,{clave:crypto.randomUUID()});
+      if (accion === "crear" && res.status === 409 && !actual)
+        editar(0, { clave: crypto.randomUUID() });
       throw Error(data.error);
     }
     if (data?.pago) {
@@ -121,7 +123,17 @@ export default function AbonoPrestamo({
     if (data?.estado === "cancelada") {
       setActual(null);
       cambiar([nueva()]);
-      setError("Orden cerrada sin pago.");
+      setEmail("");
+      setAviso(
+        data.motivo === "failed"
+          ? (data.detalle === "insufficient_amount"
+              ? "Saldo insuficiente. "
+              : "Mercado Pago rechazó el intento. ") +
+              "No se registró ningún abono. Elige otro medio o importe."
+          : data.motivo === "expired"
+            ? "El QR venció sin pago. Puedes generar otro."
+            : "Orden cancelada sin cobro. Puedes elegir otro medio de pago.",
+      );
       return;
     }
     if (data) setActual(data);
@@ -130,7 +142,11 @@ export default function AbonoPrestamo({
     if (bloqueo.current) return;
     bloqueo.current = true;
     setBusy(true);
-    setError("");
+    if (accion !== "estado") {
+      setError("");
+      setAviso("");
+    }
+    setCancelando(accion === "cancelar");
     try {
       if (accion !== "manual") await mp(accion);
       else {
@@ -155,6 +171,7 @@ export default function AbonoPrestamo({
           : "Verifica el historial antes de reintentar.",
       );
     } finally {
+      setCancelando(false);
       bloqueo.current = false;
       setBusy(false);
     }
@@ -207,6 +224,11 @@ export default function AbonoPrestamo({
           ))}
         </div>
       )}
+      {aviso && (
+        <p role="status" className="alert alert-warning">
+          {aviso}
+        </p>
+      )}
       {error && (
         <p role="alert" className="alert alert-error">
           {error}
@@ -219,18 +241,57 @@ export default function AbonoPrestamo({
           Orden en revisión. Verifica el movimiento antes de volver a cobrar.
         </p>
       ) : actual?.enlace ? (
-        <div style={{ textAlign: "center" }}>
+        <div
+          style={{
+            display: "grid",
+            justifyItems: "center",
+            gap: 10,
+            textAlign: "center",
+          }}
+        >
           <h3>Mercado Pago · {money(actual.importe)}</h3>
           <QRCodeSVG value={actual.enlace} size={215} marginSize={4} />
-          <p>Escanea con la cámara del celular y elige Yape en Mercado Pago.</p>
-          <p role="status">Esperando confirmación…</p>
-          <button
-            className="btn btn-secondary"
-            disabled={busy}
-            onClick={() => void ejecutar("estado")}
+          <p>
+            Abre el QR con la cámara del celular. Elige Yape si aparece en el
+            checkout.
+          </p>
+          <p role="status">
+            {cancelando
+              ? "Verificando cancelación…"
+              : "Esperando confirmación de Mercado Pago…"}
+          </p>
+          <div
+            style={{
+              display: "flex",
+              gap: 12,
+              flexWrap: "wrap",
+              justifyContent: "center",
+            }}
           >
-            Consultar pago
-          </button>
+            <button
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={() => void ejecutar("estado")}
+            >
+              Consultar pago
+            </button>
+            <button
+              className="btn btn-danger"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  confirm(
+                    "¿Cancelar este QR de " +
+                      money(actual.importe) +
+                      "? Si el pago ya se acreditó, se registrará el abono.",
+                  )
+                )
+                  void ejecutar("cancelar");
+              }}
+            >
+              Cancelar cobro
+            </button>
+          </div>
         </div>
       ) : (
         saldo > 0 && (

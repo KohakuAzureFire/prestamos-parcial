@@ -1,4 +1,5 @@
 import { evento, mercado, verificar } from "@/lib/mpServidor";
+import { limiteYape } from "@/lib/mpOrden";
 import type { Orden } from "@/lib/mpOrden";
 
 const error = (mensaje: string, status = 409) =>
@@ -15,6 +16,19 @@ export async function POST(req: Request) {
       await req.json();
     if (!uuid.test(prestamo) || (clave && !uuid.test(clave)))
       return error("Solicitud no válida.");
+    if (accion === "cancelar") {
+      if (!uuid.test(clave)) return error("Orden inválida.");
+      const actual = await evento({ accion: "estado", prestamo, clave }, true);
+      if (!actual || actual.clave !== clave || actual.prestamo !== prestamo)
+        return error("Actualiza el préstamo para ver la orden vigente.");
+      if (actual.estado !== "pendiente") return Response.json(actual);
+      if (!actual.orden) return error("Recupera la orden antes de cancelarla.");
+      const final = await verificar(actual.orden, actual);
+      if (final?.clave === clave) return Response.json(final);
+      return error(
+        "Mercado Pago no confirmó la cancelación. Consulta el pago antes de volver a cobrar.",
+      );
+    }
     if (accion === "estado") {
       const current = await evento({ accion, prestamo, clave }, true);
       if (current?.estado === "pendiente" && current.orden) {
@@ -39,13 +53,34 @@ export async function POST(req: Request) {
       !process.env.MERCADOPAGO_WEBHOOK_SECRET
     )
       return error("Configuración pendiente.");
+    const monto = Number(importe).toFixed(2);
+    // Comprobar límites solo en la primera creación; un reintento incierto no libera la reserva.
+    const previa = await evento({ accion: "estado", prestamo, clave }, true);
+    if (!previa) {
+      const respuesta = await fetch(
+        "https://api.mercadopago.com/v1/payment_methods",
+        {
+          headers: {
+            Authorization: "Bearer " + process.env.MERCADOPAGO_ACCESS_TOKEN,
+          },
+          redirect: "error",
+          cache: "no-store",
+          signal: AbortSignal.timeout(3500),
+        },
+      ).catch(() => null);
+      if (respuesta?.ok) {
+        const aviso = limiteYape(await respuesta.json(), Number(monto));
+        if (aviso) {
+          return error(aviso);
+        }
+      }
+    }
     const actual = await evento(
       { accion, prestamo, clave, importe, grupo, cotizacion },
       true,
     );
     if (actual.orden || actual.estado !== "pendiente")
       return Response.json(actual);
-    const monto = Number(importe).toFixed(2);
     const res = await mercado(
       "",
       {
@@ -53,6 +88,7 @@ export async function POST(req: Request) {
         processing_mode: "manual",
         external_reference: clave,
         total_amount: monto,
+        config: { payment_method: { not_allowed_types: ["account_money"] } },
         payer: { email },
         items: [{ title: "Abono de préstamo", unit_price: monto, quantity: 1 }],
       },
