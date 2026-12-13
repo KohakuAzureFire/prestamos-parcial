@@ -92,7 +92,7 @@ Las etiquetas ovaladas con texto y color son una decisión visual del proyecto. 
 
 ## Aclaraciones pendientes para llevar al profesor
 
-Quedan tres confirmaciones en `Preguntas_profesor_prestamos.md`: redondeo sobre el acumulado, fecha efectiva del pago verificado y si cabe elegir otra cuota en vez de abonar primero a la más antigua. El audio del 10/12 (8:20–8:50) apunta a la más antigua; se mantiene ese orden. Judicial de 360 días y oportunidad de pago en el último día quedan resueltos con el estudiante y no se vuelven a preguntar.
+Quedan cuatro confirmaciones en `Preguntas_profesor_prestamos.md`: redondeo sobre el acumulado, fecha efectiva del pago verificado, elección de cuota dentro de un préstamo y elección entre dos préstamos del mismo cliente. El sistema aplica el abono al préstamo seleccionado. Dentro de ese préstamo, el audio del 10/12 (8:20–8:50) apunta a la más antigua; se mantiene ese orden. Judicial de 360 días y oportunidad de pago en el último día quedan resueltos con el estudiante y no se vuelven a preguntar.
 
 ## Implementación y conservación
 

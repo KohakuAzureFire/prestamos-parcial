@@ -1,6 +1,6 @@
 # Confirmaciones para el profesor — Sistema de préstamos
 
-Actualizado: 12 de diciembre de 2026 (hora de Perú).
+Actualizado: 13 de diciembre de 2026 (hora de Perú).
 
 Las dudas ya resueltas se retiraron. Las condiciones completas están en `Condiciones_aclaradas_profesor_prestamos.md`. Se trabaja ahora en los puntos 1, 2 y 3; la integración de pagos del punto 4 queda para el trabajo final.
 
@@ -24,9 +24,15 @@ Una captura o una fecha declarada no bastan como verificación automática. El a
 
 ## 3. Elección de la cuota que recibe el abono — punto 3
 
-**Pregunta:** si hay varias cuotas vencidas, ¿el abono debe aplicarse obligatoriamente a la más antigua o el cliente puede elegir una cuota posterior para detener la generación de nueva mora de esa cuota, dejando pendiente la anterior?
+**Pregunta:** si hay varias cuotas vencidas de un mismo préstamo, ¿el abono debe aplicarse obligatoriamente a la más antigua o el cliente puede elegir una cuota posterior para detener la generación de nueva mora de esa cuota, dejando pendiente la anterior?
 
 **Ejemplo:** enero y febrero están vencidos y cada uno tiene un saldo total de S/ 100, incluida su mora pendiente. El cliente abona S/ 90 y pide aplicarlos a febrero. ¿Se permite dejar enero con S/ 100 y febrero con S/ 10, suspendiendo solo la nueva mora de febrero? ¿O los S/ 90 deben cubrir enero, que quedaría con S/ 10, mientras febrero conserva sus S/ 100 y sigue generando mora?
+
+## 4. Elección del préstamo cuando un cliente tiene dos deudas vencidas — punto 3
+
+**Pregunta:** Si un cliente tiene dos préstamos con cuotas vencidas, ¿puede elegir a cuál abonar o debe pagar primero la cuota vencida más antigua entre ambos préstamos?
+
+**Ejemplo:** El préstamo A tiene una cuota vencida el 10 de enero y el préstamo B, una vencida el 10 de febrero. Cada cuota tiene un saldo de S/ 100 y ambas generan mora. El cliente quiere abonar S/ 90 al préstamo B. ¿Puede el asesor aplicar el abono a B y suspender solo la mora de esa cuota, mientras A sigue acumulándola? ¿O debe aplicar los S/ 90 a A por tener el vencimiento más antiguo?
 
 ## Temas cerrados que no se repiten
 
