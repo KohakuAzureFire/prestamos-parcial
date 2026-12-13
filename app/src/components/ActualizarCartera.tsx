@@ -1,7 +1,26 @@
 'use client';
-import {useEffect} from 'react';import {useRouter} from 'next/navigation';
-export default function ActualizarCartera(){const router=useRouter();useEffect(()=>{
- // Actualiza al volver a la pestaña, sin recargar la tabla cada minuto.
- const volver=()=>{if(document.visibilityState==='visible'&&!document.activeElement?.closest('form')&&document.body.dataset.borrador!=='true')router.refresh();};
- document.addEventListener('visibilitychange',volver);return()=>document.removeEventListener('visibilitychange',volver);
-},[router]);return null;}
+
+import {useEffect} from 'react';
+import {useRouter} from 'next/navigation';
+
+export default function ActualizarCartera(){
+  const router=useRouter();
+  useEffect(()=>{
+    // Agrupar cambios rápidos de pestaña, conservando la última actualización.
+    let timer: ReturnType<typeof setTimeout>;
+    function volver(){
+      clearTimeout(timer);
+      if (document.visibilityState!=='visible') return;
+      timer=setTimeout(()=>{
+        if (!document.activeElement?.closest('form') && document.body.dataset.borrador!=='true'
+            && !document.querySelector('.simple-loan-search[aria-busy="true"]')) router.refresh();
+      },150);
+    }
+    document.addEventListener('visibilitychange',volver);
+    return ()=>{
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange',volver);
+    };
+  },[router]);
+  return null;
+}

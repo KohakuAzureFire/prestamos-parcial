@@ -179,5 +179,37 @@ try {
  }
  await assert.rejects(rpc('final_cartera_ligera',{},users.trujillo),/Sesión/);
  await move('2028-01-04');assert.equal((await detail(loan)).resumen.estado,'moroso','Retroceso histórico anterior a judicial');
+ const prev=await snapshot();
+ await db.exec(sql('20261213153004_cartera_visible_y_detalle_compacto.sql'));
+ assert.equal(await snapshot(),prev);
+ const listar=(doc='',uid=users.trujillo)=>call('final_cartera_visible',{p_busqueda:doc},uid);
+ const comparar=async(doc='',uid=users.trujillo)=>{
+  const anterior=doc?await search(doc,uid):await call('final_cartera_ligera',{},uid);
+  const esperado=anterior.map(({id,monto,cliente,documento,agencia,otra_sucursal,resumen,cuotas_visibles})=>({
+   id,monto,cliente,documento,agencia,otra_sucursal,judicial:resumen.estado==='judicial',
+   cuotas_visibles:cuotas_visibles.map(({cuota_total,...q})=>{assert.ok(cuota_total>=0);return q;})
+  }));
+  assert.deepEqual(await listar(doc,uid),esperado);
+ };
+ for(const fecha of ['2026-12-31','2027-01-01','2027-01-09','2027-01-10','2028-01-04','2028-01-05','2032-01-01']){
+  await move(fecha);
+  await comparar();await comparar('',users.chimbote);
+  await comparar('99771001',users.chimbote);await comparar('99771012');
+  await comparar('PR-'+loan.slice(0,8));await comparar('99771003');
+ }
+ const {cuotas,...web}=await detail(loan);
+ assert.equal(cuotas.length,web.resumen.cuotas.length);
+ assert.deepEqual(await call('final_detalle_web',{p_id:loan}),web);
+ await assert.rejects(listar('123'),/exacto/);
+ await assert.rejects(rpc('final_cartera_visible',{},users.trujillo),/Sesión/);
+ for(const fn of ['public.final_cartera_visible(text)','private.final_cartera_visible(text)','public.final_detalle_web(uuid)'])
+  assert.equal((await db.query("select has_function_privilege('anon',$1,'execute') ok",[fn])).rows[0].ok,false);
+ await move('2027-01-09');
+ const medir=async fn=>{
+  const tiempos=[];
+  for(let i=0;i<7;i++){const t=performance.now();await fn();tiempos.push(performance.now()-t);}
+  return tiempos.sort((a,b)=>a-b)[3].toFixed(2);
+ };
+ console.log('Cartera local, mediana de 7 (ms), anterior / nueva:',await medir(()=>call('final_cartera_ligera')),await medir(()=>listar()));
  console.log('PASS: aclaraciones 11/12; días 359/360/361 y bisiesto; último día pagable; parcial no reinicia; corte histórico; búsqueda judicial futura y ordinaria hasta hoy; pagadas ocultas; acumulado preciso; abonos repetidos y en fecha de vencimiento; última cuota y reanudación con mora anterior; cuotas independientes; adelantos sin recálculo ni sobrepago; colores y semana entre meses; feriado; saldo cero; constancias inmutables; datos, permisos y sesiones.');
 } finally {await db.close();}

@@ -1,1 +1,6 @@
-export default function Loading(){return <p role="status" className="page-subtitle">Cargando…</p>;}
+export default function Loading(){
+  return <div role="status" className="dashboard-loading">
+    <p className="page-subtitle">Cargando…</p>
+    <div className="card" aria-hidden="true"><div/><div/><div/><div/></div>
+  </div>;
+}

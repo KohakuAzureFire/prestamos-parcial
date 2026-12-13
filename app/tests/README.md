@@ -86,3 +86,6 @@ Ejecutar `npm run test:aclaraciones --prefix tests` desde app. La suite `aclarac
 La suite también crea un cobro con el cálculo anterior antes de migrar: comprueba que su constancia no cambia, que los registros permanecen intactos y que la cuota liquidada no vuelve a aparecer como morosa por diferencias de redondeo.
 
 Las expectativas de doce meses calendario, redondeo diario y cuota mensual pagada visible en suites anteriores pertenecen a esas versiones históricas. No describen las reglas vigentes. Ninguna prueba de esta actualización conecta al proyecto remoto ni mueve dinero real. La integración del punto 4 permanece aplazada.
+
+
+La suite `aclaraciones-diciembre` compara las filas visibles de ambas consultas en siete fechas, dos agencias y búsquedas por documento y código. Verifica cotización, permisos y datos antes y después de la migración. La mediana de siete consultas en PGlite es orientativa: no mide red ni navegador.

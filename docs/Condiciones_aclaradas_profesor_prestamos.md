@@ -80,6 +80,7 @@ Las etiquetas ovaladas con texto y color son una decisión visual del proyecto. 
 **No implementar todavía la integración de este punto.** La autorización de hoy es documentar lo conversado y programar los puntos 1–3.
 
 - Medios requeridos: efectivo, Yape y transferencia, con comprobante al cliente.
+- Para el punto 4, permitir combinar al menos dos medios en una atención y emitir boleta o factura por cada operación. La constancia interna actual no sustituye ese requisito.
 - El objetivo del trabajo final incluye **movimientos de dinero real**, de montos pequeños, con validación automática de pagos digitales. El estudiante acepta crear cuentas y asumir los costes necesarios; no se ha elegido proveedor ni se ha contratado, creado una cuenta o efectuado un cobro por esta conversación.
 - Para confirmar automáticamente un ingreso, el sistema necesita una fuente bancaria o del proveedor de pagos. Una captura, referencia manual o lectura de voucher por sí sola no confirma que llegó el dinero.
 - Una confirmación válida debe permitir comprobar operación, importe, moneda, destinatario y fecha efectiva, vincular el pago al préstamo e impedir su aplicación duplicada.
@@ -91,7 +92,7 @@ Las etiquetas ovaladas con texto y color son una decisión visual del proyecto. 
 
 ## Aclaraciones pendientes para llevar al profesor
 
-Solo quedan dos **confirmaciones de criterios adoptados**, descritas en `Preguntas_profesor_prestamos.md`: redondeo sobre el acumulado y fecha efectiva del pago verificado. Judicial de 360 días y oportunidad de pago en el último día quedan resueltos con el estudiante y no se vuelven a preguntar.
+Quedan tres confirmaciones en `Preguntas_profesor_prestamos.md`: redondeo sobre el acumulado, fecha efectiva del pago verificado y si cabe elegir otra cuota en vez de abonar primero a la más antigua. El audio del 10/12 (8:20–8:50) apunta a la más antigua; se mantiene ese orden. Judicial de 360 días y oportunidad de pago en el último día quedan resueltos con el estudiante y no se vuelven a preguntar.
 
 ## Implementación y conservación
 
