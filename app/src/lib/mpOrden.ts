@@ -32,7 +32,7 @@ type Pago = {
   status: string;
   status_detail: string;
   date_approved?: string;
-  payment_method?: { id: string };
+  payment_method?: { id: string; type?: string };
 };
 export type Orden = {
   config?: { online?: { retries?: { allowed?: boolean } } };
@@ -155,6 +155,8 @@ const detalles = new Map(Object.entries({
   amount_limit_exceeded: "El importe supera el límite permitido",
   invalid_installments: "Configuración de cuotas inválida",
   processing_error: "Error de procesamiento",
+  pending_waiting_payment: "Pendiente de pago",
+  pending_waiting_transfer: "Esperando la transferencia",
   pending_review_manual: "En revisión por Mercado Pago",
   in_process: "Esperando confirmación",
   waiting_capture: "Autorizado, pendiente de captura",
@@ -181,12 +183,22 @@ function describir({ status, status_detail }: Pick<Orden, "status" | "status_det
     : estado;
 }
 
+function etiquetaMedio(medio: Pago["payment_method"]) {
+  if (medio?.id === "yape") return "Yape · ";
+  if (medio?.id === "pagoefectivo_atm") return "PagoEfectivo · ";
+  if (medio?.id === "paycash") return "PayCash · ";
+  if (medio?.type === "debit_card") return "Tarjeta de débito · ";
+  if (medio?.type === "credit_card") return "Tarjeta de crédito · ";
+  if (medio?.type === "bank_transfer") return "Transferencia · ";
+  return "";
+}
+
 // Solo etiquetas conocidas: el objeto del proveedor puede incluir datos del pagador.
 export function diagnostico(o: Orden) {
   return {
     orden: describir(o),
     intentos: (o.transactions?.payments ?? []).map((p) =>
-      (p.payment_method?.id === "yape" ? "Yape · " : "") + describir(p)
+      etiquetaMedio(p.payment_method) + describir(p)
     ),
   };
 }

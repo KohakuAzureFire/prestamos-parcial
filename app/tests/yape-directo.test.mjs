@@ -97,7 +97,7 @@ const db = {
     if (d.accion === "enlazar")
       Object.assign(reserva, { orden: d.orden, vendedor: d.vendedor });
     if (d.accion === "acreditar" && !reserva.pago) {
-      assert.equal(d.medio, "yape");
+      assert.equal(d.medio, modo === "checkout" ? "mercadopago" : "yape");
       acreditaciones++;
       Object.assign(reserva, { estado: "pagada", pago: "recibo" });
     }
@@ -116,6 +116,13 @@ const red = async (url, req) => {
       { id: "yape", status: "active", min_allowed_amount: 1 },
     ]);
   if (req.method === "GET") return Response.json(actual);
+  if (modo === "checkout") {
+    const body = JSON.parse(req.body);
+    assert.equal(body.processing_mode, "manual");
+    assert.equal(body.external_reference, actual.external_reference);
+    assert.equal(body.total_amount, actual.total_amount);
+    return Response.json(actual);
+  }
   creaciones++;
   assert.equal(req.headers["X-Idempotency-Key"], base.clave);
   const body = JSON.parse(req.body);
@@ -218,3 +225,35 @@ assert.equal(acreditaciones, 2);
 console.log(
   "PASS: Yape directo, rechazo, límite, duplicado, timeout y webhook anticipado",
 );
+
+// Un código emitido o una autorización pendiente jamás constituyen un abono.
+modo = "checkout";
+for (const [id, type, etiqueta] of [
+  ["visa", "credit_card", "Tarjeta de crédito"],
+  ["debvisa", "debit_card", "Tarjeta de débito"],
+  ["pagoefectivo_atm", "atm", "PagoEfectivo"],
+  ["paycash", "ticket", "PayCash"],
+  ["transfer", "bank_transfer", "Transferencia"],
+]) {
+  const previo = acreditaciones;
+  reserva = null;
+  const clave = crypto.randomUUID();
+  const importe = "0.50"; // inferior al mínimo simulado de Yape
+  const operacion = { ...pago, amount: importe, paid_amount: importe, payment_method: {id,type} };
+  actual = {
+    ...o, external_reference: clave, total_amount: importe, status: "action_required",
+    checkout_url: "https://www.mercadopago.com.pe/checkout",
+    transactions: { payments: [{ ...operacion, status: "processing", paid_amount: "0", status_detail: "in_process" }] },
+  };
+  const solicitud = { clave, importe, celular: undefined, token: undefined };
+  assert.equal((await (await enviar({...solicitud, accion:"crear"})).json()).estado,"pendiente");
+  const pendiente = await (await enviar({...solicitud, accion:"estado"})).json();
+  assert.ok(pendiente.diagnostico.intentos[0].startsWith(etiqueta));
+  assert.equal(acreditaciones, previo);
+  actual = { ...actual, ...estado, transactions: { payments: [operacion] } };
+  await servidor.verificar(o.id);
+  await servidor.verificar(o.id);
+  assert.equal(acreditaciones, previo+1);
+  assert.equal(reserva.estado, "pagada");
+}
+console.log("PASS: tarjeta y banca por código, importe independiente de Yape, confirmación única");

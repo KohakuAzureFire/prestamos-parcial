@@ -25,13 +25,11 @@ type Linea = {
   clave: string;
   medio: string;
   importe: string;
-  referencia: string;
 };
 const nueva = (): Linea => ({
   clave: crypto.randomUUID(),
   medio: "efectivo",
   importe: "",
-  referencia: "",
 });
 const cent = (v: string | number) => Math.round(Number(v) * 100);
 
@@ -74,9 +72,7 @@ export default function AbonoPrestamo({
     lineas.every(
       (l) =>
         /^\d{1,10}(\.\d{1,2})?$/.test(l.importe) &&
-        cent(l.importe) > 0 &&
-        (l.medio !== "transferencia" ||
-          /^[A-Za-z0-9/-]{4,80}$/.test(l.referencia)),
+        cent(l.importe) > 0,
     ) && total <= saldo;
   useBorradorGuard(!busy && !actual && lineas.some((l) => !!l.importe));
   function cambiar(filas: Linea[]) {
@@ -186,6 +182,8 @@ export default function AbonoPrestamo({
     try {
       if (accion !== "manual") await mp(accion, datos);
       else {
+        if (!confirmado || lineas.some((l) => l.medio !== "efectivo"))
+          throw Error("Solo el efectivo admite confirmación manual.");
         const { data, error } = await (
           await clienteAcciones()
         ).rpc("caja", {
@@ -193,8 +191,9 @@ export default function AbonoPrestamo({
           p_grupo: grupo,
           p_cotizacion: firma,
           p_lineas: lineas.map((l) => ({
-            ...l,
-            referencia: l.referencia || null,
+            clave: l.clave,
+            medio: "efectivo",
+            importe: l.importe,
           })),
         });
         if (error) throw Error(error.message);
@@ -341,8 +340,15 @@ export default function AbonoPrestamo({
           <h3>Mercado Pago · {money(actual.importe)}</h3>
           <QRCodeSVG value={actual.enlace} size={215} marginSize={4} />
           <p>
-            Abre el QR con la cámara del celular. Elige Yape si aparece en el
-            checkout.
+            Escanea el QR con la cámara. Elige tarjeta o, si está disponible,
+            un código de pago para usar en la app de tu banco.
+          </p>
+          <a className="btn btn-secondary" href={actual.enlace} target="_blank" rel="noopener noreferrer">
+            Abrir Mercado Pago
+          </a>
+          <p className="page-subtitle">
+            La caja registra el abono automáticamente cuando Mercado Pago confirma
+            el dinero. Generar el código aún no descuenta la deuda.
           </p>
           <p role="status">
             {cancelando
@@ -418,8 +424,8 @@ export default function AbonoPrestamo({
             >
               <p className="page-subtitle">
                 Cada abono genera un comprobante y se aplica primero a la cuota
-                más antigua. Puedes combinar medios y registrar cada pago digital
-                por separado.
+                más antigua. Para combinar medios, registra un abono y continúa
+                con el saldo restante.
               </p>
               {actual ? (
                 <p>
@@ -443,7 +449,6 @@ export default function AbonoPrestamo({
                             ? setPrueba(true)
                             : editar(i, {
                                 medio: e.target.value,
-                                referencia: "",
                                 clave:
                                   e.target.value === "yape"
                                     ? claveDirecta()
@@ -465,14 +470,16 @@ export default function AbonoPrestamo({
                             )}
                           </>
                         )}
-                        <option value="transferencia">
-                          Transferencia bancaria
-                        </option>
                         {lineas.length === 1 && (
-                          <option value="mp" disabled={simulado}>
-                            Mercado Pago (QR)
-                            {simulado ? " · requiere fecha real" : ""}
-                          </option>
+                          <>
+                            <option value="mp" disabled={simulado}>
+                              Tarjeta o código · Mercado Pago
+                              {simulado ? " · requiere fecha real" : ""}
+                            </option>
+                            <option value="transferencia" disabled>
+                              Transferencia · Banco sin conectar
+                            </option>
+                          </>
                         )}
                       </select>
                     </label>
@@ -490,23 +497,6 @@ export default function AbonoPrestamo({
                         }}
                       />
                     </label>
-                    {l.medio === "transferencia" && (
-                      <label className="form-group">
-                        Banco y operación (ej. BCP-1234)
-                        <input
-                          className="form-input"
-                          required
-                          maxLength={80}
-                          pattern="[A-Za-z0-9\/\-]{4,80}"
-                          value={l.referencia}
-                          onChange={(e) =>
-                            editar(i, {
-                              referencia: e.target.value.trim().toUpperCase(),
-                            })
-                          }
-                        />
-                      </label>
-                    )}
                     {lineas.length > 1 && (
                       <button
                         type="button"
@@ -541,7 +531,7 @@ export default function AbonoPrestamo({
                     disabled={lineas.length >= 20}
                     onClick={() => cambiar([...lineas, nueva()])}
                   >
-                    + Agregar operación
+                    + Agregar otro abono en efectivo
                   </button>
                   <label className="form-checkbox" style={{ marginBlock: 18 }}>
                     <input
@@ -549,8 +539,7 @@ export default function AbonoPrestamo({
                       checked={confirmado}
                       onChange={(e) => setConfirmado(e.target.checked)}
                     />
-                    Confirmo el efectivo recibido y las transferencias
-                    comprobadas en la cuenta de destino.
+                    Confirmo que recibí el efectivo.
                   </label>
                 </>
               )}

@@ -109,7 +109,7 @@ export async function POST(req: Request) {
         return error("Ya existe otra orden. Actualiza el préstamo.");
       return Response.json(previa);
     }
-    if (!previa) {
+    if (directo && !previa) {
       const respuesta = await fetch(
         "https://api.mercadopago.com/v1/payment_methods",
         {
@@ -121,25 +121,20 @@ export async function POST(req: Request) {
           signal: AbortSignal.timeout(3500),
         },
       ).catch(() => null);
-      if (directo && !respuesta?.ok)
+      if (!respuesta?.ok)
         return error(
           "No se pudo comprobar si Yape está habilitado. No se inició el cobro.",
         );
-      if (respuesta?.ok) {
-        const medios = await respuesta.json();
-        if (
-          directo &&
-          (!Array.isArray(medios) ||
-            !medios.some((m) => m?.id === "yape" && m.status === "active"))
-        )
-          return error(
-            "Mercado Pago no confirma que Yape esté activo para esta cuenta.",
-          );
-        const aviso = limiteYape(medios, Number(monto));
-        if (aviso) {
-          return error(aviso);
-        }
-      }
+      const medios = await respuesta.json();
+      if (
+        !Array.isArray(medios) ||
+        !medios.some((m) => m?.id === "yape" && m.status === "active")
+      )
+        return error(
+          "Mercado Pago no confirma que Yape esté activo para esta cuenta.",
+        );
+      const aviso = limiteYape(medios, Number(monto));
+      if (aviso) return error(aviso);
     }
     if (consulta) return Response.json({ disponible: true });
     const actual = await evento(
