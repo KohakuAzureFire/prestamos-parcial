@@ -6,13 +6,19 @@ const estados: Record<string,string> = {
   pagada:'Cuota pagada', vigente:'Vigente',
 };
 
+// La base devuelve negro tanto para vigentes como para pagadas.
+export function colorCuota(cuota:CuotaVisible) {
+  return cuota.estado==='vigente' ? 'blanco' : cuota.color;
+}
+
 export default function EstadoCuota({cuota,parcial,judicial}:{
   cuota:CuotaVisible; parcial?:boolean; judicial?:boolean;
 }) {
+  const estado=judicial && cuota.estado==='morosa' ? 'Moroso' : estados[cuota.estado] ?? cuota.estado;
   return <>
-    <span className={'cuota-status status-'+cuota.color}>{estados[cuota.estado] ?? cuota.estado}</span>
+    <span className={'cuota-status status-'+colorCuota(cuota)}>{estado}</span>
     {parcial && <small>Pago parcial</small>}
-    {judicial && <small>Préstamo judicial · Mora detenida</small>}
-    {cuota.pausa_hasta && <small>Mora suspendida hasta {fechaCorta(cuota.pausa_hasta)}</small>}
+    {judicial && <small className="judicial-note">Judicial · Mora detenida</small>}
+    {!judicial && cuota.pausa_hasta && <small>Mora suspendida hasta {fechaCorta(cuota.pausa_hasta)}</small>}
   </>;
 }

@@ -9,10 +9,11 @@ type DetalleFinal=Prestamo&{caja?:boolean;orden:React.ComponentProps<typeof Abon
 export default async function Detalle({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{nuevo?:string}>}){
  const {id}=await params;const {nuevo}=await searchParams;if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))notFound();
  const {data,error}=await (await createClient()).rpc('final_detalle_web',{p_id:id});if(error||!data?.id)notFound();const p=data as DetalleFinal;
+ const judicial=p.resumen.estado==='judicial';
  const nombre=p.clientes.razon_social||[p.clientes.nombres,p.clientes.apellidos].filter(Boolean).join(' ');
  return <div className="loan-detail-page animate-fade-in"><Link prefetch={false} className="breadcrumb" href="/dashboard/prestamos">← Volver a préstamos</Link><div className="page-heading"><div><h1>{codigo(p.id)}</h1><p>{nombre} · {p.agencias.nombre}</p></div><a className="btn btn-secondary" href={"/api/prestamos/"+p.id+"/cronograma"} target="_blank" rel="noopener noreferrer">Imprimir cronograma</a></div>
  {p.identidad_contrato?.fecha_simulada&&<p className="alert alert-info">Préstamo registrado con fechas de prueba.</p>}{nuevo&&<p className="alert alert-success">Préstamo confirmado. Datos y cronograma guardados.</p>}{p.otra_sucursal&&<p className="alert alert-info">Préstamo de otra sucursal. Su origen se conserva al consultar o cobrar.</p>}
- <section className={'card loan-color-'+p.resumen.color}><h2>{etiquetasFinal[p.resumen.estado]}</h2><dl className="loan-meta"><div><dt>Documento</dt><dd>{p.clientes.ruc||p.clientes.dni}</dd></div><div><dt>Monto original</dt><dd>{money(p.monto)}</dd></div><div><dt>Fecha del préstamo</dt><dd>{fechaCorta(p.fecha_prestamo)}</dd></div><div><dt>Plazo</dt><dd>{p.plazo_meses} cuotas de 30 días</dd></div><div><dt>TEA / TEM</dt><dd>30 % / 2,210445 %</dd></div><div><dt>Asesor de origen</dt><dd>{p.asesores.nombre_completo}</dd></div>{p.identidad_contrato?.representante&&<div><dt>Representante al confirmar</dt><dd>{p.identidad_contrato.representante.nombre}<small>DNI {p.identidad_contrato.representante.dni}</small></dd></div>}</dl></section>
+ <section className={'card loan-color-'+p.resumen.color}><h2>{judicial ? <>Moroso <span className="cuota-status status-rojo">Judicial · Mora detenida</span></> : etiquetasFinal[p.resumen.estado]}</h2><dl className="loan-meta"><div><dt>Documento</dt><dd>{p.clientes.ruc||p.clientes.dni}</dd></div><div><dt>Monto original</dt><dd>{money(p.monto)}</dd></div><div><dt>Fecha del préstamo</dt><dd>{fechaCorta(p.fecha_prestamo)}</dd></div><div><dt>Plazo</dt><dd>{p.plazo_meses} cuotas de 30 días</dd></div><div><dt>TEA / TEM</dt><dd>30 % / 2,210445 %</dd></div><div><dt>Asesor de origen</dt><dd>{p.asesores.nombre_completo}</dd></div>{p.identidad_contrato?.representante&&<div><dt>Representante al confirmar</dt><dd>{p.identidad_contrato.representante.nombre}<small>DNI {p.identidad_contrato.representante.dni}</small></dd></div>}</dl></section>
  {p.resumen.mora_detenida_judicial&&p.resumen.fecha_judicial&&<p className="alert alert-info">Mora detenida desde el pase a judicial del {fechaCorta(p.resumen.fecha_judicial)}. La deuda y la mora acumuladas siguen pendientes de pago.</p>}
  <div className="summary-grid">{[['Capital pendiente',p.resumen.capital_pendiente],['Mora pendiente',p.resumen.mora_pendiente],['Deuda total',p.resumen.deuda_pendiente]].map(([label,v])=><div className="stat-card capital-card" key={label}><div><span className="stat-label">{label}</span><strong className="stat-value">{money(Number(v))}</strong></div></div>)}</div>
  <section className="card schedule-card final-schedule">
@@ -27,7 +28,7 @@ export default async function Detalle({params,searchParams}:{params:Promise<{id:
      <td>{q.numero_cuota}</td><td>{fechaCorta(q.fecha_vencimiento)}</td>
      <td>{money(q.cuota_total)}</td><td>{mora ? money(mora) : '—'}</td>
      <td className="paid-total">{historial.abonado ? money(historial.abonado) : '—'}</td><td className="due-total"><strong>{money(q.pendiente)}</strong></td>
-     <td><EstadoCuota cuota={q} parcial={!q.pagada && historial.abonado>0}/></td>
+     <td><EstadoCuota cuota={q} judicial={judicial} parcial={!q.pagada && historial.abonado>0}/></td>
     </tr>;
    })}</tbody>
   </table></div>
