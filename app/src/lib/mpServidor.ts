@@ -24,6 +24,14 @@ export async function evento(datos: Record<string, unknown>, sesion = false) {
       );
   const { data, error } = await db.rpc("mp_evento", { p_texto, p_mac });
   if (error) throw Error(error.message);
+  // Sin coincidencias, SELECT INTO puede devolver una fila con todos los campos nulos.
+  if (
+    datos.accion === "estado" &&
+    data?.clave === null &&
+    data.estado === null &&
+    Object.values(data).every((valor) => valor === null)
+  )
+    return null;
   return data;
 }
 

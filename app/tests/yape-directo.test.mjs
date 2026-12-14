@@ -104,6 +104,9 @@ const db = {
     if (d.accion === "cancelar" || d.accion === "fallo")
       reserva.estado = "cancelada";
     if (d.accion === "revisar") reserva.estado = "revisar";
+    // SELECT INTO sin coincidencias y to_jsonb devuelven un registro vacío.
+    if (d.accion === "estado" && !reserva)
+      return { data: { clave: null, estado: null, orden: null, pago: null, prestamo: null } };
     return { data: reserva && { ...reserva } };
   },
 };
@@ -176,6 +179,11 @@ assert.equal(
   true,
 );
 assert.equal(reserva, null);
+assert.equal(await (await enviar({ accion: "estado" })).json(), null);
+reserva = { clave: crypto.randomUUID(), prestamo, estado: "pendiente", orden: null };
+assert.equal((await enviar({ accion: "disponibilidad" })).status, 409);
+assert.equal((await enviar()).status, 409);
+reserva = null;
 assert.equal(creaciones, 0);
 modo = "webhook";
 assert.equal((await (await enviar()).json()).pago, "recibo");
