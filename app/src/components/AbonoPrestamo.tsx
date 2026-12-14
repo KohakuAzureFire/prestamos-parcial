@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-import type { CuotaFinal } from "@/lib/examenFinal";
 import YapeDirecto from "./YapeDirecto";
 import { claveDirecta, esDirecto, type DatosYape } from "@/lib/yapeDirecto";
 import YapePrueba from "./YapePrueba";
@@ -17,7 +16,6 @@ type Orden = {
   importe: number;
   clave: string;
   grupo: string;
-  distribucion?: Record<string, number> | null;
   orden?: string;
   enlace?: string;
   pago?: string;
@@ -41,7 +39,6 @@ export default function AbonoPrestamo({
   pendiente,
   conciliado,
   fecha: inicial,
-  cuotas,
   judicial,
   correoActivo,
   orden,
@@ -52,7 +49,6 @@ export default function AbonoPrestamo({
   pendiente: number;
   conciliado: boolean;
   fecha: string;
-  cuotas: CuotaFinal[];
   judicial: boolean;
   correoActivo: boolean;
   orden: Orden | null;
@@ -81,20 +77,8 @@ export default function AbonoPrestamo({
   const total = lineas.reduce((s, l) => s + cent(l.importe), 0);
   const [fecha, setFecha] = useState(inicial);
   const [bloqueado, setBloqueado] = useState(judicial);
-  const [cuotasActuales, setCuotasActuales] = useState(cuotas);
-  const [partes, setPartes] = useState<Record<string, string> | null>(null);
   const importeActual = cent(lineas[0].importe);
-  const vencidas = cuotasActuales.filter(q => q.pendiente > 0 && q.fecha_vencimiento < fecha);
-  const elegible = vencidas.length > 1 && importeActual > 0 &&
-    total < cent(vencidas[0].pendiente);
-  const elegir = elegible && partes !== null;
-  const asignado = vencidas.reduce((s, q) => s + cent(partes?.[q.id] || 0), 0);
-  const distribucion = elegir
-    ? Object.fromEntries(vencidas.filter(q => cent(partes[q.id] || 0) > 0)
-        .map(q => [q.id, cent(partes[q.id]) / 100]))
-    : undefined;
-  const valido = (!elegir || (asignado === importeActual &&
-    vencidas.every(q => cent(partes[q.id] || 0) <= cent(q.pendiente)))) &&
+  const valido =
     lineas.every(
       (l) =>
         /^\d{1,10}(\.\d{1,2})?$/.test(l.importe) &&
@@ -103,7 +87,6 @@ export default function AbonoPrestamo({
   useBorradorGuard(!busy && (!actual || lineas.length > 1) && lineas.some((l) => !!l.importe));
   function cambiar(filas: Linea[]) {
     setLineas(filas);
-    setPartes(null);
     if (filas[0].clave !== lineas[0].clave) setEmail("");
     setConfirmado(false);
     setError("");
@@ -164,7 +147,6 @@ export default function AbonoPrestamo({
     }
     setSaldo(cent(data.resumen.deuda_pendiente));
     setFirma(data.cotizacion);
-    setCuotasActuales(data.resumen.cuotas);
     setFecha(data.resumen.fecha_cotizacion);
     setBloqueado(!!data.cliente_judicial);
   }
@@ -185,7 +167,6 @@ export default function AbonoPrestamo({
             ? undefined
             : email.trim(),
         cotizacion: firma,
-        distribucion: actual ? actual.distribucion ?? undefined : distribucion,
       }),
     });
     const data = await res.json();
@@ -264,7 +245,6 @@ export default function AbonoPrestamo({
             clave: lineas[0].clave,
             medio: "efectivo",
             importe: lineas[0].importe,
-            distribucion,
           }],
         });
         if (error) throw Error(error.message);
@@ -589,46 +569,8 @@ export default function AbonoPrestamo({
                     + Agregar medio de pago
                   </button>
                   <p className="page-subtitle" style={{ marginBlock: 14 }}>
-                    {elegir ? "Distribución del primer abono" : "Se paga primero la cuota más antigua."}
-                    {vencidas.length > 1 && !elegir &&
-                      " Puedes elegir cuotas si el total es menor a " + money(vencidas[0].pendiente) + "."}
+                    El abono cubre primero la cuota pendiente más antigua. El excedente se aplica a las siguientes en orden.
                   </p>
-                  {vencidas.length<2 && <p className="page-subtitle">
-                    Para repartir el abono necesitas al menos dos cuotas vencidas.
-                  </p>}
-                    <label className="form-checkbox">
-                      <input type="checkbox" disabled={!elegible} checked={elegir} onChange={e => {
-                        setConfirmado(false);
-                        setPartes(e.target.checked ? {} : null);
-                      }} />
-                      Elegir cuotas vencidas para este abono de {money(importeActual / 100)}
-                    </label>
-                  {elegir && (
-                    <div style={{ marginBlock: 14 }}>
-                      <div className="final-payment-grid">
-                        {vencidas.map(q => (
-                          <label className="form-group" key={q.id}>
-                            Cuota {q.numero_cuota} · {fechaCorta(q.fecha_vencimiento)} · Saldo {money(q.pendiente)}
-                            <input className="form-input" inputMode="decimal" placeholder="0.00"
-                              value={partes[q.id] ?? ""}
-                              onChange={e => {
-                                const v = e.target.value.replace(",", ".");
-                                if (/^\d{0,10}(\.\d{0,2})?$/.test(v) && v !== ".") {
-                                  setConfirmado(false);
-                                  setPartes({ ...partes, [q.id]: v });
-                                }
-                              }} />
-                            {cent(partes[q.id] || 0) > cent(q.pendiente) && (
-                              <span className="form-error">Supera el saldo de esta cuota.</span>
-                            )}
-                          </label>
-                        ))}
-                      </div>
-                      <p className={asignado === importeActual ? "page-subtitle" : "form-error"}>
-                        Distribuido {money(asignado / 100)} de {money(importeActual / 100)}
-                      </p>
-                    </div>
-                  )}
                 </>
               )}
               {digital ? (

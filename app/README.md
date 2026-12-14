@@ -117,7 +117,7 @@ La caja muestra confirmación manual solo para efectivo. Tarjeta y pago por cód
 
 Aplicar `20261214190000_caja_hibrida_judicial.sql` después de los folios. Usar «Agregar medio de pago» para combinar o repetir hasta 20 medios en el formulario. La caja procesa la primera fila y actualiza el saldo al confirmar cada parte. Los abonos quedan agrupados por atención, cada uno con su clave y referencia. Si se cierra la pestaña se pierden las filas sin enviar. Los cobros confirmados y la reserva digital se conservan.
 
-Si hay varias cuotas vencidas y el total es menor al saldo de la más antigua, se puede distribuir el abono actual entre ellas. La caja valida los importes y conserva el reparto al reservar una orden digital. El cobro automático mantiene la prioridad de la cuota más antigua. La mora sigue las reglas de cada cuota.
+Aplicar `20261214233000_abonos_cronologicos.sql` después de cobranza judicial. Cada abono se aplica a la cuota pendiente más antigua y el excedente cubre las siguientes en orden. Se mantiene el cronograma original al adelantar cuotas. Solo se pausa la nueva mora de una cuota vencida que recibió un abono y conserva saldo. Las reservas digitales anteriores a la migración mantienen su distribución original.
 
 Mientras un cliente tenga un préstamo judicial con deuda, se bloquea la confirmación de nuevos préstamos en cualquier sucursal. Los otros préstamos conservan sus estados.
 

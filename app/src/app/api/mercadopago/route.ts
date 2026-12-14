@@ -68,6 +68,8 @@ export async function POST(req: Request) {
       }
       return Response.json(current);
     }
+    if (distribucion != null)
+      return error("La aplicación de cuotas ahora es automática. Actualiza el préstamo.");
     const consulta = accion === "disponibilidad";
     const directo = accion === "yape" || consulta;
     if (
@@ -139,7 +141,7 @@ export async function POST(req: Request) {
     }
     if (consulta) return Response.json({ disponible: true });
     const actual = await evento(
-      { accion: "crear", prestamo, clave, importe, grupo, cotizacion, distribucion },
+      { accion: "crear", prestamo, clave, importe, grupo, cotizacion },
       true,
     );
     if (actual.orden || actual.estado !== "pendiente")

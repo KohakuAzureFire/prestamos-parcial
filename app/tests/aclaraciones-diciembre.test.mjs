@@ -380,6 +380,40 @@ try {
  assert.equal((await verSano()).resumen.estado,'vigente');
  await assert.rejects(make('93715002',dia,6),/deuda judicial/);
  await db.exec(sql('20261214213000_cobranza_judicial.sql'));
+ // Una reserva anterior conserva sus condiciones al confirmarse.
+ const antiguo=await make('93715005',anterior(75),5);
+ const fichaAntigua=await detail(antiguo);
+ const ordenAntigua={clave:randomUUID(),prestamo:antiguo,orden:'ORDANTIGUA',importe:2,
+  cotizacion:fichaAntigua.cotizacion,distribucion:{[fichaAntigua.resumen.cuotas[1].id]:2}};
+ await mp('crear',ordenAntigua);
+ await mp('enlazar',{...ordenAntigua,enlace:'https://www.mercadopago.com.pe/'});
+ await db.exec(sql('20261214233000_abonos_cronologicos.sql'));
+ const previaConfirmada=await mp('acreditar',{...conf,...ordenAntigua,transaccion:'PAYANTIGUA',fecha:new Date().toISOString()});
+ assert.equal((await imprimir(previaConfirmada.pago)).cuotas[0].numero,2);
+ assert.deepEqual(await imprimir(p1),unico);
+ const cron=await make('93715006',anterior(100),5);
+ const inicialCron=await detail(cron);
+ const [ca,cb,cc]=inicialCron.resumen.cuotas;
+ const grupoCron=randomUUID();
+ const ordenCron={clave:randomUUID(),prestamo:cron,grupo:grupoCron,orden:'ORDCRON',importe:3,cotizacion:inicialCron.cotizacion};
+ const manual={[ca.id]:1,[cb.id]:1,[cc.id]:1};
+ await assert.rejects(mp('crear',{...ordenCron,distribucion:manual}),/Reparto manual/);
+ const cajaCron=async(importe,distribucion)=>call('caja',{p_prestamo:cron,p_grupo:grupoCron,
+  p_cotizacion:(await detail(cron)).cotizacion,p_lineas:JSON.stringify([{medio:'efectivo',importe,clave:randomUUID(),distribucion}])});
+ await assert.rejects(cajaCron(3,manual),/automática/);
+ await mp('crear',ordenCron);
+ await mp('enlazar',{...ordenCron,enlace:'https://www.mercadopago.com.pe/'});
+ const abonoCron=await mp('acreditar',{...conf,...ordenCron,transaccion:'PAYCRON',fecha:new Date().toISOString()});
+ const [primeraCron,segundaCron,terceraCron]=(await detail(cron)).resumen.cuotas;
+ assert.ok(primeraCron.pausa_hasta && !segundaCron.pausa_hasta && !terceraCron.pausa_hasta);
+ assert.equal(segundaCron.pendiente,cb.pendiente);
+ assert.equal(terceraCron.pendiente,cc.pendiente);
+ await cajaCron(primeraCron.pendiente+2);
+ const finCron=await cerrar(abonoCron.pago);
+ assert.deepEqual(finCron.cuotas.map(q=>[q.numero,q.importe]),[[1,ca.pendiente],[2,2]]);
+ assert.equal(finCron.partes.length,2);
+ assert.equal((await detail(cron)).resumen.cuotas[2].pendiente,cc.pendiente);
+ console.log('PASS orden cronológico, rechazo del reparto manual, pausa individual, pago híbrido y reserva anterior');
  const verLegal=()=>call('final_detalle_web',{p_id:vencido});
  const recuperar=async(id,importe,referencia,clave=randomUUID())=>call('recuperar_judicial',{
   p_prestamo:id,p_importe:importe,p_clave:clave,p_referencia:referencia,p_cotizacion:(await detail(id)).cotizacion
