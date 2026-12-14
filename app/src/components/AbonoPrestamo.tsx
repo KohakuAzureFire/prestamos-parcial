@@ -43,6 +43,7 @@ export default function AbonoPrestamo({
   fecha: inicial,
   cuotas,
   judicial,
+  correoActivo,
   orden,
   simulado,
 }: {
@@ -53,6 +54,7 @@ export default function AbonoPrestamo({
   fecha: string;
   cuotas: CuotaFinal[];
   judicial: boolean;
+  correoActivo: boolean;
   orden: Orden | null;
   simulado: boolean;
 }) {
@@ -60,10 +62,13 @@ export default function AbonoPrestamo({
   const [prueba, setPrueba] = useState(false);
   const [lineas, setLineas] = useState(() => [nueva()]);
   const [actual, setActual] = useState(orden);
-  const [grupo] = useState(() => orden?.grupo || crypto.randomUUID());
+  const [grupo,setGrupo] = useState(() => orden?.grupo || crypto.randomUUID());
   const [saldo, setSaldo] = useState(cent(pendiente));
   const [firma, setFirma] = useState(cotizacion);
-  const [recibos, setRecibos] = useState<string[]>([]);
+  const [primero, setPrimero] = useState("");
+  const [recibo, setRecibo] = useState("");
+  const [destino, setDestino] = useState("");
+  const [entrega, setEntrega] = useState("");
   const [email, setEmail] = useState("");
   const [aviso, setAviso] = useState("");
   const [cancelando, setCancelando] = useState(false);
@@ -106,12 +111,50 @@ export default function AbonoPrestamo({
   function editar(i: number, datos: Partial<Linea>) {
     cambiar(lineas.map((l, j) => (i === j ? { ...l, ...datos } : l)));
   }
+  async function cerrar(id: string) {
+    setError("");
+    try {
+      const {data,error} = await (await clienteAcciones()).rpc("cerrar_atencion", { p_pago: id });
+      if(error || !data?.folio) throw Error(error?.message || "Revisa la atención en el historial.");
+      setRecibo(data.id);
+      setPrimero("");
+      setGrupo(crypto.randomUUID());
+      cambiar([nueva()]);
+      setDestino("");
+      setEmail("");
+      setEntrega("");
+      setAviso("");
+      if(correoActivo && destino.trim()){
+        try {
+          const r=await fetch("/api/comprobante",{
+            method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({pago:data.id,correo:destino.trim()})
+          });
+          if(!r.ok) throw Error();
+          setEntrega("Correo aceptado para envío.");
+        } catch {
+          setEntrega("No se confirmó el envío del correo. Descarga el PDF desde el comprobante.");
+        }
+      }
+    } catch(e) {
+      setError("Pago registrado. "+(e instanceof Error ? e.message : "Revisa el historial para cerrar la atención."));
+    }
+  }
+  async function terminar() {
+    if(!primero || actual || bloqueo.current || !confirm("¿Cerrar con lo ya cobrado y descartar las filas pendientes?")) return;
+    bloqueo.current=true;
+    setBusy(true);
+    try { await cerrar(primero); } finally { bloqueo.current=false; setBusy(false); }
+  }
   async function finalizar(ids: string[]) {
-    setRecibos((prev) => Array.from(new Set([...prev, ...ids])));
+    const id=primero || ids[0];
+    setPrimero(id);
+    setRecibo("");
     setActual(null);
     cambiar(lineas.length > 1 ? lineas.slice(1) : [nueva()]);
     setEmail("");
     setSaldo(0);
+    if(lineas.length === 1) await cerrar(id);
     const { data } = await (
       await clienteAcciones()
     ).rpc("final_detalle_web", { p_id: prestamo });
@@ -286,10 +329,10 @@ export default function AbonoPrestamo({
         </div>
         <button
           className="btn btn-secondary"
-          disabled={busy}
-          onClick={() => window.location.reload()}
+          disabled={busy || !!actual || autorizar}
+          onClick={() => primero ? void terminar() : window.location.reload()}
         >
-          {recibos.length ? "Finalizar atención" : "Actualizar deuda"}
+          {primero ? "Cerrar con lo cobrado" : "Actualizar deuda"}
         </button>
       </div>
       {bloqueado && (
@@ -298,22 +341,13 @@ export default function AbonoPrestamo({
           Cada préstamo mantiene su propio estado.
         </p>
       )}
-      {!!recibos.length && (
-        <div className="alert alert-success">
-          Pagos registrados.{" "}
-          {recibos.map((id, i) => (
-            <Link
-              prefetch={false}
-              key={id}
-              target="_blank"
-              className="text-link"
-              href={"/dashboard/pagos/" + id}
-            >
-              Comprobante {i + 1} ↗　
-            </Link>
-          ))}
-        </div>
-      )}
+      {primero && <p className="alert alert-success">
+        Abono registrado. Al terminar se emitirá un comprobante por el total confirmado.
+      </p>}
+      {recibo && <div className="alert alert-success">
+        Atención cerrada. <Link prefetch={false} target="_blank" className="text-link"
+          href={"/dashboard/pagos/"+recibo}>Ver comprobante ↗</Link> {entrega}
+      </div>}
       {aviso && (
         <p role="status" className="alert alert-warning">
           {aviso}
@@ -466,7 +500,7 @@ export default function AbonoPrestamo({
             >
               <p className="page-subtitle">
                 Puedes combinar o repetir medios. Confirma un abono a la vez, en orden.
-                Cada abono genera un comprobante.
+                El último abono cierra la atención con un solo comprobante.
               </p>
               {actual ? (
                 <p>
@@ -559,15 +593,16 @@ export default function AbonoPrestamo({
                     {vencidas.length > 1 && !elegir &&
                       " Puedes elegir cuotas si el total es menor a " + money(vencidas[0].pendiente) + "."}
                   </p>
-                  {elegible && (
+                  {vencidas.length<2 && <p className="page-subtitle">
+                    Para repartir el abono necesitas al menos dos cuotas vencidas.
+                  </p>}
                     <label className="form-checkbox">
-                      <input type="checkbox" checked={elegir} onChange={e => {
+                      <input type="checkbox" disabled={!elegible} checked={elegir} onChange={e => {
                         setConfirmado(false);
                         setPartes(e.target.checked ? {} : null);
                       }} />
                       Elegir cuotas vencidas para este abono de {money(importeActual / 100)}
                     </label>
-                  )}
                   {elegir && (
                     <div style={{ marginBlock: 14 }}>
                       <div className="final-payment-grid">
@@ -598,7 +633,7 @@ export default function AbonoPrestamo({
               )}
               {digital ? (
                 <label className="form-group">
-                  Correo del pagador
+                  Correo del pagador · Mercado Pago
                   <input
                     className="form-input"
                     type="email"
@@ -619,6 +654,15 @@ export default function AbonoPrestamo({
                     Confirmo que recibí {money(importeActual / 100)} en efectivo.
                   </label>
                 </>
+              )}
+              {correoActivo ? (
+                <label className="form-group">
+                  Correo para recibir el PDF al cerrar la atención (opcional)
+                  <input className="form-input" type="email" value={destino} maxLength={254}
+                    onChange={e=>setDestino(e.target.value)} />
+                </label>
+              ) : (
+                <p className="page-subtitle">PDF disponible al cerrar la atención. Envío por correo sin configurar.</p>
               )}
               {!actual && (
                 <p className={total > saldo ? "form-error" : "page-subtitle"}>

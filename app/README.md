@@ -115,7 +115,7 @@ La caja muestra confirmación manual solo para efectivo. Tarjeta y pago por cód
 
 ## Pago híbrido y deuda judicial
 
-Aplicar `20261214190000_caja_hibrida_judicial.sql` después de los folios. Usar «Agregar medio de pago» para combinar o repetir hasta 20 medios en el formulario. La caja procesa la primera fila y actualiza el saldo al confirmar cada parte. Los abonos quedan agrupados por atención, cada uno con clave y comprobante propios. Si se cierra la pestaña se pierden las filas sin enviar. Los cobros confirmados y la reserva digital se conservan.
+Aplicar `20261214190000_caja_hibrida_judicial.sql` después de los folios. Usar «Agregar medio de pago» para combinar o repetir hasta 20 medios en el formulario. La caja procesa la primera fila y actualiza el saldo al confirmar cada parte. Los abonos quedan agrupados por atención, cada uno con su clave y referencia. Si se cierra la pestaña se pierden las filas sin enviar. Los cobros confirmados y la reserva digital se conservan.
 
 Si hay varias cuotas vencidas y el total es menor al saldo de la más antigua, se puede distribuir el abono actual entre ellas. La caja valida los importes y conserva el reparto al reservar una orden digital. El cobro automático mantiene la prioridad de la cuota más antigua. La mora sigue las reglas de cada cuota.
 
@@ -127,11 +127,18 @@ En Pruebas se cambia la fecha compartida y se accede a Limpiar préstamos sin pa
 
 En el QR, «Cancelar cobro» consulta la orden del asesor, solicita la cancelación solo si sigue abierta y verifica el resultado antes de desbloquear el préstamo. Si se acreditó durante la operación se registra el abono. La reserva se conserva ante errores o estados inciertos. Las nuevas órdenes excluyen el saldo de Mercado Pago y se comprueban los límites de Yape si el catálogo de la cuenta los proporciona. El QR es de Checkout Pro y no garantiza que Yape esté disponible para cada comprador.
 
-## Comprobantes por operación
+## Comprobante por atención
+
+Aplicar `20261214203000_comprobante_atencion.sql` después de la migración de caja híbrida. La última fila confirmada cierra la atención y genera un comprobante con el total de los medios acreditados. «Cerrar con lo cobrado» descarta solo filas pendientes de envío. Si se interrumpe la sesión, el asesor puede usar «Revisar atención» desde el historial. Debe resolver antes cualquier orden digital pendiente. Los folios emitidos previamente se conservan.
+
+El estado del cliente considera todos sus préstamos, dando prioridad a Judicial y luego a Moroso. El detalle muestra además el estado del préstamo consultado y la situación de cada cuota por separado.
+
+Para activar el envío opcional de PDF en Vercel, configurar `RESEND_API_KEY` y `COMPROBANTES_FROM` (remitente verificado) en el servidor y volver a desplegar. El asesor indica un único destinatario para toda la atención. El correo del pagador se usa por separado en Mercado Pago. Hay un intento de envío al cerrar desde caja, con descarga disponible si falla. El cierre recuperado desde el historial solo emite el documento. No se guarda el destinatario en la base.
+
 
 Con la migración `20261214033000_folios_pago.sql`, los cobros con boleta (B001, ticket de 80 mm) y factura (F001, A4) tienen correlativos independientes. Las reimpresiones conservan el número asignado al registrar el pago. Los pagos previos con comprobante se numeran por registro dentro de cada serie. La numeración es interna y no tiene valor tributario.
 
-Desde el historial de cobros se puede descargar o imprimir el PDF. El desglose corresponde únicamente al abono, con capital, interés y mora por cuota. La boleta omite la mora en cero. El QR abre el registro original y requiere acceso de asesor de la agencia de origen o de cobro.
+Desde el historial de cobros se puede descargar o imprimir el PDF. El desglose incluye los abonos de la atención, con capital, interés y mora por cuota. La boleta omite la mora en cero. El QR abre el registro original y requiere acceso de asesor de la agencia de origen o de cobro.
 
 «Consultar pago» y la actualización automática muestran el estado de la orden y las operaciones que Mercado Pago devuelve en transactions.payments. Una orden abierta puede incluir intentos fallidos. Si no hay intentos o falta un motivo conocido, no se infiere la causa. La consulta no solicita la cancelación del QR.
 

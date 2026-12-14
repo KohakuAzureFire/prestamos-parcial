@@ -1,4 +1,3 @@
-"use client";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { codigo, fechaCorta } from "./operaciones";
@@ -65,6 +64,15 @@ export function generarConstancia(p: Constancia, qr:string) {
     y+=3;
   }
   function info(){
+    if(p.partes && p.partes.length>1){
+      for(const parte of p.partes){
+        if(!ticket && y>225){d.addPage();y=25;}
+        line(medios[parte.medio] || parte.medio,money(parte.importe)
+          +(parte.fecha!==p.fecha_operacion?" · "+fechaCorta(parte.fecha):"")
+          +(parte.referencia?" · "+parte.referencia:""));
+      }
+      if(!ticket && y>176){d.addPage();y=25;}
+    }
     if(p.referencia_operacion)line("N.º de operación",p.referencia_operacion);
     line("Asesor",p.asesor);
     if(!ticket)line("Agencia de cobro",p.agencia_cobro);

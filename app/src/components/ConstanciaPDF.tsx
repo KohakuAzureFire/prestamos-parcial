@@ -3,6 +3,8 @@ import { useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 
 export interface Constancia {
+  abierta?: boolean;
+  partes?: {id:string; medio:string; importe:number; referencia:string|null; fecha:string}[];
   folio?: string;
   comprobante?: string;
   verificado_mp?: string;

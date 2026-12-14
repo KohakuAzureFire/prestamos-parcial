@@ -17,7 +17,7 @@ export default async function Prestamos({searchParams}:{searchParams:Promise<{bu
  {error&&<p className="alert alert-error" role="alert">{error.message}</p>}
  <section className="card"><div className="table-wrapper"><table className="cartera-table"><thead><tr><th>Código</th><th>Documento</th><th>Cliente</th><th>Sucursal</th><th>Cuota / vencimiento</th><th>Monto prestado</th><th>Saldo de cuota</th><th>Estado</th><th>Acción</th></tr></thead>
  {filas.map(p=><tbody key={p.id}>{p.cuotas_visibles.map(q=><tr key={q.id} className={'loan-color-'+colorCuota(q)}>
-  <td>{codigo(p.id)}</td><td>{p.documento.length===8?'DNI':'RUC'} {p.documento}</td><td>{p.cliente}</td>
+  <td>{codigo(p.id)}{p.judicial&&<small className="judicial-note">Judicial · Mora detenida</small>}</td><td>{p.documento.length===8?'DNI':'RUC'} {p.documento}</td><td>{p.cliente}</td>
   <td>{p.agencia}{p.otra_sucursal&&<small>Otra sucursal</small>}</td>
   <td><strong>Cuota {q.numero_cuota}</strong><small>{fechaCorta(q.fecha_vencimiento)}</small></td>
   <td>{money(p.monto)}</td><td><strong>{money(q.pendiente)}</strong></td>

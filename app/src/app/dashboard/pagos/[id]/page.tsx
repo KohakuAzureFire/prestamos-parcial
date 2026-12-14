@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import CerrarAtencion from "@/components/CerrarAtencion";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
@@ -27,19 +28,19 @@ export default async function Recibo({
       <div className="page-heading">
         <div>
           <h1>
-            {p.comprobante
+            {p.abierta ? "Atención por cerrar" : p.comprobante
               ? p.comprobante + " electrónica · " + p.folio
               : "Constancia de pago"}
           </h1>
           <p>
-            {p.verificado_mp
+            {(p.partes?.length || 0)>1 ? "Pago combinado" : p.verificado_mp
               ? "Verificado por Mercado Pago"
               : p.comprobante
                 ? "Confirmado por el asesor"
                 : "Operación confirmada"}
           </p>
         </div>
-        <ConstanciaPDF pago={p} />
+        {p.abierta ? <CerrarAtencion pago={p.id} /> : <ConstanciaPDF pago={p} />}
       </div>
       <div className="alert alert-success">
         El pago quedó registrado. No vuelvas a cobrar estas cuotas.
@@ -91,6 +92,13 @@ export default async function Recibo({
             <dd>{p.asesor}</dd>
           </div>
         </dl>
+        {p.partes && p.partes.length>1 && <div>
+          <h3>Desglose del pago</h3>
+          {p.partes.map(parte => <p key={parte.id}>
+            {fechaCorta(parte.fecha)} · {parte.medio==="mercadopago"?"Mercado Pago":parte.medio} · {money(parte.importe)}
+            {parte.referencia && " · "+parte.referencia}
+          </p>)}
+        </div>}
         <p className="state-message">
           Registro real:{" "}
           {new Date(p.created_at).toLocaleString("es-PE", {

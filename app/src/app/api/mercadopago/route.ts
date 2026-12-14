@@ -231,7 +231,7 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     if (
-      /^(Reparto|Otra atención|Ya existe|Para un cobro|Saldo o importe|Sesión no disponible)/.test(
+      /^(Atención cerrada|Reparto|Otra atención|Ya existe|Para un cobro|Saldo o importe|Sesión no disponible)/.test(
         msg,
       )
     )
