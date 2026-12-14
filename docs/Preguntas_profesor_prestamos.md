@@ -1,4 +1,4 @@
-1. ¿Redondeamos la mora a dos decimales cada día o solo al cobrar la mora acumulada?
-2. En una transferencia, ¿la mora se cobra hasta que el cliente envía el dinero, la agencia lo recibe o el asesor registra el pago?
-3. Si hay varias cuotas vencidas del mismo préstamo, ¿el abono debe cubrir primero la más antigua o el cliente puede elegir cuál pagar?
-4. Si un cliente tiene dos préstamos y uno pasa a cobranza judicial, ¿el otro también pasa automáticamente o se evalúa por separado?
+1. ¿Redondeamos la mora a dos decimales cada día o solo al calcular el importe a cobrar?
+2. ¿La mora se calcula hasta la fecha en que el dinero se acredita en la cuenta de la agencia, aunque se confirme después?
+3. Si el abono no alcanza para cancelar la cuota vencida más antigua, ¿el cliente puede repartirlo entre varias cuotas y pausar la mora de cada una? Si alcanza, ¿debe cancelar primero la más antigua?
+4. Si un préstamo pasa a cobranza judicial, ¿se detiene la mora solo en ese préstamo o también en los demás del cliente?
