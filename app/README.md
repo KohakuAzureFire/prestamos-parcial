@@ -126,3 +126,21 @@ Con la migración `20261214033000_folios_pago.sql`, los cobros con boleta (B001,
 Desde el historial de cobros se puede descargar o imprimir el PDF. El desglose corresponde únicamente al abono, con capital, interés y mora por cuota. La boleta omite la mora en cero. El QR abre el registro original y requiere acceso de asesor de la agencia de origen o de cobro.
 
 «Consultar pago» y la actualización automática muestran el estado de la orden y las operaciones que Mercado Pago devuelve en transactions.payments. Una orden abierta puede incluir intentos fallidos. Si no hay intentos o falta un motivo conocido, no se infiere la causa. La consulta no solicita la cancelación del QR.
+
+### Yape directo en pruebas
+
+En Mercado Pago Developers abre **Tus integraciones → aplicación → Credenciales → Prueba**.
+Comprueba que la aplicación admite Checkout API con Orders. Copia la Public Key en
+`MP_YAPE_TEST_PUBLIC_KEY` y el Access Token en `MP_YAPE_TEST_ACCESS_TOKEN` del servidor.
+En Vercel guarda ambas para el entorno que vas a probar y vuelve a desplegar.
+No cambies las variables del QR existente. No publiques las claves en Git.
+
+En un préstamo con saldo y sin cobros en curso, abre **Registrar pago → Medio de pago → Yape directo · Solo pruebas**.
+Ingresa un importe dentro del saldo. Usa 111111111 para aprobación o 111111113 para fondos insuficientes.
+El servidor usa el código ficticio 123456 y genera un token nuevo por intento.
+El resultado muestra la orden y, si se acredita, el saldo proyectado. Cada prueba parte
+del saldo guardado. Nunca registra pagos, emite constancias ni cambia cuotas.
+Los números reales se rechazan. Si faltan claves, se informa sin sustituir al proveedor por una simulación local.
+
+Prueba local con respuestas controladas: `node tests/yape-prueba.test.mjs`.
+[Guía oficial de Mercado Pago](https://www.mercadopago.com.pe/developers/es/docs/checkout-api-orders/payment-integration/websites/yape).

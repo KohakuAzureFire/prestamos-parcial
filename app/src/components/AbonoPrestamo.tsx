@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
+import YapePrueba from "./YapePrueba";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { clienteAcciones } from "@/lib/clienteAcciones";
@@ -48,6 +49,7 @@ export default function AbonoPrestamo({
   orden: Orden | null;
   simulado: boolean;
 }) {
+  const [prueba, setPrueba] = useState(false);
   const [lineas, setLineas] = useState(() => [nueva()]);
   const [actual, setActual] = useState(orden);
   const [grupo] = useState(() => orden?.grupo || crypto.randomUUID());
@@ -234,7 +236,9 @@ export default function AbonoPrestamo({
           {error}
         </p>
       )}
-      {actual?.estado === "ocupada" ? (
+      {prueba && !actual ? (
+        <YapePrueba prestamo={prestamo} saldo={saldo} volver={() => setPrueba(false)} />
+      ) : actual?.estado === "ocupada" ? (
         <p>Otro asesor tiene una orden en curso.</p>
       ) : actual?.estado === "revisar" ? (
         <p>
@@ -312,6 +316,7 @@ export default function AbonoPrestamo({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (prueba) return;
               if (qr || (valido && confirmado))
                 void ejecutar(qr ? "crear" : "manual");
             }}
@@ -343,10 +348,15 @@ export default function AbonoPrestamo({
                         className="form-input"
                         value={l.medio}
                         onChange={(e) =>
-                          editar(i, { medio: e.target.value, referencia: "" })
+                          e.target.value === "prueba"
+                            ? setPrueba(true)
+                            : editar(i, { medio: e.target.value, referencia: "" })
                         }
                       >
                         <option value="efectivo">Efectivo</option>
+                        {lineas.length === 1 && (
+                          <option value="prueba">Yape directo · Solo pruebas</option>
+                        )}
                         <option value="transferencia">
                           Transferencia · revisión manual
                         </option>
