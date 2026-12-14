@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
+import type { CuotaFinal } from "@/lib/examenFinal";
 import YapeDirecto from "./YapeDirecto";
 import { claveDirecta, esDirecto, type DatosYape } from "@/lib/yapeDirecto";
 import YapePrueba from "./YapePrueba";
@@ -16,6 +17,7 @@ type Orden = {
   importe: number;
   clave: string;
   grupo: string;
+  distribucion?: Record<string, number> | null;
   orden?: string;
   enlace?: string;
   pago?: string;
@@ -31,14 +33,16 @@ const nueva = (): Linea => ({
   medio: "efectivo",
   importe: "",
 });
-const cent = (v: string | number) => Math.round(Number(v) * 100);
+const cent = (v: string | number) => Math.round((Number(v) || 0) * 100);
 
 export default function AbonoPrestamo({
   prestamo,
   cotizacion,
   pendiente,
   conciliado,
-  fecha,
+  fecha: inicial,
+  cuotas,
+  judicial,
   orden,
   simulado,
 }: {
@@ -47,6 +51,8 @@ export default function AbonoPrestamo({
   pendiente: number;
   conciliado: boolean;
   fecha: string;
+  cuotas: CuotaFinal[];
+  judicial: boolean;
   orden: Orden | null;
   simulado: boolean;
 }) {
@@ -68,15 +74,32 @@ export default function AbonoPrestamo({
   const directo = lineas[0].medio === "yape";
   const digital = directo || lineas[0].medio === "mp" || !!actual;
   const total = lineas.reduce((s, l) => s + cent(l.importe), 0);
-  const valido =
+  const [fecha, setFecha] = useState(inicial);
+  const [bloqueado, setBloqueado] = useState(judicial);
+  const [cuotasActuales, setCuotasActuales] = useState(cuotas);
+  const [partes, setPartes] = useState<Record<string, string> | null>(null);
+  const importeActual = cent(lineas[0].importe);
+  const vencidas = cuotasActuales.filter(q => q.pendiente > 0 && q.fecha_vencimiento < fecha);
+  const elegible = vencidas.length > 1 && importeActual > 0 &&
+    total < cent(vencidas[0].pendiente);
+  const elegir = elegible && partes !== null;
+  const asignado = vencidas.reduce((s, q) => s + cent(partes?.[q.id] || 0), 0);
+  const distribucion = elegir
+    ? Object.fromEntries(vencidas.filter(q => cent(partes[q.id] || 0) > 0)
+        .map(q => [q.id, cent(partes[q.id]) / 100]))
+    : undefined;
+  const valido = (!elegir || (asignado === importeActual &&
+    vencidas.every(q => cent(partes[q.id] || 0) <= cent(q.pendiente)))) &&
     lineas.every(
       (l) =>
         /^\d{1,10}(\.\d{1,2})?$/.test(l.importe) &&
         cent(l.importe) > 0,
     ) && total <= saldo;
-  useBorradorGuard(!busy && !actual && lineas.some((l) => !!l.importe));
+  useBorradorGuard(!busy && (!actual || lineas.length > 1) && lineas.some((l) => !!l.importe));
   function cambiar(filas: Linea[]) {
     setLineas(filas);
+    setPartes(null);
+    if (filas[0].clave !== lineas[0].clave) setEmail("");
     setConfirmado(false);
     setError("");
   }
@@ -86,7 +109,7 @@ export default function AbonoPrestamo({
   async function finalizar(ids: string[]) {
     setRecibos((prev) => Array.from(new Set([...prev, ...ids])));
     setActual(null);
-    cambiar([nueva()]);
+    cambiar(lineas.length > 1 ? lineas.slice(1) : [nueva()]);
     setEmail("");
     setSaldo(0);
     const { data } = await (
@@ -98,6 +121,9 @@ export default function AbonoPrestamo({
     }
     setSaldo(cent(data.resumen.deuda_pendiente));
     setFirma(data.cotizacion);
+    setCuotasActuales(data.resumen.cuotas);
+    setFecha(data.resumen.fecha_cotizacion);
+    setBloqueado(!!data.cliente_judicial);
   }
   async function mp(accion: string, datos?: DatosYape) {
     const l = lineas[0];
@@ -116,6 +142,7 @@ export default function AbonoPrestamo({
             ? undefined
             : email.trim(),
         cotizacion: firma,
+        distribucion: actual ? actual.distribucion ?? undefined : distribucion,
       }),
     });
     const data = await res.json();
@@ -154,7 +181,7 @@ export default function AbonoPrestamo({
     }
     if (data?.estado === "cancelada") {
       setActual(null);
-      cambiar([nueva()]);
+      editar(0, { clave: directo ? claveDirecta() : crypto.randomUUID() });
       setEmail("");
       const info: Orden["diagnostico"] = data.diagnostico;
       setAviso(
@@ -162,7 +189,7 @@ export default function AbonoPrestamo({
           ? [
               "Orden: " + info.orden,
               ...info.intentos.map((t, i) => "Operación " + (i + 1) + ": " + t),
-              "No se registró ningún abono.",
+              "Esta orden no generó un abono.",
             ].join(". ")
           : "Orden cerrada sin abono registrado.",
       );
@@ -182,7 +209,7 @@ export default function AbonoPrestamo({
     try {
       if (accion !== "manual") await mp(accion, datos);
       else {
-        if (!confirmado || lineas.some((l) => l.medio !== "efectivo"))
+        if (!confirmado || lineas[0].medio !== "efectivo")
           throw Error("Solo el efectivo admite confirmación manual.");
         const { data, error } = await (
           await clienteAcciones()
@@ -190,11 +217,12 @@ export default function AbonoPrestamo({
           p_prestamo: prestamo,
           p_grupo: grupo,
           p_cotizacion: firma,
-          p_lineas: lineas.map((l) => ({
-            clave: l.clave,
+          p_lineas: [{
+            clave: lineas[0].clave,
             medio: "efectivo",
-            importe: l.importe,
-          })),
+            importe: lineas[0].importe,
+            distribucion,
+          }],
         });
         if (error) throw Error(error.message);
         await finalizar(data);
@@ -208,7 +236,7 @@ export default function AbonoPrestamo({
               estado: "pendiente",
               clave: lineas[0].clave,
               grupo,
-              importe: total / 100,
+              importe: importeActual / 100,
             },
         );
         setError(
@@ -264,6 +292,12 @@ export default function AbonoPrestamo({
           {recibos.length ? "Finalizar atención" : "Actualizar deuda"}
         </button>
       </div>
+      {bloqueado && (
+        <p className="alert alert-warning">
+          Cliente con deuda judicial. No puede obtener otro préstamo hasta cancelarla.
+          Cada préstamo mantiene su propio estado.
+        </p>
+      )}
       {!!recibos.length && (
         <div className="alert alert-success">
           Pagos registrados.{" "}
@@ -290,9 +324,17 @@ export default function AbonoPrestamo({
           {error}
         </p>
       )}
+      {(actual || autorizar) && lineas.length > 1 && (
+        <p className="page-subtitle">
+          Por cobrar después de esta operación · {lineas.slice(1).map(l =>
+            (l.medio === "mp" ? "Mercado Pago" : l.medio === "yape" ? "Yape" : "Efectivo")
+            + " " + money(cent(l.importe) / 100)
+          ).join(" · ")}
+        </p>
+      )}
       {autorizar && !actual ? (
         <YapeDirecto
-          importe={total / 100}
+          importe={importeActual / 100}
           volver={() => setAutorizar(false)}
           enviar={(datos) => ejecutar("yape", datos)}
         />
@@ -411,7 +453,7 @@ export default function AbonoPrestamo({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (prueba) return;
+              if (prueba || (!actual && !valido)) return;
               if (directo && !actual) {
                 if (valido && !simulado) void ejecutar("disponibilidad");
               } else if (digital || (valido && confirmado))
@@ -423,9 +465,8 @@ export default function AbonoPrestamo({
               style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
             >
               <p className="page-subtitle">
-                Cada abono genera un comprobante y se aplica primero a la cuota
-                más antigua. Para combinar medios, registra un abono y continúa
-                con el saldo restante.
+                Puedes combinar o repetir medios. Confirma un abono a la vez, en orden.
+                Cada abono genera un comprobante.
               </p>
               {actual ? (
                 <p>
@@ -440,7 +481,7 @@ export default function AbonoPrestamo({
                     style={{ marginBlock: 18 }}
                   >
                     <label className="form-group">
-                      Medio de pago
+                      {i === 0 ? "Cobrar ahora" : "Luego · Abono " + (i + 1)}
                       <select
                         className="form-input"
                         value={l.medio}
@@ -457,30 +498,22 @@ export default function AbonoPrestamo({
                         }
                       >
                         <option value="efectivo">Efectivo</option>
-                        {lineas.length === 1 && (
-                          <>
-                            <option value="yape" disabled={simulado}>
-                              Yape
-                              {simulado ? " · requiere fecha real" : ""}
-                            </option>
-                            {process.env.NODE_ENV === "development" && (
-                              <option value="prueba">
-                                Yape directo · Solo pruebas
-                              </option>
-                            )}
-                          </>
+                        <option value="yape" disabled={simulado}>
+                          Yape
+                          {simulado ? " · requiere fecha real" : ""}
+                        </option>
+                        {lineas.length === 1 && process.env.NODE_ENV === "development" && (
+                          <option value="prueba">
+                            Yape directo · Solo pruebas
+                          </option>
                         )}
-                        {lineas.length === 1 && (
-                          <>
-                            <option value="mp" disabled={simulado}>
-                              Tarjeta o código · Mercado Pago
-                              {simulado ? " · requiere fecha real" : ""}
-                            </option>
-                            <option value="transferencia" disabled>
-                              Transferencia · Banco sin conectar
-                            </option>
-                          </>
-                        )}
+                        <option value="mp" disabled={simulado}>
+                          Tarjeta o código · Mercado Pago
+                          {simulado ? " · requiere fecha real" : ""}
+                        </option>
+                        <option value="transferencia" disabled>
+                          Transferencia · Banco sin conectar
+                        </option>
                       </select>
                     </label>
                     <label className="form-group">
@@ -492,7 +525,7 @@ export default function AbonoPrestamo({
                         value={l.importe}
                         onChange={(e) => {
                           const v = e.target.value.replace(",", ".");
-                          if (/^\d{0,10}(\.\d{0,2})?$/.test(v))
+                          if (/^\d{0,10}(\.\d{0,2})?$/.test(v) && v !== ".")
                             editar(i, { importe: v });
                         }}
                       />
@@ -511,6 +544,58 @@ export default function AbonoPrestamo({
                   </div>
                 ))
               )}
+              {!actual && (
+                <>
+                  <button
+                    className="btn btn-secondary"
+                    type="button"
+                    disabled={lineas.length >= 20}
+                    onClick={() => cambiar([...lineas, nueva()])}
+                  >
+                    + Agregar medio de pago
+                  </button>
+                  <p className="page-subtitle" style={{ marginBlock: 14 }}>
+                    {elegir ? "Distribución del primer abono" : "Se paga primero la cuota más antigua."}
+                    {vencidas.length > 1 && !elegir &&
+                      " Puedes elegir cuotas si el total es menor a " + money(vencidas[0].pendiente) + "."}
+                  </p>
+                  {elegible && (
+                    <label className="form-checkbox">
+                      <input type="checkbox" checked={elegir} onChange={e => {
+                        setConfirmado(false);
+                        setPartes(e.target.checked ? {} : null);
+                      }} />
+                      Elegir cuotas vencidas para este abono de {money(importeActual / 100)}
+                    </label>
+                  )}
+                  {elegir && (
+                    <div style={{ marginBlock: 14 }}>
+                      <div className="final-payment-grid">
+                        {vencidas.map(q => (
+                          <label className="form-group" key={q.id}>
+                            Cuota {q.numero_cuota} · {fechaCorta(q.fecha_vencimiento)} · Saldo {money(q.pendiente)}
+                            <input className="form-input" inputMode="decimal" placeholder="0.00"
+                              value={partes[q.id] ?? ""}
+                              onChange={e => {
+                                const v = e.target.value.replace(",", ".");
+                                if (/^\d{0,10}(\.\d{0,2})?$/.test(v) && v !== ".") {
+                                  setConfirmado(false);
+                                  setPartes({ ...partes, [q.id]: v });
+                                }
+                              }} />
+                            {cent(partes[q.id] || 0) > cent(q.pendiente) && (
+                              <span className="form-error">Supera el saldo de esta cuota.</span>
+                            )}
+                          </label>
+                        ))}
+                      </div>
+                      <p className={asignado === importeActual ? "page-subtitle" : "form-error"}>
+                        Distribuido {money(asignado / 100)} de {money(importeActual / 100)}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
               {digital ? (
                 <label className="form-group">
                   Correo del pagador
@@ -525,21 +610,13 @@ export default function AbonoPrestamo({
                 </label>
               ) : (
                 <>
-                  <button
-                    className="btn btn-secondary"
-                    type="button"
-                    disabled={lineas.length >= 20}
-                    onClick={() => cambiar([...lineas, nueva()])}
-                  >
-                    + Agregar otro abono en efectivo
-                  </button>
                   <label className="form-checkbox" style={{ marginBlock: 18 }}>
                     <input
                       type="checkbox"
                       checked={confirmado}
                       onChange={(e) => setConfirmado(e.target.checked)}
                     />
-                    Confirmo que recibí el efectivo.
+                    Confirmo que recibí {money(importeActual / 100)} en efectivo.
                   </label>
                 </>
               )}
@@ -547,7 +624,7 @@ export default function AbonoPrestamo({
                 <p className={total > saldo ? "form-error" : "page-subtitle"}>
                   {total > saldo
                     ? "Supera la deuda pendiente."
-                    : "Total: " +
+                    : "Total por cobrar: " +
                       money(total / 100) +
                       " · Quedaría: " +
                       money((saldo - total) / 100)}
@@ -567,6 +644,7 @@ export default function AbonoPrestamo({
                       : digital
                         ? "Generar QR de pago"
                         : "Confirmar cobro"}
+                  {!busy && !actual && importeActual > 0 && " · " + money(importeActual / 100)}
                 </button>
               </div>
             </fieldset>

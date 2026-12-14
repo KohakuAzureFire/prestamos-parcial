@@ -319,4 +319,50 @@ try {
  assert.equal((await detail(reservado)).id,reservado);
  console.log('PASS limpieza selectiva, pagos futuros, fichas compartidas y orden pendiente');
  console.log('PASS caja, duplicados, reversión de lote, reserva, firma y webhook repetido');
+ await db.exec(sql('20261214190000_caja_hibrida_judicial.sql'));
+ const anterior=days=>new Date(Date.parse(dia+'T12:00:00Z')-days*86400000).toISOString().slice(0,10);
+ const mixto=await make('93715001',anterior(75),5);
+ const grupoMixto=randomUUID();
+ const fichaMixta=await detail(mixto);
+ const [q1,q2,q3]=fichaMixta.resumen.cuotas;
+ const efectivo=async(importe,distribucion,clave=randomUUID())=>call('caja',{
+  p_prestamo:mixto,p_grupo:grupoMixto,p_cotizacion:(await detail(mixto)).cotizacion,
+  p_lineas:JSON.stringify([{medio:'efectivo',importe,clave,distribucion}])});
+ const ordenMixta={prestamo:mixto,grupo:grupoMixto,clave:randomUUID(),importe:12,orden:'ORDMIXTA',cotizacion:fichaMixta.cotizacion};
+ for(const distribucion of [{[q1.id]:1},{[q3.id]:12},{[randomUUID()]:12},{[q1.id]:12.001,[q2.id]:-0.001}]){
+  await assert.rejects(mp('crear',{...ordenMixta,distribucion}),/Reparto/);
+ }
+ const reparto={[q1.id]:5,[q2.id]:7};
+ await mp('crear',{...ordenMixta,distribucion:reparto});
+ await assert.rejects(efectivo(1),/orden digital/);
+ await mp('enlazar',{...ordenMixta,enlace:'https://www.mercadopago.com.pe/'});
+ const confirmarMixto=()=>mp('acreditar',{...ordenMixta,...conf,transaccion:'PAYMIXTA',fecha:new Date().toISOString()});
+ const pagoMixto=(await confirmarMixto()).pago;
+ assert.equal((await confirmarMixto()).pago,pagoMixto);
+ const comprobante=await call('final_constancia',{p_pago:pagoMixto});
+ assert.deepEqual(comprobante.cuotas.map(c=>c.importe),[5,7]);
+ const [uno,dos,tres]=(await detail(mixto)).resumen.cuotas;
+ assert.ok(uno.pausa_hasta && dos.pausa_hasta && !tres.pausa_hasta);
+ await assert.rejects(efectivo(uno.pendiente,{[dos.id]:uno.pendiente}),/más antigua/);
+ await assert.rejects(efectivo(5,{[dos.id]:4}),/Reparto/);
+ const k=randomUUID();
+ const [p1]=await efectivo(5,{[dos.id]:5},k);
+ assert.deepEqual(await efectivo(5,{[dos.id]:5},k),[p1]);
+ const [p2]=await efectivo(uno.pendiente);
+ assert.equal((await detail(mixto)).resumen.cuotas[0].pendiente,0);
+ assert.equal(new Set([p1,p2,pagoMixto]).size,3);
+ assert.equal((await db.query("select id from public.pagos where detalle_final->>'atencion'=$1",[grupoMixto])).rows.length,3);
+ console.log('PASS Yape simulado y dos efectivos, reparto validado, pausa, prioridad, reintento y tres recibos');
+ const sano=await make('93715002',dia,6);
+ const vencido=await make('93715002',anterior(402),6);
+ const verSano=()=>call('final_detalle_web',{p_id:sano});
+ assert.equal((await verSano()).cliente_judicial,true);
+ assert.equal((await verSano()).resumen.estado,'vigente');
+ await assert.rejects(make('93715002',dia,6),/deuda judicial/);
+ await move('2032-01-01');
+ await pay(vencido,(await detail(vencido)).resumen.deuda_pendiente);
+ await pay(sano,(await detail(sano)).resumen.deuda_pendiente);
+ assert.equal((await verSano()).cliente_judicial,false);
+ assert.ok(await make('93715002','2032-01-01',6));
+ console.log('PASS bloqueo judicial por cliente, préstamos independientes y rehabilitación');
 } finally {await db.close();}

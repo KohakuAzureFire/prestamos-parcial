@@ -23,6 +23,7 @@ export async function POST(req: Request) {
       prestamo,
       clave,
       importe,
+      distribucion,
       email,
       grupo,
       cotizacion,
@@ -138,7 +139,7 @@ export async function POST(req: Request) {
     }
     if (consulta) return Response.json({ disponible: true });
     const actual = await evento(
-      { accion: "crear", prestamo, clave, importe, grupo, cotizacion },
+      { accion: "crear", prestamo, clave, importe, grupo, cotizacion, distribucion },
       true,
     );
     if (actual.orden || actual.estado !== "pendiente")
@@ -230,7 +231,7 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     if (
-      /^(Otra atención|Ya existe|Para un cobro|Saldo o importe|Sesión no disponible)/.test(
+      /^(Reparto|Otra atención|Ya existe|Para un cobro|Saldo o importe|Sesión no disponible)/.test(
         msg,
       )
     )

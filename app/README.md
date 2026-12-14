@@ -113,6 +113,14 @@ Configurar Order (Mercado Pago) en /api/mercadopago/webhook. La notificación fi
 
 La caja muestra confirmación manual solo para efectivo. Tarjeta y pago por código comparten Checkout Pro. El cliente puede abrirlo con el QR o con el enlace. La disponibilidad de medios la determina Mercado Pago. Si se ofrece un código compatible con la app del banco, el cliente lo paga como servicio. La emisión del código deja la deuda intacta hasta la acreditación verificada. Una transferencia directa a cuenta o CCI queda fuera de este flujo y requiere una integración bancaria independiente. El historial anterior de transferencias se conserva. La disponibilidad de Yape depende del proveedor. No se ha acreditado la autorización del proveedor para recaudar préstamos simulados. Los PDF académicos no son comprobantes electrónicos SUNAT. Probar sin dinero con npm test --prefix tests (Node 24).
 
+## Pago híbrido y deuda judicial
+
+Aplicar `20261214190000_caja_hibrida_judicial.sql` después de los folios. Usar «Agregar medio de pago» para combinar o repetir hasta 20 medios en el formulario. La caja procesa la primera fila y actualiza el saldo al confirmar cada parte. Los abonos quedan agrupados por atención, cada uno con clave y comprobante propios. Si se cierra la pestaña se pierden las filas sin enviar. Los cobros confirmados y la reserva digital se conservan.
+
+Si hay varias cuotas vencidas y el total es menor al saldo de la más antigua, se puede distribuir el abono actual entre ellas. La caja valida los importes y conserva el reparto al reservar una orden digital. El cobro automático mantiene la prioridad de la cuota más antigua. La mora sigue las reglas de cada cuota.
+
+Mientras un cliente tenga un préstamo judicial con deuda, se bloquea la confirmación de nuevos préstamos en cualquier sucursal. Los otros préstamos conservan sus estados.
+
 ## Pruebas y limpieza selectiva
 
 En Pruebas se cambia la fecha compartida y se accede a Limpiar préstamos sin pagos. La confirmación LIMPIAR afecta a las cinco sucursales. Se conservan todas las fichas, cualquier préstamo con pagos incluso parciales o posteriores al reloj, sus comprobantes y los vínculos con solicitudes históricas. Las órdenes en curso o en revisión protegen su préstamo. Solo se eliminan los préstamos elegibles, sus cuotas y las órdenes canceladas sin movimiento. La instalación de la migración no ejecuta la limpieza.
