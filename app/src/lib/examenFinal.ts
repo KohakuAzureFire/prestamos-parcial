@@ -6,4 +6,4 @@ export interface ResumenFinal {fecha_judicial?:string|null;mora_detenida_judicia
 export type CuotaVisible = Pick<CuotaFinal,'id'|'numero_cuota'|'fecha_vencimiento'|'pendiente'|'mora_pendiente'|'estado'|'color'|'pausa_hasta'>;
 export interface FilaFinal {id:string;monto:number;cliente:string;documento:string;agencia:string;otra_sucursal:boolean;judicial:boolean;cuotas_visibles:CuotaVisible[]}
 export interface ConsultaManual {cliente:{dni:string|null;nombres:string;apellidos:string;ruc:string|null;razon_social:string|null}|null;representante:{dni:string;nombres:string;apellidos:string}|null;situacion:Situacion}
-export const etiquetasFinal:Record<string,string>={vigente:'Vigente',moroso:'Moroso',judicial:'Judicial',pagado:'Pagado',efectivo:'Efectivo',yape:'Yape',transferencia:'Transferencia'};
+export const etiquetasFinal:Record<string,string>={vigente:'Vigente',moroso:'Moroso',judicial:'Judicial',legal:'Recuperación judicial',pagado:'Pagado',efectivo:'Efectivo',yape:'Yape',transferencia:'Transferencia'};

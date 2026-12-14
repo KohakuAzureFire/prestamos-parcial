@@ -187,3 +187,9 @@ sigue disponible por separado.
 Validación local sin usar credenciales reales ni mover fondos desde el directorio app:
 `node tests/yape-directo.test.mjs`. El ensayo usa respuestas controladas de Mercado Pago
 y Supabase. La suite completa incluye la base efímera y las comprobaciones de caja.
+
+## Cobranza judicial
+
+Tras aplicar `20261214213000_cobranza_judicial.sql`, el pase a judicial bloquea la caja ordinaria y la creación de órdenes digitales para ese préstamo. Las órdenes reservadas previamente admiten conciliación. Los otros préstamos mantienen su propio estado. Las consultas, el cronograma, el historial y los comprobantes siguen disponibles.
+
+La administración de la base autoriza individualmente al personal legal mediante el identificador de asesor en `private.personal_legal`. La tabla empieza vacía. Retirar esa autorización impide nuevas recuperaciones. El formulario exclusivo registra fondos ya recuperados, exige una referencia documental única por préstamo y emite un comprobante académico. La cancelación total actualiza el estado sin modificar los demás préstamos.

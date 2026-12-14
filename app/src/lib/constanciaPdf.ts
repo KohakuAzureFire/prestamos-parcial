@@ -13,7 +13,7 @@ export function generarConstancia(p: Constancia, qr:string) {
   const folio=p.folio||p.id.slice(0,8).toUpperCase();
   const time=new Date(p.created_at).toLocaleTimeString("es-PE",{timeZone:"America/Lima",hour12:false});
   const fecha=fechaCorta(p.fecha_operacion||p.created_at)+"   "+time;
-  const medios:Record<string,string>={efectivo:"Efectivo",transferencia:"Transferencia",yape:"Yape",mercadopago:"Mercado Pago"};
+  const medios:Record<string,string>={legal:"Recuperación judicial",efectivo:"Efectivo",transferencia:"Transferencia",yape:"Yape",mercadopago:"Mercado Pago"};
   const medio=medios[p.medio_pago||"efectivo"]||p.medio_pago||"—";
   const doc=p.ruc||p.dni||"—";
   const masked=doc.replace(/^(..)(.+)(..)$/,(_,a,b,c)=>a+"*".repeat(b.length)+c);

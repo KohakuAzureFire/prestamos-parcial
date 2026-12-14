@@ -33,7 +33,7 @@ export default async function Recibo({
               : "Constancia de pago"}
           </h1>
           <p>
-            {(p.partes?.length || 0)>1 ? "Pago combinado" : p.verificado_mp
+            {p.medio_pago==="legal"?"Registrado por el área legal":(p.partes?.length || 0)>1 ? "Pago combinado" : p.verificado_mp
               ? "Verificado por Mercado Pago"
               : p.comprobante
                 ? "Confirmado por el asesor"
@@ -58,7 +58,7 @@ export default async function Recibo({
           </div>
           <div>
             <dt>Medio de pago</dt>
-            <dd>{p.medio_pago || "Efectivo"}</dd>
+            <dd>{p.medio_pago==="legal"?"Recuperación judicial":p.medio_pago || "Efectivo"}</dd>
           </div>
           {p.referencia_operacion && (
             <div>
