@@ -144,3 +144,31 @@ Los números reales se rechazan. Si faltan claves, se informa sin sustituir al p
 
 Prueba local con respuestas controladas: `node tests/yape-prueba.test.mjs`.
 [Guía oficial de Mercado Pago](https://www.mercadopago.com.pe/developers/es/docs/checkout-api-orders/payment-integration/websites/yape).
+
+### Yape directo con dinero real
+
+Usar solo para operaciones admitidas por Mercado Pago. Comprobar que la aplicación
+de producción permite Checkout API con Orders y Yape, que las claves corresponden
+a esa aplicación y que está suscrita a notificaciones de Orders en
+`/api/mercadopago/webhook`. El catálogo confirma disponibilidad técnica del medio,
+pero no acredita autorización para recaudar cuotas o realizar demostraciones.
+La clave pública se incorpora al compilar. Al cambiarla hay que volver a desplegar.
+
+1. Usar la fecha real y seleccionar **Registrar pago → Yape directo · Pago real**.
+2. Indicar el importe y correo del pagador. Al continuar, el servidor consulta el
+   catálogo y los límites de Yape sin generar un cobro.
+3. El titular ingresa personalmente su celular y el código de aprobación en el formulario
+   y confirma el importe. MercadoPago.js envía el código al proveedor. El servidor
+   recibe un token de un solo uso y el teléfono para la orden. Nunca pedir la clave de acceso.
+4. Con la orden acreditada y verificada, la caja registra el abono y habilita la
+   constancia académica. Se puede continuar con otro medio para el saldo restante.
+
+Si se pierde la confirmación, usar **Consultar pago**. No repetir el cobro.
+La reserva se mantiene hasta recibir un resultado verificable. Si no se recibió
+el ID de orden ni llegó el webhook, conciliar la referencia con el proveedor
+antes de intervenir. Un fallo de red no demuestra rechazo. El QR de Checkout Pro
+sigue disponible por separado.
+
+Validación local sin usar credenciales reales ni mover fondos desde el directorio app:
+`node tests/yape-directo.test.mjs`. El ensayo usa respuestas controladas de Mercado Pago
+y Supabase. La suite completa incluye la base efímera y las comprobaciones de caja.

@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node mp-orden.test.mjs && node yape-prueba.test.mjs && node documentos-empresa.test.mjs && node agencias.test.mjs && node borradores.test.mjs && node ruc.test.mjs && node representaciones.test.mjs && node solicitudes.test.mjs && node contrato.test.mjs && node api-peru.test.mjs && node ruc20-directo.test.mjs && node examen-final.test.mjs && node fechas-prueba.test.mjs && node optimizacion.test.mjs && node alcance-final.test.mjs && node fechas-retroceso.test.mjs && node controles-prueba.test.mjs && node busqueda-mensual.test.mjs && node judicial-mora.test.mjs && node aclaraciones-diciembre.test.mjs",
+    "test": "node mp-orden.test.mjs && node yape-prueba.test.mjs && node yape-directo.test.mjs && node documentos-empresa.test.mjs && node agencias.test.mjs && node borradores.test.mjs && node ruc.test.mjs && node representaciones.test.mjs && node solicitudes.test.mjs && node contrato.test.mjs && node api-peru.test.mjs && node ruc20-directo.test.mjs && node examen-final.test.mjs && node fechas-prueba.test.mjs && node optimizacion.test.mjs && node alcance-final.test.mjs && node fechas-retroceso.test.mjs && node controles-prueba.test.mjs && node busqueda-mensual.test.mjs && node judicial-mora.test.mjs && node aclaraciones-diciembre.test.mjs",
     "test:busqueda": "node busqueda-mensual.test.mjs",
     "test:judicial": "node judicial-mora.test.mjs",
     "test:aclaraciones": "node aclaraciones-diciembre.test.mjs"

@@ -1,4 +1,10 @@
 import { detalleCierre, evento, mercado, verificar } from "@/lib/mpServidor";
+import {
+  coincideYape,
+  esDirecto,
+  datosValidos,
+  ordenDirecta,
+} from "@/lib/yapeDirecto";
 import { limiteYape } from "@/lib/mpOrden";
 import type { Orden } from "@/lib/mpOrden";
 
@@ -12,9 +18,22 @@ export async function POST(req: Request) {
   )
     return error("Origen no válido.", 403);
   try {
-    const { accion, prestamo, clave, importe, email, grupo, cotizacion } =
-      await req.json();
-    if (!uuid.test(prestamo) || (clave && !uuid.test(clave)))
+    const {
+      accion,
+      prestamo,
+      clave,
+      importe,
+      email,
+      grupo,
+      cotizacion,
+      celular,
+      token,
+    } = await req.json();
+    if (
+      typeof prestamo !== "string" ||
+      !uuid.test(prestamo) ||
+      (clave && !uuid.test(clave))
+    )
       return error("Solicitud no válida.");
     if (accion === "cancelar") {
       if (!uuid.test(clave)) return error("Orden inválida.");
@@ -32,20 +51,43 @@ export async function POST(req: Request) {
     if (accion === "estado") {
       const current = await evento({ accion, prestamo, clave }, true);
       if (current?.estado === "pendiente" && current.orden) {
-        const updated = await verificar(current.orden, { reserva: current, accion });
+        const updated = await verificar(current.orden, {
+          reserva: current,
+          accion,
+        });
         if (updated?.clave === current.clave) return Response.json(updated);
       }
-      if (current?.estado === "cancelada" && current.orden && current.clave === clave) {
+      if (
+        current?.estado === "cancelada" &&
+        current.orden &&
+        current.clave === clave
+      ) {
         const diagnostico = await detalleCierre(current).catch(() => undefined);
         return Response.json({ ...current, diagnostico });
       }
       return Response.json(current);
     }
+    const consulta = accion === "disponibilidad";
+    const directo = accion === "yape" || consulta;
     if (
-      accion !== "crear" ||
+      directo &&
+      (!process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY ||
+        process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY.startsWith("TEST-") ||
+        process.env.MERCADOPAGO_ACCESS_TOKEN?.startsWith("TEST-") ||
+        process.env.MERCADOPAGO_ACCESS_TOKEN ===
+          process.env.MP_YAPE_TEST_ACCESS_TOKEN)
+    )
+      return error("Revisa las credenciales de producción de Mercado Pago.");
+    if (
+      (!directo && accion !== "crear") ||
+      typeof clave !== "string" ||
+      esDirecto(clave) !== directo ||
+      (accion === "yape" && !datosValidos(celular, token)) ||
       !uuid.test(clave) ||
+      typeof grupo !== "string" ||
       !uuid.test(grupo) ||
-      !/^\d{1,10}(\.\d{1,2})?$/.test(importe) ||
+      (typeof importe !== "string" && typeof importe !== "number") ||
+      !/^\d{1,10}(\.\d{1,2})?$/.test(String(importe)) ||
       !(Number(importe) > 0) ||
       typeof email !== "string" ||
       email.length > 254 ||
@@ -60,6 +102,13 @@ export async function POST(req: Request) {
     const monto = Number(importe).toFixed(2);
     // Comprobar límites solo en la primera creación; un reintento incierto no libera la reserva.
     const previa = await evento({ accion: "estado", prestamo, clave }, true);
+    if (consulta && previa)
+      return error("Actualiza el préstamo para consultar el cobro anterior.");
+    if (directo && previa) {
+      if (previa.clave !== clave || previa.prestamo !== prestamo)
+        return error("Ya existe otra orden. Actualiza el préstamo.");
+      return Response.json(previa);
+    }
     if (!previa) {
       const respuesta = await fetch(
         "https://api.mercadopago.com/v1/payment_methods",
@@ -72,32 +121,88 @@ export async function POST(req: Request) {
           signal: AbortSignal.timeout(3500),
         },
       ).catch(() => null);
+      if (directo && !respuesta?.ok)
+        return error(
+          "No se pudo comprobar si Yape está habilitado. No se inició el cobro.",
+        );
       if (respuesta?.ok) {
-        const aviso = limiteYape(await respuesta.json(), Number(monto));
+        const medios = await respuesta.json();
+        if (
+          directo &&
+          (!Array.isArray(medios) ||
+            !medios.some((m) => m?.id === "yape" && m.status === "active"))
+        )
+          return error(
+            "Mercado Pago no confirma que Yape esté activo para esta cuenta.",
+          );
+        const aviso = limiteYape(medios, Number(monto));
         if (aviso) {
           return error(aviso);
         }
       }
     }
+    if (consulta) return Response.json({ disponible: true });
     const actual = await evento(
-      { accion, prestamo, clave, importe, grupo, cotizacion },
+      { accion: "crear", prestamo, clave, importe, grupo, cotizacion },
       true,
     );
     if (actual.orden || actual.estado !== "pendiente")
       return Response.json(actual);
     const res = await mercado(
       "",
-      {
-        type: "online",
-        processing_mode: "manual",
-        external_reference: clave,
-        total_amount: monto,
-        config: { payment_method: { not_allowed_types: ["account_money"] } },
-        payer: { email },
-        items: [{ title: "Abono de préstamo", unit_price: monto, quantity: 1 }],
-      },
+      directo
+        ? ordenDirecta(clave, monto, email, { celular, token })
+        : {
+            type: "online",
+            processing_mode: "manual",
+            external_reference: clave,
+            total_amount: monto,
+            config: {
+              payment_method: { not_allowed_types: ["account_money"] },
+            },
+            payer: { email },
+            items: [
+              { title: "Abono de préstamo", unit_price: monto, quantity: 1 },
+            ],
+          },
       clave,
     );
+    if (directo) {
+      const o = await res.json().catch(() => null);
+      // Incluso un rechazo puede incluir una orden. Confirmar con GET autenticado.
+      if (
+        typeof o?.id === "string" &&
+        /^ORD[A-Z0-9]+$/.test(o.id) &&
+        !o.id.startsWith("ORDTST") &&
+        o.live_mode !== false
+      ) {
+        if (coincideYape(o, clave, Number(monto))) {
+          // Guardar el ID antes de la consulta. Si la red falla, la caja puede volver a leerlo.
+          const reserva = await evento({
+            accion: "enlazar",
+            clave,
+            orden: o.id,
+            vendedor: String(o.user_id),
+          });
+          const estado = await verificar(o.id, { reserva, accion: "estado" });
+          return Response.json(estado ?? reserva);
+        }
+        const final = await verificar(o.id, undefined, clave);
+        if (final?.clave === clave) return Response.json(final);
+        return Response.json(
+          await evento({ accion: "estado", prestamo, clave }, true),
+        );
+      }
+      if ([400, 401, 403, 422].includes(res.status) && !o?.id && o) {
+        await evento({ accion: "fallo", clave });
+        return error(
+          res.status === 401 || res.status === 403
+            ? "Mercado Pago no autorizó la solicitud. Revisa la cuenta y sus credenciales."
+            : "Mercado Pago rechazó los datos de Yape. Verifica el correo, el celular y genera un nuevo código.",
+        );
+      }
+      return Response.json(actual);
+    }
     if (!res.ok) {
       if ([400, 401, 403, 422].includes(res.status))
         await evento({ accion: "fallo", clave });
@@ -129,12 +234,14 @@ export async function POST(req: Request) {
     );
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
-    return error(
+    if (
       /^(Otra atención|Ya existe|Para un cobro|Saldo o importe|Sesión no disponible)/.test(
         msg,
       )
-        ? msg
-        : "No se pudo verificar la orden. Consulta el historial antes de volver a cobrar.",
+    )
+      return error(msg);
+    return error(
+      "No se pudo verificar la orden. Consulta el historial antes de volver a cobrar.",
       503,
     );
   }

@@ -1,0 +1,212 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+import {
+  claveDirecta,
+  datosValidos,
+  coincideYape,
+} from "../src/lib/yapeDirecto.ts";
+import * as yape from "../src/lib/yapeDirecto.ts";
+import * as orden from "../src/lib/mpOrden.ts";
+import * as crypto from "node:crypto";
+
+// Ejecuta la ruta y el verificador reales con transporte y RPC aislados.
+const cargar = (archivo, dependencias, fetch) => {
+  const source = readFileSync(
+    new URL("../src/" + archivo, import.meta.url),
+    "utf8",
+  );
+  const js = ts.transpileModule(source, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+    },
+  }).outputText;
+  const exports = {};
+  const env = {
+    NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY: "publica",
+    IDENTITY_SIGNING_SECRET: "prueba",
+    MERCADOPAGO_ACCESS_TOKEN: "privada",
+    MERCADOPAGO_WEBHOOK_SECRET: "local",
+  };
+  new Function("exports", "require", "fetch", "process", js)(
+    exports,
+    (n) => {
+      assert.ok(n in dependencias, n);
+      return dependencias[n];
+    },
+    fetch,
+    { env },
+  );
+  return exports;
+};
+const prestamo = crypto.randomUUID(),
+  grupo = crypto.randomUUID();
+const base = {
+  accion: "yape",
+  clave: claveDirecta(),
+  prestamo,
+  grupo,
+  importe: "9.90",
+  email: "test@example.org",
+  celular: "999888777",
+  token: "a".repeat(32),
+  cotizacion: "test",
+};
+const estado = { status: "processed", status_detail: "accredited" };
+const pago = {
+  ...estado,
+  id: "PAY01",
+  amount: "9.90",
+  paid_amount: "9.90",
+  payment_method: { id: "yape" },
+};
+const fecha = new Date().toISOString();
+const o = {
+  ...estado,
+  id: "ORDPE01",
+  external_reference: base.clave,
+  user_id: 123,
+  currency: "PEN",
+  total_amount: "9.90",
+  created_date: fecha,
+  last_updated_date: fecha,
+  transactions: { payments: [pago] },
+};
+assert.equal(datosValidos("111111111", base.token), false);
+for (const cambios of [
+  { live_mode: false },
+  { id: "ORDTST01" },
+  { total_amount: "10" },
+  { currency: "USD" },
+  { external_reference: grupo },
+])
+  assert.equal(coincideYape({ ...o, ...cambios }, base.clave, 9.9), false);
+let reserva = null,
+  creaciones = 0,
+  acreditaciones = 0,
+  actual = o,
+  modo = "ok";
+const db = {
+  rpc: async (nombre, { p_texto }) => {
+    assert.equal(nombre, "mp_evento");
+    const d = JSON.parse(p_texto);
+    for (const campo of ["celular", "token", "otp", "email"])
+      assert.ok(!(campo in d));
+    if (d.accion === "crear") reserva = { ...d, estado: "pendiente" };
+    if (d.accion === "enlazar")
+      Object.assign(reserva, { orden: d.orden, vendedor: d.vendedor });
+    if (d.accion === "acreditar" && !reserva.pago) {
+      assert.equal(d.medio, "yape");
+      acreditaciones++;
+      Object.assign(reserva, { estado: "pagada", pago: "recibo" });
+    }
+    if (d.accion === "cancelar" || d.accion === "fallo")
+      reserva.estado = "cancelada";
+    if (d.accion === "revisar") reserva.estado = "revisar";
+    return { data: reserva && { ...reserva } };
+  },
+};
+const red = async (url, req) => {
+  if (url.endsWith("/payment_methods"))
+    return Response.json([
+      { id: "yape", status: "active", min_allowed_amount: 1 },
+    ]);
+  if (req.method === "GET") return Response.json(actual);
+  creaciones++;
+  assert.equal(req.headers["X-Idempotency-Key"], base.clave);
+  const body = JSON.parse(req.body);
+  assert.equal(body.processing_mode, "automatic");
+  assert.equal(body.transactions.payments[0].payment_method.token, base.token);
+  assert.equal(body.payer.phone.number, base.celular);
+  if (modo === "timeout") throw Error("timeout");
+  if (modo === "webhook") await servidor.verificar(o.id);
+  return Response.json(actual);
+};
+const servidor = cargar(
+  "lib/mpServidor.ts",
+  {
+    "node:crypto": crypto,
+    "server-only": {},
+    "./yapeDirecto": yape,
+    "./mpOrden": orden,
+    "./supabase/server": { createClient: async () => db },
+    "@supabase/supabase-js": { createClient: () => db },
+  },
+  red,
+);
+const ruta = cargar(
+  "app/api/mercadopago/route.ts",
+  {
+    "@/lib/mpOrden": orden,
+    "@/lib/mpServidor": servidor,
+    "@/lib/yapeDirecto": yape,
+  },
+  red,
+);
+const enviar = (datos = {}) =>
+  ruta.POST(
+    new Request("https://example.org/api/mercadopago", {
+      method: "POST",
+      headers: {
+        Origin: "https://example.org",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ...base, ...datos }),
+    }),
+  );
+for (const d of [
+  { token: "" },
+  { clave: grupo },
+  { accion: "crear" },
+  { importe: "0.10" },
+  { celular: "111111111" },
+])
+  assert.equal((await enviar(d)).status, 409);
+assert.equal(
+  (
+    await (
+      await enviar({
+        accion: "disponibilidad",
+        token: undefined,
+        celular: undefined,
+      })
+    ).json()
+  ).disponible,
+  true,
+);
+assert.equal(reserva, null);
+assert.equal(creaciones, 0);
+modo = "webhook";
+assert.equal((await (await enviar()).json()).pago, "recibo");
+assert.equal((await (await enviar()).json()).pago, "recibo");
+assert.equal(creaciones, 1);
+assert.equal(acreditaciones, 1);
+reserva = null;
+modo = "timeout";
+assert.equal((await enviar()).status, 503);
+assert.equal((await (await enviar()).json()).estado, "pendiente");
+assert.equal(creaciones, 2);
+await servidor.verificar(o.id);
+assert.equal(reserva.pago, "recibo");
+modo = "ok";
+reserva = null;
+actual = {
+  ...o,
+  transactions: { payments: [{ ...pago, payment_method: { id: "visa" } }] },
+};
+assert.equal((await (await enviar()).json()).estado, "revisar");
+reserva = null;
+const fallo = { status: "failed", status_detail: "insufficient_amount" };
+actual = {
+  ...o,
+  ...fallo,
+  transactions: { payments: [{ ...pago, ...fallo, paid_amount: "0" }] },
+};
+const rechazo = await (await enviar()).json();
+assert.equal(rechazo.estado, "cancelada");
+assert.match(rechazo.diagnostico.intentos[0], /Fondos insuficientes/);
+assert.equal(acreditaciones, 2);
+console.log(
+  "PASS: Yape directo, rechazo, límite, duplicado, timeout y webhook anticipado",
+);

@@ -1,4 +1,5 @@
 import "server-only";
+import { coincideYape, esDirecto } from "./yapeDirecto";
 import { createHmac } from "node:crypto";
 import { createClient as anon } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
@@ -76,27 +77,52 @@ export async function detalleCierre(reserva: Reserva) {
   return diagnostico(o);
 }
 
-export async function verificar(id: string, solicitud?: {
-  reserva: Reserva;
-  accion: "estado" | "cancelar";
-}) {
+export async function verificar(
+  id: string,
+  solicitud?: {
+    reserva: Reserva;
+    accion: "estado" | "cancelar";
+  },
+  claveEsperada?: string,
+) {
   let o = await consultar(id);
+  if (claveEsperada && o.external_reference !== claveEsperada)
+    throw Error("Referencia inválida.");
   if (solicitud) {
     const { reserva, accion } = solicitud;
     validarReserva(o, reserva);
     if (accion === "cancelar" && cancelable(o)) {
       // Clave estable distinta de la de creación. La respuesta al POST no sustituye la consulta final.
-      await mercado(
-        "/" + id + "/cancel",
-        undefined,
-        "cancel-" + reserva.clave,
-      );
+      await mercado("/" + id + "/cancel", undefined, "cancel-" + reserva.clave);
       o = await consultar(id);
       validarReserva(o, reserva);
     }
   }
   if (!/^[a-f0-9-]{36}$/i.test(o.external_reference)) return null;
-  const cambio = evaluar(o);
+  const directo = esDirecto(o.external_reference);
+  if (directo) {
+    if (!coincideYape(o, o.external_reference, Number(o.total_amount)))
+      return null;
+    // Un webhook firmado puede llegar antes del POST o tras un corte de conexión.
+    // enlazar exige una reserva existente y nunca sustituye una orden distinta.
+    if (!solicitud) {
+      const reserva = await evento({
+        accion: "enlazar",
+        clave: o.external_reference,
+        orden: id,
+        vendedor: String(o.user_id),
+      });
+      if (!reserva) return null;
+      validarReserva(o, reserva);
+    }
+  }
+  let cambio = evaluar(o);
+  if (
+    directo &&
+    cambio?.accion === "acreditar" &&
+    (cambio.medio !== "yape" || o.transactions?.payments?.length !== 1)
+  )
+    cambio = { accion: "revisar" };
   if (!cambio) {
     if (solicitud?.accion !== "estado") return null;
     return { ...solicitud.reserva, diagnostico: diagnostico(o) };

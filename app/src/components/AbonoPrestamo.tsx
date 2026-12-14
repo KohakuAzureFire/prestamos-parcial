@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
+import YapeDirecto from "./YapeDirecto";
+import { claveDirecta, esDirecto, type DatosYape } from "@/lib/yapeDirecto";
 import YapePrueba from "./YapePrueba";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
@@ -14,6 +16,7 @@ type Orden = {
   importe: number;
   clave: string;
   grupo: string;
+  orden?: string;
   enlace?: string;
   pago?: string;
   diagnostico?: { orden: string; intentos: string[] };
@@ -49,6 +52,7 @@ export default function AbonoPrestamo({
   orden: Orden | null;
   simulado: boolean;
 }) {
+  const [autorizar, setAutorizar] = useState(false);
   const [prueba, setPrueba] = useState(false);
   const [lineas, setLineas] = useState(() => [nueva()]);
   const [actual, setActual] = useState(orden);
@@ -63,7 +67,8 @@ export default function AbonoPrestamo({
   const [confirmado, setConfirmado] = useState(false);
   const [busy, setBusy] = useState(false);
   const bloqueo = useRef(false);
-  const qr = lineas[0].medio === "mp" || !!actual;
+  const directo = lineas[0].medio === "yape";
+  const digital = directo || lineas[0].medio === "mp" || !!actual;
   const total = lineas.reduce((s, l) => s + cent(l.importe), 0);
   const valido =
     lineas.every(
@@ -98,30 +103,57 @@ export default function AbonoPrestamo({
     setSaldo(cent(data.resumen.deuda_pendiente));
     setFirma(data.cotizacion);
   }
-  async function mp(accion: string) {
+  async function mp(accion: string, datos?: DatosYape) {
     const l = lineas[0];
     const res = await fetch("/api/mercadopago", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         accion,
+        ...datos,
         prestamo,
         grupo,
         clave: actual?.clave || l.clave,
         importe: actual?.importe || l.importe,
-        email: email.trim(),
+        email:
+          accion === "estado" || accion === "cancelar"
+            ? undefined
+            : email.trim(),
         cotizacion: firma,
       }),
     });
     const data = await res.json();
     if (!res.ok) {
+      if (accion === "yape" && res.status === 409) {
+        setAutorizar(false);
+        editar(0, { clave: claveDirecta() });
+        setError(data.error);
+        return;
+      }
       if (accion === "crear" && res.status === 409 && !actual)
         editar(0, { clave: crypto.randomUUID() });
       throw Error(data.error);
     }
+    if (accion === "disponibilidad") {
+      if (data?.disponible !== true)
+        throw Error("No se pudo confirmar la disponibilidad de Yape.");
+      setAutorizar(true);
+      return;
+    }
+    if (accion === "yape" && !data)
+      throw Error("Consulta el estado antes de repetir el pago.");
+    if (accion === "estado" && !data && esDirecto(actual?.clave)) {
+      setError(
+        "Sin reserva confirmada. Actualiza la deuda y revisa los movimientos antes de reintentar.",
+      );
+      return;
+    }
+    setAutorizar(false);
     setError("");
     if (data?.pago) {
-      await finalizar([data.pago]);
+      await finalizar([data.pago]).catch(() =>
+        setError("Pago registrado. Actualiza el préstamo para ver el saldo."),
+      );
       return;
     }
     if (data?.estado === "cancelada") {
@@ -131,16 +163,18 @@ export default function AbonoPrestamo({
       const info: Orden["diagnostico"] = data.diagnostico;
       setAviso(
         info
-          ? ["Orden: " + info.orden, ...info.intentos.map((t, i) =>
-              "Operación " + (i + 1) + ": " + t
-            ), "No se registró ningún abono."].join(". ")
+          ? [
+              "Orden: " + info.orden,
+              ...info.intentos.map((t, i) => "Operación " + (i + 1) + ": " + t),
+              "No se registró ningún abono.",
+            ].join(". ")
           : "Orden cerrada sin abono registrado.",
       );
       return;
     }
     if (data) setActual(data);
   }
-  async function ejecutar(accion: string) {
+  async function ejecutar(accion: string, datos?: DatosYape) {
     if (bloqueo.current) return;
     bloqueo.current = true;
     setBusy(true);
@@ -150,7 +184,7 @@ export default function AbonoPrestamo({
     }
     setCancelando(accion === "cancelar");
     try {
-      if (accion !== "manual") await mp(accion);
+      if (accion !== "manual") await mp(accion, datos);
       else {
         const { data, error } = await (
           await clienteAcciones()
@@ -167,6 +201,22 @@ export default function AbonoPrestamo({
         await finalizar(data);
       }
     } catch (e) {
+      if (accion === "yape") {
+        setAutorizar(false);
+        setActual(
+          (prev) =>
+            prev || {
+              estado: "pendiente",
+              clave: lineas[0].clave,
+              grupo,
+              importe: total / 100,
+            },
+        );
+        setError(
+          "No se recibió confirmación. Consulta el estado antes de volver a cobrar.",
+        );
+        return;
+      }
       setError(
         e instanceof Error
           ? e.message
@@ -179,7 +229,12 @@ export default function AbonoPrestamo({
     }
   }
   useEffect(() => {
-    if (!actual?.enlace || actual.estado !== "pendiente") return;
+    if (
+      !actual ||
+      (!actual.enlace && !esDirecto(actual.clave)) ||
+      actual.estado !== "pendiente"
+    )
+      return;
     const id = setInterval(() => {
       if (!document.hidden) void ejecutar("estado");
     }, 6500);
@@ -236,14 +291,44 @@ export default function AbonoPrestamo({
           {error}
         </p>
       )}
-      {prueba && !actual ? (
-        <YapePrueba prestamo={prestamo} saldo={saldo} volver={() => setPrueba(false)} />
+      {autorizar && !actual ? (
+        <YapeDirecto
+          importe={total / 100}
+          volver={() => setAutorizar(false)}
+          enviar={(datos) => ejecutar("yape", datos)}
+        />
+      ) : prueba && !actual ? (
+        <YapePrueba
+          prestamo={prestamo}
+          saldo={saldo}
+          volver={() => setPrueba(false)}
+        />
       ) : actual?.estado === "ocupada" ? (
         <p>Otro asesor tiene una orden en curso.</p>
       ) : actual?.estado === "revisar" ? (
         <p>
           Orden en revisión. Verifica el movimiento antes de volver a cobrar.
         </p>
+      ) : actual && esDirecto(actual.clave) ? (
+        <div style={{ overflowWrap: "anywhere" }}>
+          <h3>Yape directo · {money(actual.importe)}</h3>
+          <p role="status">
+            {actual.diagnostico?.orden ||
+              "Esperando confirmación de Mercado Pago…"}{" "}
+            No repitas el pago.
+          </p>
+          <p className="page-subtitle">
+            Referencia: {actual.orden || actual.clave}
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            className="btn btn-secondary"
+            onClick={() => void ejecutar("estado")}
+          >
+            Consultar pago
+          </button>
+        </div>
       ) : actual?.enlace ? (
         <div
           style={{
@@ -270,12 +355,16 @@ export default function AbonoPrestamo({
             <div>
               {actual.diagnostico.intentos.length ? (
                 actual.diagnostico.intentos.map((texto, i) => (
-                  <p key={i}>Operación {i + 1}: {texto}</p>
+                  <p key={i}>
+                    Operación {i + 1}: {texto}
+                  </p>
                 ))
               ) : (
                 <p>Mercado Pago aún no informa intentos de pago.</p>
               )}
-              <small>Sin abono confirmado. Si hubo un débito, no vuelvas a cobrar.</small>
+              <small>
+                Sin abono confirmado. Si hubo un débito, no vuelvas a cobrar.
+              </small>
             </div>
           )}
           <div
@@ -317,8 +406,10 @@ export default function AbonoPrestamo({
             onSubmit={(e) => {
               e.preventDefault();
               if (prueba) return;
-              if (qr || (valido && confirmado))
-                void ejecutar(qr ? "crear" : "manual");
+              if (directo && !actual) {
+                if (valido && !simulado) void ejecutar("disponibilidad");
+              } else if (digital || (valido && confirmado))
+                void ejecutar(digital ? "crear" : "manual");
             }}
           >
             <fieldset
@@ -326,9 +417,9 @@ export default function AbonoPrestamo({
               style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
             >
               <p className="page-subtitle">
-                Puedes combinar medios. Para incluir Yape, cobra cada QR por
-                separado y continúa aquí con el saldo restante. Se aplica
-                primero a la cuota más antigua.
+                Puedes combinar medios. Registra cada pago digital por separado
+                y continúa con el saldo restante. Se aplica primero a la cuota
+                más antigua.
               </p>
               {actual ? (
                 <p>
@@ -350,19 +441,34 @@ export default function AbonoPrestamo({
                         onChange={(e) =>
                           e.target.value === "prueba"
                             ? setPrueba(true)
-                            : editar(i, { medio: e.target.value, referencia: "" })
+                            : editar(i, {
+                                medio: e.target.value,
+                                referencia: "",
+                                clave:
+                                  e.target.value === "yape"
+                                    ? claveDirecta()
+                                    : crypto.randomUUID(),
+                              })
                         }
                       >
                         <option value="efectivo">Efectivo</option>
                         {lineas.length === 1 && (
-                          <option value="prueba">Yape directo · Solo pruebas</option>
+                          <>
+                            <option value="yape" disabled={simulado}>
+                              Yape directo · Pago real
+                              {simulado ? " · requiere fecha real" : ""}
+                            </option>
+                            <option value="prueba">
+                              Yape directo · Solo pruebas
+                            </option>
+                          </>
                         )}
                         <option value="transferencia">
                           Transferencia · revisión manual
                         </option>
                         {lineas.length === 1 && (
                           <option value="mp" disabled={simulado}>
-                            Yape / Mercado Pago
+                            QR / Mercado Pago
                             {simulado ? " · requiere fecha real" : ""}
                           </option>
                         )}
@@ -413,7 +519,7 @@ export default function AbonoPrestamo({
                   </div>
                 ))
               )}
-              {qr ? (
+              {digital ? (
                 <label className="form-group">
                   Correo del pagador
                   <input
@@ -460,14 +566,16 @@ export default function AbonoPrestamo({
                 <button
                   className="btn btn-primary"
                   disabled={
-                    busy || (!actual && !valido) || (!qr && !confirmado)
+                    busy || (!actual && !valido) || (!digital && !confirmado)
                   }
                 >
                   {busy
                     ? "Procesando…"
-                    : qr
-                      ? "Generar QR de pago"
-                      : "Confirmar cobro"}
+                    : directo
+                      ? "Continuar con Yape"
+                      : digital
+                        ? "Generar QR de pago"
+                        : "Confirmar cobro"}
                 </button>
               </div>
             </fieldset>
