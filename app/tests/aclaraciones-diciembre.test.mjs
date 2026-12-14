@@ -197,6 +197,18 @@ try {
   await comparar('99771001',users.chimbote);await comparar('99771012');
   await comparar('PR-'+loan.slice(0,8));await comparar('99771003');
  }
+ await db.exec(sql('20261214030000_busqueda_con_vigentes.sql'));
+ const ampliar=doc=>call('final_cartera_con_vigentes',{p_busqueda:doc},users.chimbote);
+ await move('2027-01-01');
+ assert.deepEqual(await listar('99771001'),[]);
+ assert.deepEqual((await ampliar('99771001'))[0].cuotas_visibles.map(q=>q.numero_cuota),[1]);
+ await comparar();
+ await move('2027-02-01');
+ await comparar('99771001');
+ assert.deepEqual((await ampliar('PR-'+loan.slice(0,8)))[0].cuotas_visibles.map(q=>q.numero_cuota),[1,2]);
+ await move('2028-01-05');
+ assert.deepEqual(await ampliar('99771001'),await listar('99771001',users.chimbote));
+ await move('2032-01-01');
  const {cuotas,...web}=await detail(loan);
  assert.equal(cuotas.length,web.resumen.cuotas.length);
  assert.deepEqual(await call('final_detalle_web',{p_id:loan}),web);

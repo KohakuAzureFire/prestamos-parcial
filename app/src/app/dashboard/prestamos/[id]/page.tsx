@@ -17,16 +17,16 @@ export default async function Detalle({params,searchParams}:{params:Promise<{id:
  <div className="summary-grid">{[['Capital pendiente',p.resumen.capital_pendiente],['Mora pendiente',p.resumen.mora_pendiente],['Deuda total',p.resumen.deuda_pendiente]].map(([label,v])=><div className="stat-card capital-card" key={label}><div><span className="stat-label">{label}</span><strong className="stat-value">{money(Number(v))}</strong></div></div>)}</div>
  <section className="card schedule-card final-schedule">
   <div className="section-heading"><h2>Cuotas y pagos</h2><span className="badge badge-info">Cada 30 días</span></div>
-  <div className="table-wrapper"><table>
-   <thead><tr><th>Cuota</th><th>Vencimiento</th><th>Importe original</th><th>Mora generada</th><th>Total abonado</th><th>Saldo a pagar</th><th>Estado</th></tr></thead>
+  <div className="table-wrapper"><table className="installments">
+   <thead><tr><th>Cuota</th><th>Vencimiento</th><th>Importe original</th><th>Mora generada</th><th className="paid-total">Total abonado</th><th>Saldo a pagar</th><th>Estado</th></tr></thead>
    <tbody>{p.resumen.cuotas.map(q=>{
     const historial=p.historial_cuotas[q.id];
     // Sumar los importes liquidados y lo que sigue pendiente evita diferencias de redondeo entre abonos.
     const mora=historial.mora_pagada+q.mora_pendiente;
     return <tr key={q.id}>
      <td>{q.numero_cuota}</td><td>{fechaCorta(q.fecha_vencimiento)}</td>
-     <td>{money(q.cuota_total)}</td><td>{money(mora)}</td>
-     <td>{money(historial.abonado)}</td><td><strong>{money(q.pendiente)}</strong></td>
+     <td>{money(q.cuota_total)}</td><td>{mora ? money(mora) : '—'}</td>
+     <td className="paid-total">{historial.abonado ? money(historial.abonado) : '—'}</td><td className="due-total"><strong>{money(q.pendiente)}</strong></td>
      <td><EstadoCuota cuota={q} parcial={!q.pagada && historial.abonado>0}/></td>
     </tr>;
    })}</tbody>
