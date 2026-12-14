@@ -63,7 +63,7 @@ export default function AbonoPrestamo({
   const [firma, setFirma] = useState(cotizacion);
   const [primero, setPrimero] = useState("");
   const [recibo, setRecibo] = useState("");
-  const [destino, setDestino] = useState("");
+  const [digitalConfirmado, setDigitalConfirmado] = useState(false);
   const [entrega, setEntrega] = useState("");
   const [email, setEmail] = useState("");
   const [aviso, setAviso] = useState("");
@@ -74,6 +74,11 @@ export default function AbonoPrestamo({
   const bloqueo = useRef(false);
   const directo = lineas[0].medio === "yape";
   const digital = directo || lineas[0].medio === "mp" || !!actual;
+  const requiereCorreo = digitalConfirmado || !!actual ||
+    lineas.some(l => l.medio === "yape" || l.medio === "mp");
+  const correoValido = email.trim()
+    ? /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(email.trim())
+    : !requiereCorreo;
   const total = lineas.reduce((s, l) => s + cent(l.importe), 0);
   const [fecha, setFecha] = useState(inicial);
   const [bloqueado, setBloqueado] = useState(judicial);
@@ -87,7 +92,6 @@ export default function AbonoPrestamo({
   useBorradorGuard(!busy && (!actual || lineas.length > 1) && lineas.some((l) => !!l.importe));
   function cambiar(filas: Linea[]) {
     setLineas(filas);
-    if (filas[0].clave !== lineas[0].clave) setEmail("");
     setConfirmado(false);
     setError("");
   }
@@ -103,15 +107,15 @@ export default function AbonoPrestamo({
       setPrimero("");
       setGrupo(crypto.randomUUID());
       cambiar([nueva()]);
-      setDestino("");
+      setDigitalConfirmado(false);
       setEmail("");
       setEntrega("");
       setAviso("");
-      if(correoActivo && destino.trim()){
+      if(correoActivo && email.trim()){
         try {
           const r=await fetch("/api/comprobante",{
             method:"POST",headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({pago:data.id,correo:destino.trim()})
+            body:JSON.stringify({pago:data.id,correo:email.trim()})
           });
           if(!r.ok) throw Error();
           setEntrega("Correo aceptado para envío.");
@@ -124,6 +128,10 @@ export default function AbonoPrestamo({
     }
   }
   async function terminar() {
+    if (email.trim() && !correoValido) {
+      setError("Revisa el correo del pagador antes de cerrar.");
+      return;
+    }
     if(!primero || actual || bloqueo.current || !confirm("¿Cerrar con lo ya cobrado y descartar las filas pendientes?")) return;
     bloqueo.current=true;
     setBusy(true);
@@ -135,7 +143,7 @@ export default function AbonoPrestamo({
     setRecibo("");
     setActual(null);
     cambiar(lineas.length > 1 ? lineas.slice(1) : [nueva()]);
-    setEmail("");
+    if (digital) setDigitalConfirmado(true);
     setSaldo(0);
     if(lineas.length === 1) await cerrar(id);
     const { data } = await (
@@ -206,7 +214,6 @@ export default function AbonoPrestamo({
     if (data?.estado === "cancelada") {
       setActual(null);
       editar(0, { clave: directo ? claveDirecta() : crypto.randomUUID() });
-      setEmail("");
       const info: Orden["diagnostico"] = data.diagnostico;
       setAviso(
         info
@@ -467,7 +474,7 @@ export default function AbonoPrestamo({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (prueba || (!actual && !valido)) return;
+              if (prueba || !correoValido || (!actual && !valido)) return;
               if (directo && !actual) {
                 if (valido && !simulado) void ejecutar("disponibilidad");
               } else if (digital || (valido && confirmado))
@@ -573,37 +580,35 @@ export default function AbonoPrestamo({
                   </p>
                 </>
               )}
-              {digital ? (
+              {(requiereCorreo || correoActivo) && (
                 <label className="form-group">
-                  Correo del pagador · Mercado Pago
+                  Correo electrónico del pagador{!requiereCorreo && " (opcional)"}
                   <input
                     className="form-input"
                     type="email"
-                    required
+                    required={requiereCorreo}
                     maxLength={254}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
+                  {email && !correoValido ? (
+                    <small className="form-error">Ingresa un correo válido.</small>
+                  ) : correoActivo && (
+                    <small>El comprobante PDF se enviará a este correo al cerrar la atención.</small>
+                  )}
                 </label>
-              ) : (
-                <>
-                  <label className="form-checkbox" style={{ marginBlock: 18 }}>
-                    <input
-                      type="checkbox"
-                      checked={confirmado}
-                      onChange={(e) => setConfirmado(e.target.checked)}
-                    />
-                    Confirmo que recibí {money(importeActual / 100)} en efectivo.
-                  </label>
-                </>
               )}
-              {correoActivo ? (
-                <label className="form-group">
-                  Correo para recibir el PDF al cerrar la atención (opcional)
-                  <input className="form-input" type="email" value={destino} maxLength={254}
-                    onChange={e=>setDestino(e.target.value)} />
+              {!digital && (
+                <label className="form-checkbox" style={{ marginBlock: 18 }}>
+                  <input
+                    type="checkbox"
+                    checked={confirmado}
+                    onChange={(e) => setConfirmado(e.target.checked)}
+                  />
+                  Confirmo que recibí {money(importeActual / 100)} en efectivo.
                 </label>
-              ) : (
+              )}
+              {!correoActivo && (
                 <p className="page-subtitle">PDF disponible al cerrar la atención. Envío por correo sin configurar.</p>
               )}
               {!actual && (
@@ -620,7 +625,7 @@ export default function AbonoPrestamo({
                 <button
                   className="btn btn-primary"
                   disabled={
-                    busy || (!actual && !valido) || (!digital && !confirmado)
+                    busy || !correoValido || (!actual && !valido) || (!digital && !confirmado)
                   }
                 >
                   {busy

@@ -133,7 +133,7 @@ Aplicar `20261214203000_comprobante_atencion.sql` después de la migración de c
 
 El estado del cliente considera todos sus préstamos, dando prioridad a Judicial y luego a Moroso. El detalle muestra además el estado del préstamo consultado y la situación de cada cuota por separado.
 
-Para activar el envío opcional de PDF en Vercel, configurar `BREVO_API_KEY` y `COMPROBANTES_FROM` (solo la dirección del remitente verificado en Brevo) en el servidor y volver a desplegar. El asesor indica un único destinatario para toda la atención. El correo del pagador se usa por separado en Mercado Pago. Hay un intento de envío al cerrar desde caja, con descarga disponible si falla. El cierre recuperado desde el historial solo emite el documento. No se guarda el destinatario en la base.
+Para activar el envío opcional de PDF en Vercel, configurar `BREVO_API_KEY` y `COMPROBANTES_FROM` (solo la dirección del remitente verificado en Brevo) en el servidor y volver a desplegar. El correo del pagador se conserva durante la atención y se utiliza para el pago digital y el envío del PDF. Es obligatorio si hay algún medio digital y opcional si solo se cobra en efectivo. Hay un intento de envío al cerrar desde caja, con descarga disponible si falla. El cierre recuperado desde el historial solo emite el documento. No se guarda el destinatario en la base.
 
 
 Con la migración `20261214033000_folios_pago.sql`, los cobros con boleta (B001, ticket de 80 mm) y factura (F001, A4) tienen correlativos independientes. Las reimpresiones conservan el número asignado al registrar el pago. Los pagos previos con comprobante se numeran por registro dentro de cada serie. La numeración es interna y no tiene valor tributario.
