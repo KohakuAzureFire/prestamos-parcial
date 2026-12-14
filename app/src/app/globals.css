@@ -215,7 +215,7 @@ h1{font-size:32px!important;font-weight:750!important;letter-spacing:-.045em!imp
 .identity-correction svg{width:16px;height:16px;flex-shrink:0}
 .identity-correction:hover{background:#f0f5f9;color:#173655}
 .identity-correction:focus-visible{outline:2px solid var(--primary,#009eac);outline-offset:3px}
-@media(max-width:640px){.identity-correction{padding-left:0}}.loan-color-legend{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0;font-size:.85rem}.loan-color-legend span{padding:7px 11px;border-radius:6px;border:1px solid currentColor}.legend-rojo,.loan-color-rojo td{color:#a41d16!important;background:#fff0ee!important}.legend-verde,.loan-color-verde td{color:#126434!important;background:#eaf8ed!important}.legend-amarillo,.loan-color-amarillo td{color:#775000!important;background:#fff3b0!important}.cartera-table td small{display:block;font-size:.78rem;margin-top:4px}.cartera-table tr[class*="loan-color-"] td:first-child{border-left:4px solid currentColor}.final-payment-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.final-payment-grid .full-width{grid-column:1/-1}@media(max-width:600px){.final-payment-grid{grid-template-columns:1fr}.final-payment-grid .full-width{grid-column:auto}.loan-color-legend{gap:8px}}
+@media(max-width:640px){.identity-correction{padding-left:0}}.loan-color-legend{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0;font-size:.85rem}.loan-color-legend span{padding:7px 11px;border-radius:6px;border:1px solid currentColor}.cartera-table td small{display:block;font-size:.78rem;margin-top:4px}.final-payment-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.final-payment-grid .full-width{grid-column:1/-1}@media(max-width:600px){.final-payment-grid{grid-template-columns:1fr}.final-payment-grid .full-width{grid-column:auto}.loan-color-legend{gap:8px}}
 .simple-loan-search{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}.simple-loan-search>.form-group{flex:1;min-width:220px;margin:0}.simple-loan-search>.action-group{width:auto}.test-clock{position:relative}.test-clock summary{cursor:pointer;color:#087780;font-size:12px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;white-space:nowrap}.test-clock-active summary{border-color:#b88616;background:#fff8e6;color:#775000}.test-clock-popover{position:absolute;right:0;top:calc(100% + 10px);width:min(284px,calc(100vw - 32px));padding:12px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 40px #10294726;z-index:100}
 .test-clock-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 .test-clock-form label,.test-clock-form .identity-correction{grid-column:1/-1;font-size:12px;text-align:left}
@@ -223,7 +223,7 @@ h1{font-size:32px!important;font-weight:750!important;letter-spacing:-.045em!imp
 .test-clock-form .form-input,.test-clock-form .btn{min-width:0;min-height:36px;height:36px;font-size:13px;padding:6px 10px}
 .test-clock-popover .cleanup-open{display:block;width:100%;border-top:1px solid var(--border);margin-top:10px;padding:10px 0 0;text-align:left;color:#a41d16;font-size:12px;cursor:pointer}
 .cleanup-open:hover{text-decoration:underline}
-.receipt-list article>small{display:block;margin-bottom:8px}.topbar-tests{display:flex;align-items:center;gap:8px}.cleanup-dialog{margin:auto;max-width:520px;width:calc(100vw - 32px);max-height:85vh;overflow:auto;border:1px solid var(--border);border-radius:12px;padding:26px;color:var(--text-primary);box-shadow:0 20px 70px #0003}.cleanup-dialog::backdrop{background:#10294780}.cleanup-dialog h2{margin-bottom:16px}.cleanup-dialog p{margin:12px 0;line-height:1.5}.cleanup-dialog .action-group{margin-top:20px}.cleanup-result{position:fixed;bottom:20px;right:20px;max-width:400px;background:#eaf8ed;color:#126434;padding:16px;border:1px solid #126434;border-radius:8px;z-index:110}.quick-agencies{border-top:1px solid var(--border);margin-top:22px;padding-top:18px}.quick-agencies p{font-size:13px;margin-bottom:12px}.quick-agencies>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quick-agencies button:last-child{grid-column:1/-1}.cuota-status{display:inline-block;border:1px solid currentColor;border-radius:999px;font-size:11px;padding:4px 9px;white-space:nowrap}.status-rojo{color:#a41d16}.status-amarillo{color:#775000}.status-verde{color:#126434}.status-negro{color:#111}@media(max-width:1450px){.app-topbar{flex-wrap:wrap;height:auto;min-height:76px;padding-block:10px;gap:10px 16px}.topbar-tests{margin-left:auto}}@media(max-width:600px){.simple-loan-search>.form-group,.simple-loan-search>.action-group{width:100%;max-width:none}.test-clock-popover{max-height:55dvh;overflow:auto}.cleanup-result{max-width:calc(100vw - 40px)}.cleanup-dialog{padding:20px}.cleanup-dialog .action-group{flex-direction:column}}
+.receipt-list article>small{display:block;margin-bottom:8px}.topbar-tests{display:flex;align-items:center;gap:8px}.cleanup-dialog{margin:auto;max-width:520px;width:calc(100vw - 32px);max-height:85vh;overflow:auto;border:1px solid var(--border);border-radius:12px;padding:26px;color:var(--text-primary);box-shadow:0 20px 70px #0003}.cleanup-dialog::backdrop{background:#10294780}.cleanup-dialog h2{margin-bottom:16px}.cleanup-dialog p{margin:12px 0;line-height:1.5}.cleanup-dialog .action-group{margin-top:20px}.cleanup-result{position:fixed;bottom:20px;right:20px;max-width:400px;background:#eaf8ed;color:#126434;padding:16px;border:1px solid #126434;border-radius:8px;z-index:110}.quick-agencies{border-top:1px solid var(--border);margin-top:22px;padding-top:18px}.quick-agencies p{font-size:13px;margin-bottom:12px}.quick-agencies>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quick-agencies button:last-child{grid-column:1/-1}@media(max-width:1450px){.app-topbar{flex-wrap:wrap;height:auto;min-height:76px;padding-block:10px;gap:10px 16px}.topbar-tests{margin-left:auto}}@media(max-width:600px){.simple-loan-search>.form-group,.simple-loan-search>.action-group{width:100%;max-width:none}.test-clock-popover{max-height:55dvh;overflow:auto}.cleanup-result{max-width:calc(100vw - 40px)}.cleanup-dialog{padding:20px}.cleanup-dialog .action-group{flex-direction:column}}
 
 /* Acciones separadas del contenido y confirmación sin cupo. */
 .loan-page>.loan-actions{margin-top:24px;padding-top:8px;gap:16px}
@@ -237,21 +237,31 @@ h1{font-size:32px!important;font-weight:750!important;letter-spacing:-.045em!imp
 .dashboard-loading .card div:first-child{width:35%}
 .final-schedule .cuota-status~small{display:block;margin-top:4px}
 
-.cartera-table tbody + tbody tr:first-child td { border-top: 2px solid #8299ae; }
+.cartera-table tbody + tbody tr:first-child td { border-top: 4px solid #8299ae; }
 .installments :is(th,td):nth-child(n+3):nth-child(-n+6) { text-align: right; font-variant-numeric: tabular-nums; }
 .installments th.paid-total { background: #dbeafe; color: #164583; }
 .installments tbody td.paid-total { background: #eff6ff; color: #1555a0; font-weight: 700; }
 .installments tbody td.due-total { color: #111827; }
 
-.legend-blanco, .cartera-table .loan-color-blanco td, .status-blanco {
-  background: #fff;
-  color: #19324e;
-}
-.legend-negro, .cartera-table .loan-color-negro td, .cuota-status.status-negro {
-  background: #111;
-  color: #fff;
-}
-.cartera-table .loan-color-negro td:first-child { border-left-color: #111; }
-.cartera-table .loan-color-negro td small { color: inherit; }
-.cartera-table .loan-color-negro .btn-secondary { color: #075b9e; }
 .judicial-note { font-weight: 600; }
+
+.legend-rojo, .status-rojo, .loan-color-rojo { --tone: #bc2424; }
+.legend-verde, .status-verde, .loan-color-verde { --tone: #117344; }
+.legend-amarillo, .status-amarillo, .loan-color-amarillo { --tone: #ffda47; --ink: #191c20; }
+.legend-negro, .status-negro, .loan-color-negro { --tone: #111; }
+.legend-blanco, .status-blanco, .loan-color-blanco { --tone: #fff; --ink: #111; --edge: #9aaabb; }
+.cuota-status, .loan-color-legend span {
+  display: inline-block;
+  background: var(--tone);
+  color: var(--ink, white);
+  border: 1px solid var(--edge,var(--tone));
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 5px 11px;
+  white-space: nowrap;
+}
+.cartera-table tbody td { background: white; color: #141c27; }
+.cartera-table tbody td:first-child { border-left: 4px solid var(--edge,var(--tone)); }
+.cartera-table tbody td:nth-child(8) { min-width: 185px; }
+.cartera-table td small, .final-schedule td small { color: #465569; }

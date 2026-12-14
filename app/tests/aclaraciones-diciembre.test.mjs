@@ -279,10 +279,17 @@ try {
  await assert.rejects(limpiar(),/Mercado Pago/);
  assert.equal((await detail(real)).pagos.length,1);
  await db.exec(sql('20261213233000_limpieza_selectiva.sql'));
+ const original=await call('final_constancia',{p_pago:recibo.pago});
+ await db.exec('begin;'+sql('20261214033000_folios_pago.sql')+'commit;');
+ const imprimir=id=>call('constancia_numerada',{p_pago:id});
+ assert.deepEqual(await imprimir(recibo.pago),{...original,folio:'B001-00000001'});
+ await assert.rejects(call('constancia_numerada',{p_pago:recibo.pago},users.chimbote),/agencia/);
  const otro=await make('98765002',dia,4);
  const solo=await make('98765003',dia,3);
  const parcial=await make('98765004',dia,4);
- await pay(parcial,0.01);
+ const abonoNuevo=await pay(parcial,0.01);
+ assert.equal((await imprimir(abonoNuevo)).folio,'B001-00000002');
+ assert.equal((await imprimir(recibo.pago)).folio,'B001-00000001');
  const reservado=await make('98765005',dia,2);
  await mp('crear',{clave:randomUUID(),prestamo:reservado,cotizacion:(await detail(reservado)).cotizacion});
  const antesPago=await detail(parcial),antesReal=await detail(real);

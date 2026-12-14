@@ -12,7 +12,7 @@ export default async function Recibo({
 }) {
   const { id } = await params;
   const s = await createClient();
-  const { data, error } = await s.rpc("final_constancia", { p_pago: id });
+  const { data, error } = await s.rpc("constancia_numerada", { p_pago: id });
   if (error || !data) notFound();
   const p = data as Constancia;
   return (
@@ -28,7 +28,7 @@ export default async function Recibo({
         <div>
           <h1>
             {p.comprobante
-              ? p.comprobante + " de pago · Uso académico"
+              ? p.comprobante + " electrónica · " + p.folio
               : "Constancia de pago"}
           </h1>
           <p>
@@ -105,7 +105,7 @@ export default async function Recibo({
                 <th>Cuota</th>
                 <th>Importe</th>
                 <th>Capital</th>
-                <th>Interés original</th>
+                <th>Interés abonado</th>
                 <th>Mora</th>
               </tr>
             </thead>
