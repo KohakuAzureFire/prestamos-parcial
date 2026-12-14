@@ -135,7 +135,7 @@ Comprueba que la aplicación admite Checkout API con Orders. Copia la Public Key
 En Vercel guarda ambas para el entorno que vas a probar y vuelve a desplegar.
 No cambies las variables del QR existente. No publiques las claves en Git.
 
-En un préstamo con saldo y sin cobros en curso, abre **Registrar pago → Medio de pago → Yape directo · Solo pruebas**.
+Solo en desarrollo local con `npm run dev`, en un préstamo con saldo y sin cobros en curso, abre **Registrar pago → Medio de pago → Yape directo · Solo pruebas**.
 Ingresa un importe dentro del saldo. Usa 111111111 para aprobación o 111111113 para fondos insuficientes.
 El servidor usa el código ficticio 123456 y genera un token nuevo por intento.
 El resultado muestra la orden y, si se acredita, el saldo proyectado. Cada prueba parte
@@ -154,7 +154,7 @@ a esa aplicación y que está suscrita a notificaciones de Orders en
 pero no acredita autorización para recaudar cuotas o realizar demostraciones.
 La clave pública se incorpora al compilar. Al cambiarla hay que volver a desplegar.
 
-1. Usar la fecha real y seleccionar **Registrar pago → Yape directo · Pago real**.
+1. Usar la fecha real y seleccionar **Registrar pago → Yape**.
 2. Indicar el importe y correo del pagador. Al continuar, el servidor consulta el
    catálogo y los límites de Yape sin generar un cobro.
 3. El titular ingresa personalmente su celular y el código de aprobación en el formulario

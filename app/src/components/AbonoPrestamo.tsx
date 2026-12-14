@@ -417,9 +417,9 @@ export default function AbonoPrestamo({
               style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
             >
               <p className="page-subtitle">
-                Puedes combinar medios. Registra cada pago digital por separado
-                y continúa con el saldo restante. Se aplica primero a la cuota
-                más antigua.
+                Cada abono genera un comprobante y se aplica primero a la cuota
+                más antigua. Puedes combinar medios y registrar cada pago digital
+                por separado.
               </p>
               {actual ? (
                 <p>
@@ -455,20 +455,22 @@ export default function AbonoPrestamo({
                         {lineas.length === 1 && (
                           <>
                             <option value="yape" disabled={simulado}>
-                              Yape directo · Pago real
+                              Yape
                               {simulado ? " · requiere fecha real" : ""}
                             </option>
-                            <option value="prueba">
-                              Yape directo · Solo pruebas
-                            </option>
+                            {process.env.NODE_ENV === "development" && (
+                              <option value="prueba">
+                                Yape directo · Solo pruebas
+                              </option>
+                            )}
                           </>
                         )}
                         <option value="transferencia">
-                          Transferencia · revisión manual
+                          Transferencia bancaria
                         </option>
                         {lineas.length === 1 && (
                           <option value="mp" disabled={simulado}>
-                            QR / Mercado Pago
+                            Mercado Pago (QR)
                             {simulado ? " · requiere fecha real" : ""}
                           </option>
                         )}

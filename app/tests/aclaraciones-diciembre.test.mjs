@@ -257,6 +257,19 @@ try {
  const post=await detail(cuenta);
  await assert.rejects(call('caja',{...args,p_cotizacion:post.cotizacion,p_lineas:JSON.stringify([{medio:'efectivo',importe:10,clave:randomUUID()},{medio:'transferencia',importe:15,clave:randomUUID(),referencia:'bcp-1234'}])}),/ya registrada/);
  assert.equal((await detail(cuenta)).cotizacion,post.cotizacion);
+ const varias=await make('98765006','2035-01-01',3);
+ const ficha=await detail(varias);
+ const importeTotal=ficha.resumen.deuda_pendiente;
+ const operaciones=await call('caja',{
+  p_prestamo:varias, p_grupo:randomUUID(), p_cotizacion:ficha.cotizacion,
+  p_lineas:JSON.stringify([{medio:'efectivo',importe:importeTotal,clave:randomUUID()}])
+ });
+ assert.equal(operaciones.length,1);
+ const boleta=await call('final_constancia',{p_pago:operaciones[0]});
+ assert.equal(boleta.cuotas.length,3);
+ assert.equal(boleta.importe,importeTotal);
+ assert.equal(boleta.cuotas.reduce((s,c)=>s+Math.round(c.importe*100),0),Math.round(importeTotal*100));
+ console.log('PASS: un abono en efectivo genera una boleta por el total de tres cuotas');
  await db.exec(sql('20261213224500_limpieza_compatible_orders.sql'));
  const limpiar=async()=>call('final_limpiar_pruebas',{p_confirmacion:'LIMPIAR',p_revision:(await call('final_contexto_fecha')).revision});
  assert.ok((await limpiar()).eliminados.pagos>0);
