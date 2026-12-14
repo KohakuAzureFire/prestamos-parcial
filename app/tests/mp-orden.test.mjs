@@ -35,3 +35,15 @@ assert.match(limiteYape(metodos,0.01),/mínimo/);
 assert.equal(limiteYape(metodos,1),null);
 assert.equal(limiteYape([],0.01),null);
 assert.match(limiteYape(metodos,101),/máximo/);
+
+import {diagnostico} from '../src/lib/mpOrden.ts';
+assert.deepEqual(diagnostico(abierta), {orden:'Creada',intentos:[]});
+const rechazo=fallo.transactions.payments[0];
+const mixta={...abierta,transactions:{payments:[rechazo,{status:'processing',status_detail:'in_process'}]}};
+assert.equal(evaluar(mixta),null);
+assert.equal(cancelable(mixta),false);
+assert.deepEqual(diagnostico(mixta).intentos,['Yape · Fallida · Fondos insuficientes (insufficient_amount)','En proceso · Esperando confirmación (in_process)']);
+assert.equal(evaluar({...o,transactions:{payments:[rechazo,pago]}}).accion,'acreditar');
+assert.match(diagnostico({...fallo,status_detail:'high_risk'}).orden,/seguridad/);
+assert.deepEqual(diagnostico({...abierta,transactions:{payments:[{status:'failed',status_detail:'privado@example.com',payment_method:{id:'privado'}}]}}).intentos,['Fallida · Motivo no especificado']);
+console.log('PASS: diagnóstico por intento, datos privados y reintento aprobado');

@@ -15,6 +15,7 @@ type Orden = {
   grupo: string;
   enlace?: string;
   pago?: string;
+  diagnostico?: { orden: string; intentos: string[] };
 };
 type Linea = {
   clave: string;
@@ -116,6 +117,7 @@ export default function AbonoPrestamo({
         editar(0, { clave: crypto.randomUUID() });
       throw Error(data.error);
     }
+    setError("");
     if (data?.pago) {
       await finalizar([data.pago]);
       return;
@@ -124,15 +126,13 @@ export default function AbonoPrestamo({
       setActual(null);
       cambiar([nueva()]);
       setEmail("");
+      const info: Orden["diagnostico"] = data.diagnostico;
       setAviso(
-        data.motivo === "failed"
-          ? (data.detalle === "insufficient_amount"
-              ? "Saldo insuficiente. "
-              : "Mercado Pago rechazó el intento. ") +
-              "No se registró ningún abono. Elige otro medio o importe."
-          : data.motivo === "expired"
-            ? "El QR venció sin pago. Puedes generar otro."
-            : "Orden cancelada sin cobro. Puedes elegir otro medio de pago.",
+        info
+          ? ["Orden: " + info.orden, ...info.intentos.map((t, i) =>
+              "Operación " + (i + 1) + ": " + t
+            ), "No se registró ningún abono."].join(". ")
+          : "Orden cerrada sin abono registrado.",
       );
       return;
     }
@@ -258,8 +258,22 @@ export default function AbonoPrestamo({
           <p role="status">
             {cancelando
               ? "Verificando cancelación…"
-              : "Esperando confirmación de Mercado Pago…"}
+              : actual.diagnostico
+                ? "Orden: " + actual.diagnostico.orden
+                : "Esperando confirmación de Mercado Pago…"}
           </p>
+          {actual.diagnostico && (
+            <div>
+              {actual.diagnostico.intentos.length ? (
+                actual.diagnostico.intentos.map((texto, i) => (
+                  <p key={i}>Operación {i + 1}: {texto}</p>
+                ))
+              ) : (
+                <p>Mercado Pago aún no informa intentos de pago.</p>
+              )}
+              <small>Sin abono confirmado. Si hubo un débito, no vuelvas a cobrar.</small>
+            </div>
+          )}
           <div
             style={{
               display: "flex",

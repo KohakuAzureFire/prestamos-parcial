@@ -1,4 +1,4 @@
-import { evento, mercado, verificar } from "@/lib/mpServidor";
+import { detalleCierre, evento, mercado, verificar } from "@/lib/mpServidor";
 import { limiteYape } from "@/lib/mpOrden";
 import type { Orden } from "@/lib/mpOrden";
 
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
         return error("Actualiza el préstamo para ver la orden vigente.");
       if (actual.estado !== "pendiente") return Response.json(actual);
       if (!actual.orden) return error("Recupera la orden antes de cancelarla.");
-      const final = await verificar(actual.orden, actual);
+      const final = await verificar(actual.orden, { reserva: actual, accion });
       if (final?.clave === clave) return Response.json(final);
       return error(
         "Mercado Pago no confirmó la cancelación. Consulta el pago antes de volver a cobrar.",
@@ -32,8 +32,12 @@ export async function POST(req: Request) {
     if (accion === "estado") {
       const current = await evento({ accion, prestamo, clave }, true);
       if (current?.estado === "pendiente" && current.orden) {
-        const updated = await verificar(current.orden);
+        const updated = await verificar(current.orden, { reserva: current, accion });
         if (updated?.clave === current.clave) return Response.json(updated);
+      }
+      if (current?.estado === "cancelada" && current.orden && current.clave === clave) {
+        const diagnostico = await detalleCierre(current).catch(() => undefined);
+        return Response.json({ ...current, diagnostico });
       }
       return Response.json(current);
     }

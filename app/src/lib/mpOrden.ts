@@ -142,3 +142,51 @@ export function limiteYape(medios: unknown, importe: number) {
     return "El máximo de Yape para esta cuenta es S/ " + max.toFixed(2) + ".";
   return null;
 }
+
+const detalles = new Map(Object.entries({
+  bad_filled_card_data: "Datos de tarjeta incorrectos",
+  invalid_card_token: "Token de tarjeta inválido o vencido",
+  high_risk: "Rechazo por seguridad",
+  rejected_by_issuer: "Rechazo del emisor",
+  required_call_for_authorize: "El banco requiere autorización",
+  max_attempts_exceeded: "Se alcanzó el límite de intentos",
+  card_disabled: "Tarjeta deshabilitada",
+  insufficient_amount: "Fondos insuficientes",
+  amount_limit_exceeded: "El importe supera el límite permitido",
+  invalid_installments: "Configuración de cuotas inválida",
+  processing_error: "Error de procesamiento",
+  pending_review_manual: "En revisión por Mercado Pago",
+  in_process: "Esperando confirmación",
+  waiting_capture: "Autorizado, pendiente de captura",
+  partially_refunded: "Reembolso parcial",
+}));
+
+function describir({ status, status_detail }: Pick<Orden, "status" | "status_detail">) {
+  const estado = new Map(Object.entries({
+    created: "Creada",
+    processing: "En proceso",
+    processed: "Procesada",
+    action_required: "Requiere acción",
+    rejected: "Rechazada",
+    failed: "Fallida",
+    canceled: "Cancelada",
+    cancelled: "Cancelada",
+    expired: "Vencida",
+    refunded: "Reembolsada",
+  })).get(status) ?? "Estado sin identificar";
+  const texto = detalles.get(status_detail);
+  if (texto) return estado + " · " + texto + " (" + status_detail + ")";
+  return ["failed", "rejected"].includes(status)
+    ? estado + " · Motivo no especificado"
+    : estado;
+}
+
+// Solo etiquetas conocidas: el objeto del proveedor puede incluir datos del pagador.
+export function diagnostico(o: Orden) {
+  return {
+    orden: describir(o),
+    intentos: (o.transactions?.payments ?? []).map((p) =>
+      (p.payment_method?.id === "yape" ? "Yape · " : "") + describir(p)
+    ),
+  };
+}

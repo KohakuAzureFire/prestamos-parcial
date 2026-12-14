@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { createClient as anon } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
-import { cancelable, evaluar, type Orden } from "./mpOrden";
+import { cancelable, diagnostico, evaluar, type Orden } from "./mpOrden";
 
 export async function evento(datos: Record<string, unknown>, sesion = false) {
   const secret = process.env.IDENTITY_SIGNING_SECRET;
@@ -58,40 +58,55 @@ type Reserva = {
   importe: number;
   orden: string;
 };
-export async function verificar(id: string, cancelar?: Reserva) {
+function validarReserva(o: Orden, reserva: Reserva) {
+  if (
+    o.id !== reserva.orden ||
+    o.external_reference !== reserva.clave ||
+    String(o.user_id) !== reserva.vendedor ||
+    o.currency !== "PEN" ||
+    Number(o.total_amount) !== Number(reserva.importe)
+  )
+    throw Error("Orden no vinculada.");
+}
+
+// Si el webhook ya cerró la reserva, recuperar el detalle sin volver a liquidarla.
+export async function detalleCierre(reserva: Reserva) {
+  const o = await consultar(reserva.orden);
+  validarReserva(o, reserva);
+  return diagnostico(o);
+}
+
+export async function verificar(id: string, solicitud?: {
+  reserva: Reserva;
+  accion: "estado" | "cancelar";
+}) {
   let o = await consultar(id);
-  if (cancelar) {
-    if (
-      o.external_reference !== cancelar.clave ||
-      String(o.user_id) !== cancelar.vendedor ||
-      o.currency !== "PEN" ||
-      Number(o.total_amount) !== Number(cancelar.importe)
-    )
-      throw Error("Orden no vinculada.");
-    if (cancelable(o)) {
+  if (solicitud) {
+    const { reserva, accion } = solicitud;
+    validarReserva(o, reserva);
+    if (accion === "cancelar" && cancelable(o)) {
       // Clave estable distinta de la de creación. La respuesta al POST no sustituye la consulta final.
       await mercado(
         "/" + id + "/cancel",
         undefined,
-        "cancel-" + cancelar.clave,
+        "cancel-" + reserva.clave,
       );
       o = await consultar(id);
-      if (
-        o.external_reference !== cancelar.clave ||
-        String(o.user_id) !== cancelar.vendedor
-      )
-        throw Error("Orden no vinculada.");
+      validarReserva(o, reserva);
     }
   }
   if (!/^[a-f0-9-]{36}$/i.test(o.external_reference)) return null;
   const cambio = evaluar(o);
-  if (!cambio) return null;
+  if (!cambio) {
+    if (solicitud?.accion !== "estado") return null;
+    return { ...solicitud.reserva, diagnostico: diagnostico(o) };
+  }
   const registro = await evento({
     ...cambio,
     orden: id,
     clave: o.external_reference,
   });
   return registro?.estado === "cancelada"
-    ? { ...registro, motivo: o.status, detalle: o.status_detail }
+    ? { ...registro, diagnostico: diagnostico(o) }
     : registro;
 }

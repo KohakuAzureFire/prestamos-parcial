@@ -124,3 +124,5 @@ En el QR, «Cancelar cobro» consulta la orden del asesor, solicita la cancelaci
 Con la migración `20261214033000_folios_pago.sql`, los cobros con boleta (B001, ticket de 80 mm) y factura (F001, A4) tienen correlativos independientes. Las reimpresiones conservan el número asignado al registrar el pago. Los pagos previos con comprobante se numeran por registro dentro de cada serie. La numeración es interna y no tiene valor tributario.
 
 Desde el historial de cobros se puede descargar o imprimir el PDF. El desglose corresponde únicamente al abono, con capital, interés y mora por cuota. La boleta omite la mora en cero. El QR abre el registro original y requiere acceso de asesor de la agencia de origen o de cobro.
+
+«Consultar pago» y la actualización automática muestran el estado de la orden y las operaciones que Mercado Pago devuelve en transactions.payments. Una orden abierta puede incluir intentos fallidos. Si no hay intentos o falta un motivo conocido, no se infiere la causa. La consulta no solicita la cancelación del QR.
