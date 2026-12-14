@@ -238,7 +238,6 @@ h1{font-size:32px!important;font-weight:750!important;letter-spacing:-.045em!imp
 .final-schedule .cuota-status~small{display:block;margin-top:4px}
 
 .cartera-table tbody + tbody tr:first-child td { border-top: 2px solid #8299ae; }
-.month-search { display: inline-block; margin-top: 8px; font-size: .875rem; color: #075b9e; text-decoration: underline; text-underline-offset: 3px; }
 .installments :is(th,td):nth-child(n+3):nth-child(-n+6) { text-align: right; font-variant-numeric: tabular-nums; }
 .installments th.paid-total { background: #dbeafe; color: #164583; }
 .installments tbody td.paid-total { background: #eff6ff; color: #1555a0; font-weight: 700; }

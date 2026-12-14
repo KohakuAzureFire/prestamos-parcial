@@ -89,7 +89,7 @@ Reemplazan funciones, sin escribir filas de negocio ni el reloj. Las consultas u
 
 Las cuotas ya liquidadas con el cálculo anterior permanecen pagadas. El cambio de precisión no reabre una cuota cuyo capital e interés fueron cubiertos por cobros confirmados, que se aplican después de la mora.
 
-El código funcional `3d1cb80` se integró en `main` y Vercel lo publicó en producción con estado `READY`, conservando https://prestamos-parcial.vercel.app. La búsqueda ordinaria muestra cuotas hasta la fecha activa inclusive; la judicial incluye futuras. Detalle e impresión conservan cronograma completo. El punto 4 sigue aplazado: se conserva la interfaz manual existente y se documenta el objetivo futuro de dinero real y confirmación automática.
+El código funcional `3d1cb80` se integró en `main` y Vercel lo publicó en producción con estado `READY`, conservando https://prestamos-parcial.vercel.app. La búsqueda por DNI, RUC o código muestra las cuotas hasta la fecha activa y las pendientes que vencen en el resto del mes. La judicial incluye todo el cronograma. Detalle e impresión conservan cronograma completo. El punto 4 sigue aplazado: se conserva la interfaz manual existente y se documenta el objetivo futuro de dinero real y confirmación automática.
 
 Ejecutar `npm run test:aclaraciones --prefix tests`, además de regresión, lint y build. Las suites históricas verifican sus migraciones respectivas; `aclaraciones-diciembre` verifica estas reglas nuevas.
 
