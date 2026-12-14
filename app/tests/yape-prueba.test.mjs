@@ -11,6 +11,8 @@ for (const datos of [
   null,
   { ...d, celular: "987654321" },
   { ...d, importe: "0.00" },
+  { ...d, importe: "0.99" },
+  { ...d, importe: "9.01" },
   { ...d, importe: "10.01" },
   { ...d, importe: "1.999" },
   { ...d, clave: "otra" },

@@ -193,3 +193,9 @@ y Supabase. La suite completa incluye la base efímera y las comprobaciones de c
 Tras aplicar `20261214213000_cobranza_judicial.sql`, el pase a judicial bloquea la caja ordinaria y la creación de órdenes digitales para ese préstamo. Las órdenes reservadas previamente admiten conciliación. Los otros préstamos mantienen su propio estado. Las consultas, el cronograma, el historial y los comprobantes siguen disponibles.
 
 La administración de la base autoriza individualmente al personal legal mediante el identificador de asesor en `private.personal_legal`. La tabla empieza vacía. Retirar esa autorización impide nuevas recuperaciones. El formulario exclusivo registra fondos ya recuperados, exige una referencia documental única por préstamo y emite un comprobante académico. La cancelación total actualiza el estado sin modificar los demás préstamos.
+
+## Importes mínimos en caja
+
+Aplicar `20261214235500_minimos_caja.sql` después de los abonos cronológicos. En efectivo se admiten múltiplos de S/ 0,10 desde S/ 0,10. Yape, tarjeta y código requieren al menos S/ 1,00 por operación y admiten dos decimales. El proveedor puede aplicar límites adicionales.
+
+Cada abono, incluso dentro de un pago híbrido, debe dejar la deuda en cero, en al menos S/ 1,00 o en un múltiplo de S/ 0,10 pagable en efectivo. Se valida el saldo del préstamo completo en el orden de cobro. Las sugerencias requieren selección explícita y nunca ajustan la deuda. Una orden digital previamente reservada sigue su conciliación original. Las recuperaciones judiciales documentadas se tramitan por separado.

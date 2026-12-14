@@ -454,4 +454,39 @@ try {
  assert.equal((await verSano()).estado_cliente,'Al día');
  assert.ok(await make('93715002','2032-01-01',6));
  console.log('PASS bloqueo judicial por cliente, préstamos independientes y rehabilitación');
+ await move(null);
+ const crearMinimo=async(documento,fecha)=>call('final_confirmar_prestamo',{
+   p_datos:{tipo:'dni',documento,nombres:'CLIENTE',apellidos:'PRUEBA MINIMOS',fecha_prestamo:fecha,
+     reloj_revision:(await call('final_contexto_fecha')).revision},
+   p_monto:10.75,p_meses:1,p_clave:randomUUID()});
+ const digitalMin=await crearMinimo('93715007',dia);
+ const fichaMin=await detail(digitalMin);
+ assert.equal(fichaMin.resumen.deuda_pendiente,10.99);
+ const datosMin={prestamo:digitalMin,clave:randomUUID(),grupo:randomUUID(),cotizacion:fichaMin.cotizacion,orden:'ORDMIN001'};
+ const previaMin=await crearMinimo('93715008',dia);
+ const antiguaMin={...datosMin,clave:randomUUID(),grupo:randomUUID(),prestamo:previaMin,importe:0.50,orden:'ORDMIN002',
+  cotizacion:(await detail(previaMin)).cotizacion};
+ await mp('crear',antiguaMin);
+ await mp('enlazar',{...antiguaMin,enlace:'https://www.mercadopago.com.pe/'});
+ await db.exec(sql('20261214235500_minimos_caja.sql'));
+ assert.ok((await mp('acreditar',{...antiguaMin,...conf,fecha:new Date().toISOString(),transaccion:'PAYMIN002'})).pago);
+ await assert.rejects(mp('crear',{...datosMin,importe:0.99}),/mínimo digital/);
+ await assert.rejects(mp('crear',{...datosMin,importe:10}),/Saldo insuficiente/);
+ const correctoMin={...datosMin,importe:10.49};
+ await mp('crear',correctoMin);
+ await mp('enlazar',{...correctoMin,enlace:'https://www.mercadopago.com.pe/'});
+ assert.ok((await mp('acreditar',{...correctoMin,...conf,fecha:new Date().toISOString(),transaccion:'PAYMIN001'})).pago);
+ assert.equal((await detail(digitalMin)).resumen.deuda_pendiente,0.50);
+ await move('2032-01-01');
+ const cajaMin=await crearMinimo('93715009','2032-01-01');
+ await assert.rejects(pay(cajaMin,0.01),/múltiplos/);
+ await assert.rejects(pay(cajaMin,1.11),/múltiplos/);
+ await assert.rejects(pay(cajaMin,10),/Saldo insuficiente/);
+ await assert.rejects(call('caja',{p_prestamo:cajaMin,p_grupo:randomUUID(),p_cotizacion:(await detail(cajaMin)).cotizacion,
+  p_lineas:JSON.stringify([0.1,9.9].map(importe=>({importe,medio:'efectivo',clave:randomUUID()})))}),/Saldo insuficiente/);
+ assert.equal((await detail(cajaMin)).resumen.deuda_pendiente,10.99);
+ await pay(cajaMin,0.1);
+ await pay(cajaMin,9.8);
+ assert.equal((await detail(cajaMin)).resumen.deuda_pendiente,1.09);
+ console.log('PASS mínimos, saldo cobrable, lote atómico y respeto de reservas previas');
 } finally {await db.close();}

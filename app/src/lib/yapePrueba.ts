@@ -18,8 +18,9 @@ export function intentoValido(d: Intento, saldo: number) {
     /^11111111[1-8]$/.test(d.celular) &&
     typeof d.importe === "string" &&
     /^\d{1,10}\.\d{2}$/.test(d.importe) &&
-    Number(d.importe) > 0 &&
-    Number(d.importe) <= saldo
+    Number(d.importe) >= 1 &&
+    Number(d.importe) <= saldo &&
+    (saldo - Number(d.importe) >= 1 || (Math.round(saldo*100)-Math.round(Number(d.importe)*100)) % 10 === 0)
   );
 }
 

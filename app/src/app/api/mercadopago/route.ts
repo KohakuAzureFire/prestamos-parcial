@@ -105,6 +105,8 @@ export async function POST(req: Request) {
     const monto = Number(importe).toFixed(2);
     // Comprobar límites solo en la primera creación; un reintento incierto no libera la reserva.
     const previa = await evento({ accion: "estado", prestamo, clave }, true);
+    if (!previa && Number(importe) < 1)
+      return error("El mínimo digital es S/ 1,00.");
     if (consulta && previa)
       return error("Actualiza el préstamo para consultar el cobro anterior.");
     if (directo && previa) {
@@ -233,7 +235,7 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     if (
-      /^(Préstamo en cobranza judicial|Atención cerrada|Reparto|Otra atención|Ya existe|Para un cobro|Saldo o importe|Sesión no disponible)/.test(
+      /^(El mínimo digital|Saldo insuficiente|Préstamo en cobranza judicial|Atención cerrada|Reparto|Otra atención|Ya existe|Para un cobro|Saldo o importe|Sesión no disponible)/.test(
         msg,
       )
     )

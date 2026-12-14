@@ -238,7 +238,7 @@ for (const [id, type, etiqueta] of [
   const previo = acreditaciones;
   reserva = null;
   const clave = crypto.randomUUID();
-  const importe = "0.50"; // inferior al mínimo simulado de Yape
+  const importe = "1.00";
   const operacion = { ...pago, amount: importe, paid_amount: importe, payment_method: {id,type} };
   actual = {
     ...o, external_reference: clave, total_amount: importe, status: "action_required",
@@ -246,6 +246,7 @@ for (const [id, type, etiqueta] of [
     transactions: { payments: [{ ...operacion, status: "processing", paid_amount: "0", status_detail: "in_process" }] },
   };
   const solicitud = { clave, importe, celular: undefined, token: undefined };
+  assert.equal((await enviar({...solicitud, importe:"0.99", accion:"crear"})).status,409);
   assert.equal((await (await enviar({...solicitud, accion:"crear"})).json()).estado,"pendiente");
   const pendiente = await (await enviar({...solicitud, accion:"estado"})).json();
   assert.ok(pendiente.diagnostico.intentos[0].startsWith(etiqueta));

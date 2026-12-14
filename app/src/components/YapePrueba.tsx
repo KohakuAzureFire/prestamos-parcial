@@ -1,4 +1,5 @@
 "use client";
+import { saldoCobrable } from "@/lib/reglasCaja";
 import { useRef, useState } from "react";
 import { formatImporte as money } from "@/lib/presentacion";
 
@@ -19,7 +20,7 @@ export default function YapePrueba({
   const [busy, esperar] = useState(false);
   const bloqueo = useRef(false);
   const centimos = Math.round(Number(importe) * 100);
-  const valido = centimos > 0 && centimos <= saldo;
+  const valido = centimos >= 100 && saldoCobrable(saldo - centimos);
   async function enviar() {
     if (bloqueo.current || !valido) return;
     bloqueo.current = true;
@@ -64,7 +65,7 @@ export default function YapePrueba({
       >
         <div className="final-payment-grid" style={{ marginBlock: 18 }}>
           <label className="form-group">
-            Importe (S/)
+            Importe (S/) · Mín. 1,00
             <input
               className="form-input"
               inputMode="decimal"
@@ -101,6 +102,9 @@ export default function YapePrueba({
             <input className="form-input" readOnly value="123456" />
           </label>
         </div>
+        {importe && !valido && centimos <= saldo && (
+          <p className="form-error">Revisa el mínimo de S/ 1,00 y el saldo que quedaría.</p>
+        )}
         {centimos > saldo && (
           <p className="form-error">Supera la deuda pendiente.</p>
         )}

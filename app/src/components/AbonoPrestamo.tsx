@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
+import { revisarCaja } from "@/lib/reglasCaja";
 import YapeDirecto from "./YapeDirecto";
 import { claveDirecta, esDirecto, type DatosYape } from "@/lib/yapeDirecto";
 import YapePrueba from "./YapePrueba";
@@ -83,12 +84,8 @@ export default function AbonoPrestamo({
   const [fecha, setFecha] = useState(inicial);
   const [bloqueado, setBloqueado] = useState(judicial);
   const importeActual = cent(lineas[0].importe);
-  const valido =
-    lineas.every(
-      (l) =>
-        /^\d{1,10}(\.\d{1,2})?$/.test(l.importe) &&
-        cent(l.importe) > 0,
-    ) && total <= saldo;
+  const problema = revisarCaja(saldo, lineas);
+  const valido = problema === null;
   useBorradorGuard(!busy && (!actual || lineas.length > 1) && lineas.some((l) => !!l.importe));
   function cambiar(filas: Linea[]) {
     setLineas(filas);
@@ -538,12 +535,17 @@ export default function AbonoPrestamo({
                       </select>
                     </label>
                     <label className="form-group">
-                      Importe (S/)
+                      Importe (S/) · {l.medio === "efectivo" ? "Mín. 0,10 · 1 decimal" : "Mín. 1,00 · 2 decimales"}
                       <input
                         required
                         className="form-input"
                         inputMode="decimal"
                         value={l.importe}
+                        aria-invalid={problema?.fila === i && !!problema.mensaje}
+                        onBlur={() => {
+                          if (l.medio === "efectivo" && /\.\d0$/.test(l.importe))
+                            editar(i, { importe: l.importe.slice(0, -1) });
+                        }}
                         onChange={(e) => {
                           const v = e.target.value.replace(",", ".");
                           if (/^\d{0,10}(\.\d{0,2})?$/.test(v) && v !== ".")
@@ -551,6 +553,17 @@ export default function AbonoPrestamo({
                         }}
                       />
                     </label>
+                    {problema?.fila === i && problema.mensaje && (
+                      <div style={{gridColumn:"1 / -1"}} role="status">
+                        <p className="form-error">{problema.mensaje}</p>
+                        {problema.sugerencias.map(n => (
+                          <button key={n} type="button" className="btn btn-secondary"
+                            onClick={() => editar(i, { importe: (n/100).toFixed(l.medio === "efectivo" ? 1 : 2) })}>
+                            Usar {money(n/100)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {lineas.length > 1 && (
                       <button
                         type="button"
