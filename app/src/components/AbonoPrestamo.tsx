@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-import { maximoMedio, minimoMedio, revisarCaja } from "@/lib/reglasCaja";
+import { minimoMedio, revisarCaja } from "@/lib/reglasCaja";
 import { claveTarjeta, esTarjeta } from "@/lib/canalTarjeta";
 import { claveTransferencia, esTransferencia } from "@/lib/canalTransferencia";
 import YapeDirecto from "./YapeDirecto";
@@ -585,7 +585,6 @@ export default function AbonoPrestamo({
                     </label>
                     <label className="form-group">
                       Importe (S/) · Mín. {money(minimoMedio(l.medio) / 100).replace("S/ ", "")}
-                      {Number.isFinite(maximoMedio(l.medio)) && " · Máx. " + money(maximoMedio(l.medio) / 100).replace("S/ ", "")}
                       {l.medio === "efectivo" ? " · 1 decimal" : " · 2 decimales"}
                       <input
                         required
