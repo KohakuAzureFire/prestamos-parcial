@@ -1,6 +1,18 @@
 # Condiciones aclaradas — Sistema de préstamos
 
-Actualizado: 12 de diciembre de 2026 (hora de Perú).
+## Enunciado principal del examen final
+
+1. El sistema debe mostrar inicialmente todas los prestamos de la sucursal del usuario; vigentes en el mes actual mas los morosos (los pagados y los judiciales, no deben verse a menos que los busque así como también los prestamos de clientes de otras sucursales).
+
+2. Los prestamos morosos deben aparecer en color rojo, los que vencen en la semana actual en color verde y los que vencen el dia actual en color amarillo; dicho color cambiara a negro si es que se paga
+
+3. Las deudas atrasadas tienen una mora de 1% diario, si amortiza una parte de la deuda, se detiene el cobro de la mora de ese mes, pero al siguiente mes se vuelve a aplicar la mora para el saldo
+
+4. Se debe poder registrar el pago de las cuotas con diferentes medios de pago (efectivo, yape, transferencia) y darle al cliente su comprobante
+
+---
+
+Aclaraciones del 12 de diciembre de 2026 (hora de Perú).
 
 ## Procedencia y alcance
 
