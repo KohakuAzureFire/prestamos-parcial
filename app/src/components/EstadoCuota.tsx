@@ -2,15 +2,15 @@ import type {CuotaVisible} from '@/lib/examenFinal';
 import {fechaCorta} from '@/lib/operaciones';
 
 const estados: Record<string, {color: string; texto: string}> = {
-  morosa: {color: 'rojo', texto: 'Rojo · Moroso'},
-  vence_hoy: {color: 'amarillo', texto: 'Amarillo · Vence hoy'},
-  vence_semana: {color: 'verde', texto: 'Verde · Vence esta semana'},
-  vigente: {color: 'blanco', texto: 'Blanco · Vigente'},
-  pagada: {color: 'negro', texto: 'Negro · Pagada'},
+  morosa: {color: 'rojo', texto: 'Moroso'},
+  vence_hoy: {color: 'amarillo', texto: 'Vence hoy'},
+  vence_semana: {color: 'verde', texto: 'Vence esta semana'},
+  vigente: {color: 'blanco', texto: 'Vigente'},
+  pagada: {color: 'negro', texto: 'Pagada'},
 };
 
 export function LeyendaCuotas() {
-  return <div className="loan-color-legend" aria-label="Colores de préstamos">
+  return <div className="loan-color-legend" aria-label="Estados de las cuotas">
     {Object.values(estados).map(({color, texto}) => (
       <span key={color} className={'legend-'+color}>{texto}</span>
     ))}
