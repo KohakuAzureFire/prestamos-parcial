@@ -7,6 +7,7 @@ import {
   coincideYape,
 } from "../src/lib/yapeDirecto.ts";
 import * as tarjeta from "../src/lib/canalTarjeta.ts";
+import * as banca from "../src/lib/canalTransferencia.ts";
 import * as yape from "../src/lib/yapeDirecto.ts";
 import * as orden from "../src/lib/mpOrden.ts";
 import * as crypto from "node:crypto";
@@ -98,7 +99,7 @@ const db = {
     if (d.accion === "enlazar")
       Object.assign(reserva, { orden: d.orden, vendedor: d.vendedor });
     if (d.accion === "acreditar" && !reserva.pago) {
-      assert.equal(d.medio, modo === "checkout" ? "mercadopago" : "yape");
+      assert.equal(d.medio, modo === "checkout" ? "mercadopago" : modo === "transferencia" ? "transferencia" : "yape");
       acreditaciones++;
       Object.assign(reserva, { estado: "pagada", pago: "recibo" });
     }
@@ -120,11 +121,13 @@ const red = async (url, req) => {
       { id: "paycash", status: "active", payment_type_id:"ticket" },
     ]);
   if (req.method === "GET") return Response.json(actual);
-  if (modo === "checkout") {
+  if (modo === "checkout" || modo === "transferencia") {
     const body = JSON.parse(req.body);
     assert.equal(body.processing_mode, "manual");
     assert.deepEqual(body.config.payment_method,tarjeta.esTarjeta(body.external_reference)
       ? {not_allowed_types:["account_money","atm","ticket"],not_allowed_ids:["yape"]}
+      : banca.esTransferencia(body.external_reference)
+      ? {not_allowed_types:["account_money","credit_card","debit_card","ticket"],not_allowed_ids:["yape"]}
       : {not_allowed_types:["account_money"]});
     assert.equal(body.external_reference, actual.external_reference);
     assert.equal(body.total_amount, actual.total_amount);
@@ -147,6 +150,7 @@ const servidor = cargar(
     "node:crypto": crypto,
     "server-only": {},
     "./yapeDirecto": yape,
+    "./canalTransferencia": banca,
     "./mpOrden": orden,
     "./supabase/server": { createClient: async () => db },
     "@supabase/supabase-js": { createClient: () => db },
@@ -159,6 +163,7 @@ const ruta = cargar(
     "@/lib/mpOrden": orden,
     "@/lib/mpServidor": servidor,
     "@/lib/canalTarjeta": tarjeta,
+    "@/lib/canalTransferencia": banca,
     "@/lib/yapeDirecto": yape,
   },
   red,
@@ -303,3 +308,46 @@ try {
 }
 assert.equal(avisos.length, 7);
 console.log("PASS: errores de Orders sin datos personales ni acreditaciones");
+
+// Transferencia: solo banca en línea, abono registrado como transferencia y otro medio en revisión.
+modo = "transferencia";
+for (const [id, type, acredita] of [
+  ["pagoefectivo_atm", "atm", true],
+  ["transfer", "bank_transfer", true],
+  ["visa", "credit_card", false],
+  ["paycash", "ticket", false],
+]) {
+  const previo = acreditaciones;
+  reserva = null;
+  const clave = banca.claveTransferencia();
+  assert.ok(banca.esTransferencia(clave) && !tarjeta.esTarjeta(clave) && !yape.esDirecto(clave));
+  assert.match(clave, /^[0-9a-f]{8}-[0-9a-f]{4}-6[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  const importe = "25.00";
+  const operacion = { ...pago, amount: importe, paid_amount: importe, payment_method: {id,type} };
+  actual = {
+    ...o, external_reference: clave, total_amount: importe, status: "action_required",
+    checkout_url: "https://www.mercadopago.com.pe/checkout",
+    transactions: { payments: [{ ...operacion, status: "action_required", paid_amount: "0", status_detail: "waiting_transfer" }] },
+  };
+  const solicitud = { clave, importe, celular: undefined, token: undefined, accion: "crear" };
+  assert.equal((await (await enviar(solicitud)).json()).estado, "pendiente");
+  // Un CIP emitido pero sin pagar no genera abono.
+  await servidor.verificar(o.id);
+  assert.equal(acreditaciones, previo);
+  actual = { ...actual, ...estado, transactions: { payments: [operacion] } };
+  await servidor.verificar(o.id);
+  await servidor.verificar(o.id);
+  assert.equal(acreditaciones, previo + (acredita ? 1 : 0));
+  assert.equal(reserva.estado, acredita ? "pagada" : "revisar");
+}
+const catalogo = [
+  { id: "visa", payment_type_id: "credit_card", status: "active" },
+  { id: "pagoefectivo_atm", payment_type_id: "atm", status: "active", min_allowed_amount: 25, max_allowed_amount: 10000 },
+];
+assert.match(banca.filtrosTransferencia(catalogo, 24.99).aviso, /mínimo.*25\.00/);
+assert.match(banca.filtrosTransferencia(catalogo, 10000.01).aviso, /máximo/);
+assert.deepEqual(banca.filtrosTransferencia(catalogo, 25).filtros,
+  { not_allowed_types: ["account_money", "credit_card"], not_allowed_ids: ["yape"] });
+assert.match(banca.filtrosTransferencia([{ id: "paycash", payment_type_id: "ticket", status: "active" }], 30).aviso, /no ofrece/);
+assert.match(banca.filtrosTransferencia([{ ...catalogo[1], status: "inactive" }], 30).aviso, /no ofrece/);
+console.log("PASS transferencia: filtro de banca, CIP pendiente sin abono, acreditación única y otro medio en revisión");
