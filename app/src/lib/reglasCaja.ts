@@ -15,12 +15,14 @@ type LineaCaja = { medio: string; importe: string };
 // Límites por medio en céntimos. El servidor vuelve a validarlos antes de crear la orden.
 // - Yape: Mercado Pago rechazó al crear importes de S/ 1,00 a S/ 1,10; S/ 1,40 y S/ 1,50 se aprobaron.
 //   Se adopta S/ 1,50 con margen. Máximo S/ 2 000 por pago.
-// - Tarjeta y QR general: S/ 1 a S/ 30 000. Transferencia (PagoEfectivo): S/ 25 a S/ 10 000.
+// - Tarjeta y QR general: Mercado Pago publica S/ 1, pero se usa el mismo S/ 1,50 por prudencia
+//   (en el QR el cliente también puede elegir Yape). Máximo S/ 30 000.
+// - Transferencia (PagoEfectivo): S/ 25 a S/ 10 000.
 const limites: Record<string, { min: number; max: number; nombre: string }> = {
   efectivo: { min: 10, max: Infinity, nombre: "Efectivo" },
   yape: { min: 150, max: 200000, nombre: "Yape" },
-  tarjeta: { min: 100, max: 3000000, nombre: "Tarjeta" },
-  mp: { min: 100, max: 3000000, nombre: "Pago mediante QR" },
+  tarjeta: { min: 150, max: 3000000, nombre: "Tarjeta" },
+  mp: { min: 150, max: 3000000, nombre: "Pago mediante QR" },
   transferencia: { min: 2500, max: 1000000, nombre: "Transferencia" },
 };
 const limite = (medio: string) => limites[medio] ?? limites.mp;
