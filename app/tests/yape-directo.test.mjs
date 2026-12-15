@@ -6,6 +6,7 @@ import {
   datosValidos,
   coincideYape,
 } from "../src/lib/yapeDirecto.ts";
+import * as tarjeta from "../src/lib/canalTarjeta.ts";
 import * as yape from "../src/lib/yapeDirecto.ts";
 import * as orden from "../src/lib/mpOrden.ts";
 import * as crypto from "node:crypto";
@@ -113,12 +114,18 @@ const db = {
 const red = async (url, req) => {
   if (url.endsWith("/payment_methods"))
     return Response.json([
-      { id: "yape", status: "active", min_allowed_amount: 1 },
+      { id: "yape", status: "active", min_allowed_amount: 1, payment_type_id:"debit_card" },
+      { id: "visa", status: "active", payment_type_id:"credit_card", min_allowed_amount:1 },
+      { id: "pagoefectivo_atm", status: "active", payment_type_id:"atm" },
+      { id: "paycash", status: "active", payment_type_id:"ticket" },
     ]);
   if (req.method === "GET") return Response.json(actual);
   if (modo === "checkout") {
     const body = JSON.parse(req.body);
     assert.equal(body.processing_mode, "manual");
+    assert.deepEqual(body.config.payment_method,tarjeta.esTarjeta(body.external_reference)
+      ? {not_allowed_types:["account_money","atm","ticket"],not_allowed_ids:["yape"]}
+      : {not_allowed_types:["account_money"]});
     assert.equal(body.external_reference, actual.external_reference);
     assert.equal(body.total_amount, actual.total_amount);
     return Response.json(actual);
@@ -150,6 +157,7 @@ const ruta = cargar(
   {
     "@/lib/mpOrden": orden,
     "@/lib/mpServidor": servidor,
+    "@/lib/canalTarjeta": tarjeta,
     "@/lib/yapeDirecto": yape,
   },
   red,
@@ -228,8 +236,9 @@ console.log(
 
 // Un código emitido o una autorización pendiente jamás constituyen un abono.
 modo = "checkout";
-for (const [id, type, etiqueta] of [
+for (const [id, type, etiqueta, soloTarjeta] of [
   ["visa", "credit_card", "Tarjeta de crédito"],
+  ["visa", "credit_card", "Tarjeta de crédito",true],
   ["debvisa", "debit_card", "Tarjeta de débito"],
   ["pagoefectivo_atm", "atm", "PagoEfectivo"],
   ["paycash", "ticket", "PayCash"],
@@ -237,7 +246,7 @@ for (const [id, type, etiqueta] of [
 ]) {
   const previo = acreditaciones;
   reserva = null;
-  const clave = crypto.randomUUID();
+  const clave = soloTarjeta || type==="debit_card" ? tarjeta.claveTarjeta() : crypto.randomUUID();
   const importe = "1.00";
   const operacion = { ...pago, amount: importe, paid_amount: importe, payment_method: {id,type} };
   actual = {
@@ -258,3 +267,7 @@ for (const [id, type, etiqueta] of [
   assert.equal(reserva.estado, "pagada");
 }
 console.log("PASS: tarjeta y banca por código, importe independiente de Yape, confirmación única");
+
+assert.equal(tarjeta.filtrosTarjeta([{id:"yape",payment_type_id:"debit_card",status:"active"}],5),null);
+assert.equal(tarjeta.filtrosTarjeta([{id:"visa",payment_type_id:"credit_card",status:"active",min_allowed_amount:10}],5),null);
+console.log("PASS tarjeta en PC, filtro del catálogo, QR abierto y confirmación única");

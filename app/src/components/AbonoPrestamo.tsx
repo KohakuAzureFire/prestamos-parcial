@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { revisarCaja } from "@/lib/reglasCaja";
+import { claveTarjeta, esTarjeta } from "@/lib/canalTarjeta";
 import YapeDirecto from "./YapeDirecto";
 import { claveDirecta, esDirecto, type DatosYape } from "@/lib/yapeDirecto";
 import YapePrueba from "./YapePrueba";
@@ -27,6 +28,8 @@ type Linea = {
   medio: string;
   importe: string;
 };
+const clavePara = (medio: string) =>
+  medio === "tarjeta" ? claveTarjeta() : medio === "yape" ? claveDirecta() : crypto.randomUUID();
 const nueva = (): Linea => ({
   clave: crypto.randomUUID(),
   medio: "efectivo",
@@ -74,9 +77,10 @@ export default function AbonoPrestamo({
   const [busy, setBusy] = useState(false);
   const bloqueo = useRef(false);
   const directo = lineas[0].medio === "yape";
-  const digital = directo || lineas[0].medio === "mp" || !!actual;
+  const tarjeta = esTarjeta(actual?.clave || lineas[0].clave);
+  const digital = lineas[0].medio !== "efectivo" || !!actual;
   const requiereCorreo = digitalConfirmado || !!actual ||
-    lineas.some(l => l.medio === "yape" || l.medio === "mp");
+    lineas.some(l => l.medio !== "efectivo");
   const correoValido = email.trim()
     ? /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(email.trim())
     : !requiereCorreo;
@@ -183,7 +187,7 @@ export default function AbonoPrestamo({
         return;
       }
       if (accion === "crear" && res.status === 409 && !actual)
-        editar(0, { clave: crypto.randomUUID() });
+        editar(0, { clave: clavePara(l.medio) });
       throw Error(data.error);
     }
     if (accion === "disponibilidad") {
@@ -210,7 +214,7 @@ export default function AbonoPrestamo({
     }
     if (data?.estado === "cancelada") {
       setActual(null);
-      editar(0, { clave: directo ? claveDirecta() : crypto.randomUUID() });
+      editar(0, { clave: clavePara(l.medio) });
       const info: Orden["diagnostico"] = data.diagnostico;
       setAviso(
         info
@@ -289,10 +293,15 @@ export default function AbonoPrestamo({
       actual.estado !== "pendiente"
     )
       return;
-    const id = setInterval(() => {
+    const consultar = () => {
       if (!document.hidden) void ejecutar("estado");
-    }, 6500);
-    return () => clearInterval(id);
+    };
+    const id = setInterval(consultar, 6500);
+    document.addEventListener("visibilitychange", consultar);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", consultar);
+    };
     // Solo cambia la operación observada al recibir otra orden.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actual?.clave, actual?.estado, actual?.enlace]);
@@ -345,7 +354,7 @@ export default function AbonoPrestamo({
       {(actual || autorizar) && lineas.length > 1 && (
         <p className="page-subtitle">
           Por cobrar después de esta operación · {lineas.slice(1).map(l =>
-            (l.medio === "mp" ? "Mercado Pago" : l.medio === "yape" ? "Yape" : "Efectivo")
+            (l.medio === "tarjeta" ? "Tarjeta" : l.medio === "mp" ? "QR" : l.medio === "yape" ? "Yape" : "Efectivo")
             + " " + money(cent(l.importe) / 100)
           ).join(" · ")}
         </p>
@@ -397,18 +406,26 @@ export default function AbonoPrestamo({
             textAlign: "center",
           }}
         >
-          <h3>Mercado Pago · {money(actual.importe)}</h3>
+          <h3>{tarjeta ? "Tarjeta de crédito o débito" : "Pago mediante QR"} · {money(actual.importe)}</h3>
+          {tarjeta && (
+            <>
+              <a className="btn btn-primary" href={actual.enlace} target="_blank" rel="noopener noreferrer">
+                Abrir pago con tarjeta en esta PC ↗
+              </a>
+              <p>El titular ingresa sus datos en Mercado Pago. También puede escanear el QR y pagar desde su celular.</p>
+            </>
+          )}
           <QRCodeSVG value={actual.enlace} size={215} marginSize={4} />
-          <p>
-            Escanea el QR con la cámara. Elige tarjeta o, si está disponible,
-            un código de pago para usar en la app de tu banco.
-          </p>
-          <a className="btn btn-secondary" href={actual.enlace} target="_blank" rel="noopener noreferrer">
-            Abrir Mercado Pago
-          </a>
+          {!tarjeta && (
+            <>
+              <p>Escanea con la cámara del celular y elige un medio disponible en Mercado Pago.</p>
+              <a className="btn btn-secondary" href={actual.enlace} target="_blank" rel="noopener noreferrer">
+                Abrir Mercado Pago ↗
+              </a>
+            </>
+          )}
           <p className="page-subtitle">
-            La caja registra el abono automáticamente cuando Mercado Pago confirma
-            el dinero. Generar el código aún no descuenta la deuda.
+            El abono se registra al confirmar la acreditación. Vuelve a esta pestaña para ver el resultado y continuar la atención.
           </p>
           <p role="status">
             {cancelando
@@ -454,7 +471,7 @@ export default function AbonoPrestamo({
               onClick={() => {
                 if (
                   confirm(
-                    "¿Cancelar este QR de " +
+                    "¿Cancelar este cobro de " +
                       money(actual.importe) +
                       "? Si el pago ya se acreditó, se registrará el abono.",
                   )
@@ -508,10 +525,7 @@ export default function AbonoPrestamo({
                             ? setPrueba(true)
                             : editar(i, {
                                 medio: e.target.value,
-                                clave:
-                                  e.target.value === "yape"
-                                    ? claveDirecta()
-                                    : crypto.randomUUID(),
+                                clave: clavePara(e.target.value),
                               })
                         }
                       >
@@ -525,12 +539,11 @@ export default function AbonoPrestamo({
                             Yape directo · Solo pruebas
                           </option>
                         )}
-                        <option value="mp" disabled={simulado}>
-                          Tarjeta o código · Mercado Pago
-                          {simulado ? " · requiere fecha real" : ""}
+                        <option value="tarjeta" disabled={simulado}>
+                          Tarjeta de crédito o débito{simulado ? " · requiere fecha real" : ""}
                         </option>
-                        <option value="transferencia" disabled>
-                          Transferencia · Banco sin conectar
+                        <option value="mp" disabled={simulado}>
+                          Pago mediante QR{simulado ? " · requiere fecha real" : ""}
                         </option>
                       </select>
                     </label>
@@ -645,7 +658,7 @@ export default function AbonoPrestamo({
                     ? "Procesando…"
                     : directo
                       ? "Continuar con Yape"
-                      : digital
+                      : tarjeta ? "Continuar con tarjeta" : digital
                         ? "Generar QR de pago"
                         : "Confirmar cobro"}
                   {!busy && !actual && importeActual > 0 && " · " + money(importeActual / 100)}

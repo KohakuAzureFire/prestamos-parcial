@@ -1,3 +1,4 @@
+import { esTarjeta, filtrosTarjeta } from "@/lib/canalTarjeta";
 import { detalleCierre, evento, mercado, verificar } from "@/lib/mpServidor";
 import {
   coincideYape,
@@ -114,7 +115,14 @@ export async function POST(req: Request) {
         return error("Ya existe otra orden. Actualiza el préstamo.");
       return Response.json(previa);
     }
-    if (directo && !previa) {
+    const tarjeta = esTarjeta(clave);
+    let filtros: ReturnType<typeof filtrosTarjeta> = null;
+    if (tarjeta && previa) {
+      if (previa.clave !== clave || previa.prestamo !== prestamo || Number(previa.importe) !== Number(monto))
+        return error("Actualiza el préstamo para revisar la orden anterior.");
+      if (previa.orden || previa.estado !== "pendiente") return Response.json(previa);
+    }
+    if (tarjeta || (directo && !previa)) {
       const respuesta = await fetch(
         "https://api.mercadopago.com/v1/payment_methods",
         {
@@ -128,18 +136,23 @@ export async function POST(req: Request) {
       ).catch(() => null);
       if (!respuesta?.ok)
         return error(
-          "No se pudo comprobar si Yape está habilitado. No se inició el cobro.",
+          "No se pudo consultar la disponibilidad del medio. Revisa la orden antes de reintentar.",
         );
       const medios = await respuesta.json();
-      if (
-        !Array.isArray(medios) ||
-        !medios.some((m) => m?.id === "yape" && m.status === "active")
-      )
-        return error(
-          "Mercado Pago no confirma que Yape esté activo para esta cuenta.",
-        );
-      const aviso = limiteYape(medios, Number(monto));
-      if (aviso) return error(aviso);
+      if (tarjeta) {
+        filtros = filtrosTarjeta(medios, Number(monto));
+        if (!filtros) return error("No hay tarjetas disponibles para este importe. Revisa el monto o elige otro medio.");
+      } else {
+        if (
+          !Array.isArray(medios) ||
+          !medios.some((m) => m?.id === "yape" && m.status === "active")
+        )
+          return error(
+            "Mercado Pago no confirma que Yape esté activo para esta cuenta.",
+          );
+        const aviso = limiteYape(medios, Number(monto));
+        if (aviso) return error(aviso);
+      }
     }
     if (consulta) return Response.json({ disponible: true });
     const actual = await evento(
@@ -158,7 +171,7 @@ export async function POST(req: Request) {
             external_reference: clave,
             total_amount: monto,
             config: {
-              payment_method: { not_allowed_types: ["account_money"] },
+              payment_method: filtros ?? { not_allowed_types: ["account_money"] },
             },
             payer: { email },
             items: [
