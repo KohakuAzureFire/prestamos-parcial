@@ -27,3 +27,17 @@ for (let saldo=0;saldo<=300;saldo++){
   }
 }
 console.log('PASS validación por medio, saldo tras cada abono y sugerencias cobrables');
+
+import { minimoMedio } from '../src/lib/reglasCaja.ts';
+const transferencia = importe => ({medio:'transferencia',importe});
+assert.equal(minimoMedio('transferencia'),2500);
+assert.match(revisarCaja(5000,[transferencia('24.99')]).mensaje,/desde S\/ 25,00/);
+assert.equal(revisarCaja(5000,[transferencia('25')]),null);
+assert.equal(revisarCaja(2500,[transferencia('25.00')]),null);
+assert.match(revisarCaja(2499,[transferencia('24.99')]).mensaje,/menor a S\/ 25,00/);
+// Combinar: efectivo primero y transferencia por el resto, o al revés.
+assert.equal(revisarCaja(3000,[efectivo('5'),transferencia('25')]),null);
+assert.equal(revisarCaja(3000,[transferencia('25'),digital('5')]),null);
+assert.deepEqual(revisarCaja(3000,[transferencia('29.95')]).sugerencias,[2900,3000]);
+assert.deepEqual(revisarCaja(2550,[transferencia('25.45')]).sugerencias,[2550]);
+console.log('PASS transferencia: mínimo de S/ 25, saldo menor y combinación con otros medios');

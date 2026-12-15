@@ -489,4 +489,30 @@ try {
  await pay(cajaMin,9.8);
  assert.equal((await detail(cajaMin)).resumen.deuda_pendiente,1.09);
  console.log('PASS mínimos, saldo cobrable, lote atómico y respeto de reservas previas');
+ // Transferencia verificada por Mercado Pago: orden previa al pase judicial, referencia única y sin registro manual.
+ await move(null);
+ const prestamoBanca=await make('93715010',anterior(40),3);
+ const ordenBanca={clave:randomUUID(),prestamo:prestamoBanca,grupo:randomUUID(),orden:'ORDBANCA01',importe:25,
+  cotizacion:(await detail(prestamoBanca)).cotizacion};
+ await mp('crear',ordenBanca);
+ await mp('enlazar',{...ordenBanca,enlace:'https://www.mercadopago.com.pe/'});
+ await move('2032-01-01');
+ assert.equal((await detail(prestamoBanca)).resumen.estado,'judicial');
+ const acreditarBanca=()=>mp('acreditar',{...ordenBanca,...conf,medio:'transferencia',transaccion:'PAYBANCA01',fecha:new Date().toISOString()});
+ await assert.rejects(acreditarBanca(),/cobranza judicial/);
+ await db.exec(sql('20261215190000_transferencia_verificada.sql'));
+ const banca=await acreditarBanca();
+ assert.ok(banca.pago);
+ assert.equal((await acreditarBanca()).pago,banca.pago);
+ const comprobanteBanca=await imprimir(banca.pago);
+ assert.equal(comprobanteBanca.medio_pago,'transferencia');
+ const filaBanca=(await db.query('select medio_pago,referencia_operacion,detalle_final->>\'verificado_mp\' verificado from public.pagos where id=$1',[banca.pago])).rows[0];
+ assert.equal(filaBanca.referencia_operacion,'PAYBANCA01');
+ assert.ok(filaBanca.verificado);
+ await assert.rejects(pay(prestamoBanca,1),/judicial/);
+ await move(null);
+ const otraBanca=await make('93715011',dia,3);
+ await assert.rejects(call('caja',{p_prestamo:otraBanca,p_grupo:randomUUID(),p_cotizacion:(await detail(otraBanca)).cotizacion,
+  p_lineas:JSON.stringify([{medio:'transferencia',importe:25,referencia:'PAYMANUAL1',clave:randomUUID()}])}),/proveedor/);
+ console.log('PASS transferencia verificada: medio registrado, conciliación previa a judicial, idempotencia y sin registro manual');
 } finally {await db.close();}

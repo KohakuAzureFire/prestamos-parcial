@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-import { revisarCaja } from "@/lib/reglasCaja";
+import { minimoMedio, revisarCaja } from "@/lib/reglasCaja";
 import { claveTarjeta, esTarjeta } from "@/lib/canalTarjeta";
+import { claveTransferencia, esTransferencia } from "@/lib/canalTransferencia";
 import YapeDirecto from "./YapeDirecto";
 import { claveDirecta, esDirecto, type DatosYape } from "@/lib/yapeDirecto";
 import YapePrueba from "./YapePrueba";
@@ -29,7 +30,13 @@ type Linea = {
   importe: string;
 };
 const clavePara = (medio: string) =>
-  medio === "tarjeta" ? claveTarjeta() : medio === "yape" ? claveDirecta() : crypto.randomUUID();
+  medio === "tarjeta" ? claveTarjeta()
+    : medio === "yape" ? claveDirecta()
+    : medio === "transferencia" ? claveTransferencia()
+    : crypto.randomUUID();
+const nombreMedio: Record<string, string> = {
+  tarjeta: "Tarjeta", mp: "QR", yape: "Yape", transferencia: "Transferencia", efectivo: "Efectivo",
+};
 const nueva = (): Linea => ({
   clave: crypto.randomUUID(),
   medio: "efectivo",
@@ -78,6 +85,7 @@ export default function AbonoPrestamo({
   const bloqueo = useRef(false);
   const directo = lineas[0].medio === "yape";
   const tarjeta = esTarjeta(actual?.clave || lineas[0].clave);
+  const transferencia = esTransferencia(actual?.clave || lineas[0].clave);
   const digital = lineas[0].medio !== "efectivo" || !!actual;
   const requiereCorreo = digitalConfirmado || !!actual ||
     lineas.some(l => l.medio !== "efectivo");
@@ -354,7 +362,7 @@ export default function AbonoPrestamo({
       {(actual || autorizar) && lineas.length > 1 && (
         <p className="page-subtitle">
           Por cobrar después de esta operación · {lineas.slice(1).map(l =>
-            (l.medio === "tarjeta" ? "Tarjeta" : l.medio === "mp" ? "QR" : l.medio === "yape" ? "Yape" : "Efectivo")
+            (nombreMedio[l.medio] || "Efectivo")
             + " " + money(cent(l.importe) / 100)
           ).join(" · ")}
         </p>
@@ -406,7 +414,7 @@ export default function AbonoPrestamo({
             textAlign: "center",
           }}
         >
-          <h3>{tarjeta ? "Tarjeta de crédito o débito" : "Pago mediante QR"} · {money(actual.importe)}</h3>
+          <h3>{tarjeta ? "Tarjeta de crédito o débito" : transferencia ? "Transferencia por banca en línea" : "Pago mediante QR"} · {money(actual.importe)}</h3>
           {tarjeta && (
             <>
               <a className="btn btn-primary" href={actual.enlace} target="_blank" rel="noopener noreferrer">
@@ -416,9 +424,16 @@ export default function AbonoPrestamo({
             </>
           )}
           <QRCodeSVG value={actual.enlace} size={215} marginSize={4} />
+          {transferencia && (
+            <p>
+              El cliente escanea el QR con su celular y elige PagoEfectivo. Luego paga el código CIP
+              desde la app o web de su banco (Pago de servicios → PagoEfectivo). Mercado Pago confirma
+              el depósito y el abono se registra solo.
+            </p>
+          )}
           {!tarjeta && (
             <>
-              <p>Escanea con la cámara del celular y elige un medio disponible en Mercado Pago.</p>
+              {!transferencia && <p>Escanea con la cámara del celular y elige un medio disponible en Mercado Pago.</p>}
               <a className="btn btn-secondary" href={actual.enlace} target="_blank" rel="noopener noreferrer">
                 Abrir Mercado Pago ↗
               </a>
@@ -542,13 +557,17 @@ export default function AbonoPrestamo({
                         <option value="tarjeta" disabled={simulado}>
                           Tarjeta de crédito o débito{simulado ? " · requiere fecha real" : ""}
                         </option>
+                        <option value="transferencia" disabled={simulado}>
+                          Transferencia · banca en línea{simulado ? " · requiere fecha real" : ""}
+                        </option>
                         <option value="mp" disabled={simulado}>
                           Pago mediante QR{simulado ? " · requiere fecha real" : ""}
                         </option>
                       </select>
                     </label>
                     <label className="form-group">
-                      Importe (S/) · {l.medio === "efectivo" ? "Mín. 0,10 · 1 decimal" : "Mín. 1,00 · 2 decimales"}
+                      Importe (S/) · Mín. {money(minimoMedio(l.medio) / 100).replace("S/ ", "")}
+                      {l.medio === "efectivo" ? " · 1 decimal" : " · 2 decimales"}
                       <input
                         required
                         className="form-input"
@@ -658,7 +677,8 @@ export default function AbonoPrestamo({
                     ? "Procesando…"
                     : directo
                       ? "Continuar con Yape"
-                      : tarjeta ? "Continuar con tarjeta" : digital
+                      : tarjeta ? "Continuar con tarjeta"
+                      : transferencia ? "Generar QR de transferencia" : digital
                         ? "Generar QR de pago"
                         : "Confirmar cobro"}
                   {!busy && !actual && importeActual > 0 && " · " + money(importeActual / 100)}

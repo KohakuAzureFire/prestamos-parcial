@@ -1,4 +1,5 @@
 import { esTarjeta, filtrosTarjeta } from "@/lib/canalTarjeta";
+import { esTransferencia, filtrosTransferencia } from "@/lib/canalTransferencia";
 import { detalleCierre, evento, mercado, verificar } from "@/lib/mpServidor";
 import {
   coincideYape,
@@ -117,13 +118,16 @@ export async function POST(req: Request) {
       return Response.json(previa);
     }
     const tarjeta = esTarjeta(clave);
+    const transferencia = esTransferencia(clave);
+    // Tarjeta y transferencia restringen los medios de Checkout; un reintento reutiliza la misma orden.
+    const filtrado = tarjeta || transferencia;
     let filtros: ReturnType<typeof filtrosTarjeta> = null;
-    if (tarjeta && previa) {
+    if (filtrado && previa) {
       if (previa.clave !== clave || previa.prestamo !== prestamo || Number(previa.importe) !== Number(monto))
         return error("Actualiza el préstamo para revisar la orden anterior.");
       if (previa.orden || previa.estado !== "pendiente") return Response.json(previa);
     }
-    if (tarjeta || (directo && !previa)) {
+    if (filtrado || (directo && !previa)) {
       const respuesta = await fetch(
         "https://api.mercadopago.com/v1/payment_methods",
         {
@@ -143,6 +147,10 @@ export async function POST(req: Request) {
       if (tarjeta) {
         filtros = filtrosTarjeta(medios, Number(monto));
         if (!filtros) return error("No hay tarjetas disponibles para este importe. Revisa el monto o elige otro medio.");
+      } else if (transferencia) {
+        const banca = filtrosTransferencia(medios, Number(monto));
+        if (!banca.filtros) return error(banca.aviso);
+        filtros = banca.filtros;
       } else {
         if (
           !Array.isArray(medios) ||

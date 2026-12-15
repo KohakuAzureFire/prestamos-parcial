@@ -9,7 +9,7 @@ El asesor consulta rápidamente los préstamos de su sucursal y registra présta
 1. Mostrar inicialmente préstamos de la sucursal del usuario vigentes en el mes actual más los morosos. Pagados, judiciales y préstamos de otras sucursales deben aparecer solo al buscarlos.
 2. Morosos en rojo, vencimientos de la semana actual en verde, vencimientos de hoy en amarillo y pagados en negro. La semana es de lunes a domingo.
 3. Mora del 1 % diario para deudas atrasadas. Amortizar parte de la deuda detiene la mora de ese mes; al siguiente vuelve a aplicarse al saldo.
-4. Registrar pagos con efectivo, Yape o transferencia y entregar comprobante. El registro manual actual no verifica movimientos bancarios. Para el trabajo final se requiere dinero real y confirmación automática; no se implementa esa integración en esta entrega.
+4. Registrar pagos con efectivo, Yape o transferencia y entregar comprobante. Actualización del 15/12: Yape y transferencia por banca en línea (PagoEfectivo) se confirman automáticamente con Mercado Pago; el efectivo, manualmente. Detalle y pendientes en [Condiciones_aclaradas_profesor_prestamos.md](Condiciones_aclaradas_profesor_prestamos.md).
 
 ## Decisiones confirmadas con el usuario
 

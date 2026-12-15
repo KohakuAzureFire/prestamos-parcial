@@ -95,7 +95,18 @@ Las etiquetas ovaladas con texto y color son una decisión visual del proyecto. 
 
 ### Alcance implementado para la demostración
 
-Tras instalar la migración de caja, el asesor puede registrar efectivo y transferencias revisadas manualmente en destino. Cada pago en Checkout Pro se realiza por separado desde el teléfono del cliente, sin abrir la sesión del asesor. El QR abre Checkout Pro; no es un QR nativo de Yape. Se conserva el mismo identificador de atención hasta finalizar. Los PDF son académicos, no documentos fiscales. La transferencia directa a BCP no tiene verificación bancaria automática.
+Actualizado el 15 de diciembre de 2026. El asesor registra desde la caja, en una misma atención, efectivo (confirmación manual de recepción) y pagos digitales con validación automática de Mercado Pago:
+
+| Medio | Cómo paga el cliente en la agencia | Validación |
+|---|---|---|
+| Efectivo | Entrega el dinero al asesor | Manual: el asesor confirma la recepción |
+| Yape | Celular y código de aprobación en la caja | Automática: webhook firmado y consulta de la orden |
+| Transferencia · banca en línea | Escanea el QR, elige PagoEfectivo y paga el código CIP desde la app o web de su banco | Automática: solo se acredita si el pago confirmado proviene de la banca (PagoEfectivo o transferencia bancaria) |
+| Tarjeta / QR general | Checkout Pro en la PC o en su celular | Automática |
+
+Cada pago digital se registra con la fecha y el identificador del proveedor; una captura o un número declarado no generan abono. La transferencia usa la página de Mercado Pago: el mínimo publicado para PagoEfectivo es S/ 25 y el servidor lo vuelve a comprobar con el catálogo de la cuenta. Una transferencia directa a cuenta o CCI sigue sin verificación automática y no se ofrece en la caja. Se conserva el mismo identificador de atención hasta finalizar y se emite un comprobante por atención. Los PDF son académicos, no documentos fiscales.
+
+**Pendiente:** probar con dinero real una transferencia de al menos S/ 25 desde la app de un banco, aplicar la migración `20261215190000_transferencia_verificada.sql` en Supabase y publicar. Hasta entonces, este medio está implementado y probado solo en el entorno aislado.
 
 ## Aclaraciones pendientes para llevar al profesor
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { coincideYape, esDirecto } from "./yapeDirecto";
+import { esTransferencia, pagoPorBanca } from "./canalTransferencia";
 import { createHmac } from "node:crypto";
 import { createClient as anon } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
@@ -131,6 +132,11 @@ export async function verificar(
     (cambio.medio !== "yape" || o.transactions?.payments?.length !== 1)
   )
     cambio = { accion: "revisar" };
+  // El canal de transferencia solo acredita pagos hechos desde la banca; otro medio queda en revisión.
+  if (esTransferencia(o.external_reference) && cambio?.accion === "acreditar")
+    cambio = pagoPorBanca(o) && cambio.transaccion
+      ? { ...cambio, medio: "transferencia" }
+      : { accion: "revisar" };
   if (!cambio) {
     if (solicitud?.accion !== "estado") return null;
     return { ...solicitud.reserva, diagnostico: diagnostico(o) };
