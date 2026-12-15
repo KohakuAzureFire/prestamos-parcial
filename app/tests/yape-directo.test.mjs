@@ -283,6 +283,7 @@ try {
   for (const [status, body, esperado] of [
     [400, {errors: [{code: "property_value", details: ["payer.email " + base.email]}]}, /correo.*MP 400 · property_value/],
     [422, {error: "invalid_properties", cause: [{field: "payer.phone.number"}]}, /celular.*MP 422/],
+    [400, {errors: [{code: "invalid_transaction_amount", message: "Invalid value for transaction_amount."}]}, /rechazó el importe.*MP 400 · invalid_transaction_amount/],
     [400, {code: "invalid_total_amount"}, /total enviado/],
     [401, {message: "Unauthorized"}, /credenciales/],
     [403, {error: "forbidden"}, /credenciales/],
@@ -300,5 +301,5 @@ try {
 } finally {
   console.warn = warn;
 }
-assert.equal(avisos.length, 6);
+assert.equal(avisos.length, 7);
 console.log("PASS: errores de Orders sin datos personales ni acreditaciones");

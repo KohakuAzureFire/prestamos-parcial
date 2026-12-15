@@ -69,6 +69,7 @@ export function coincideYape(
 
 // Las respuestas de Orders pueden incluir datos personales incluso dentro de details.
 const motivos = new Map(Object.entries({
+  invalid_transaction_amount: "Mercado Pago rechazó el importe de este pago con Yape. Revisa los movimientos y elige otro medio si no hubo cargo. No aumentes el abono para reintentar.",
   invalid_total_amount: "El total enviado no coincide con el importe del pago. Revisa la integración.",
   invalid_amount: "Mercado Pago no admitió el importe enviado.",
   invalid_email: "Revisa el correo del pagador.",
