@@ -104,6 +104,10 @@ Actualizado el 15 de diciembre de 2026. El asesor registra desde la caja, en una
 | Transferencia · banca en línea | Escanea el QR, elige PagoEfectivo y paga el código CIP desde la app o web de su banco | Automática: solo se acredita si el pago confirmado proviene de la banca (PagoEfectivo o transferencia bancaria) |
 | Tarjeta / QR general | Checkout Pro en la PC o en su celular | Automática |
 
+Límites por pago, avisados en la caja y comprobados en el servidor antes de crear la orden: efectivo desde S/ 0,10; Yape de S/ 1,50 a S/ 2 000 (Mercado Pago rechazó al crear S/ 1,00–1,10 y aprobó S/ 1,40 y S/ 1,50; se adopta S/ 1,50 con margen); tarjeta y QR de S/ 1 a S/ 30 000; transferencia de S/ 25 a S/ 10 000. Un importe mayor se divide en varios abonos de la misma atención.
+
+Una orden que queda en revisión bloquea nuevos cobros digitales del préstamo. El botón «Verificar y liberar orden» vuelve a consultar Mercado Pago y solo la cierra si informa un cierre definitivo sin importe cobrado, sin pagos aprobados o en curso y sin reembolsos; no registra abonos. Si Mercado Pago no lo confirma, la orden sigue en revisión.
+
 Cada pago digital se registra con la fecha y el identificador del proveedor; una captura o un número declarado no generan abono. La transferencia usa la página de Mercado Pago: el mínimo publicado para PagoEfectivo es S/ 25 y el servidor lo vuelve a comprobar con el catálogo de la cuenta. Una transferencia directa a cuenta o CCI sigue sin verificación automática y no se ofrece en la caja. Se conserva el mismo identificador de atención hasta finalizar y se emite un comprobante por atención. Los PDF son académicos, no documentos fiscales.
 
 **Pendiente:** probar con dinero real una transferencia de al menos S/ 25 desde la app de un banco, aplicar la migración `20261215190000_transferencia_verificada.sql` en Supabase y publicar. Hasta entonces, este medio está implementado y probado solo en el entorno aislado.

@@ -8,6 +8,7 @@ import {
 } from "../src/lib/yapeDirecto.ts";
 import * as tarjeta from "../src/lib/canalTarjeta.ts";
 import * as banca from "../src/lib/canalTransferencia.ts";
+import * as reglas from "../src/lib/reglasCaja.ts";
 import * as yape from "../src/lib/yapeDirecto.ts";
 import * as orden from "../src/lib/mpOrden.ts";
 import * as crypto from "node:crypto";
@@ -164,6 +165,7 @@ const ruta = cargar(
     "@/lib/mpServidor": servidor,
     "@/lib/canalTarjeta": tarjeta,
     "@/lib/canalTransferencia": banca,
+    "@/lib/reglasCaja": reglas,
     "@/lib/yapeDirecto": yape,
   },
   red,
@@ -351,3 +353,53 @@ assert.deepEqual(banca.filtrosTransferencia(catalogo, 25).filtros,
 assert.match(banca.filtrosTransferencia([{ id: "paycash", payment_type_id: "ticket", status: "active" }], 30).aviso, /no ofrece/);
 assert.match(banca.filtrosTransferencia([{ ...catalogo[1], status: "inactive" }], 30).aviso, /no ofrece/);
 console.log("PASS transferencia: filtro de banca, CIP pendiente sin abono, acreditación única y otro medio en revisión");
+
+// Límites por medio en el servidor: Yape desde S/ 1,50, aunque el catálogo diga S/ 1.
+reserva = null;
+modo = "ok";
+const yapeBajo = await enviar({ clave: claveDirecta(), importe: "1.10" });
+assert.equal(yapeBajo.status, 409);
+assert.match((await yapeBajo.json()).error, /Yape admite desde S\/ 1,50/);
+assert.match((await (await enviar({ clave: claveDirecta(), importe: "2000.01" })).json()).error, /máximo de Yape/);
+assert.match((await (await enviar({ clave: banca.claveTransferencia(), importe: "24.99", accion: "crear", celular: undefined, token: undefined })).json()).error, /desde S\/ 25,00/);
+assert.equal(reserva, null);
+console.log("PASS límites por medio en el servidor antes de reservar");
+
+// Liberar una orden en revisión solo si Mercado Pago confirma que terminó sin cobro.
+const enRevision = (orden) => {
+  reserva = { clave: orden.external_reference, prestamo, estado: "revisar", orden: orden.id,
+    vendedor: String(orden.user_id), importe: Number(orden.total_amount) };
+  actual = orden;
+};
+const claveRevision = claveDirecta();
+const rechazada = { ...o, external_reference: claveRevision, total_amount: "1.30", status: "failed",
+  status_detail: "failed", total_paid_amount: "0.00",
+  transactions: { payments: [{ ...pago, amount: "1.30", paid_amount: "1.30", status: "failed", status_detail: "high_risk" }] } };
+const liberar = (clave) => enviar({ accion: "liberar", clave, celular: undefined, token: undefined });
+const previasLib = acreditaciones;
+enRevision(rechazada);
+const libre = await (await liberar(claveRevision)).json();
+assert.equal(libre.estado, "cancelada");
+assert.match(libre.diagnostico.intentos[0], /seguridad/);
+// Ya cerrada: repetir no cambia nada.
+assert.equal((await (await liberar(claveRevision)).json()).estado, "cancelada");
+// Con dinero cobrado, reintentos abiertos o pago en curso, la orden sigue en revisión.
+for (const cambio of [
+  { status: "processed", status_detail: "accredited", total_paid_amount: "1.30", transactions: { payments: [{ ...pago, amount: "1.30", paid_amount: "1.30" }] } },
+  { config: { online: { retries: { allowed: true } } } },
+  { transactions: { payments: [{ ...pago, amount: "1.30", status: "processing", status_detail: "in_process" }] } },
+  { total_paid_amount: "1.30" },
+  { transactions: { ...rechazada.transactions, refunds: [{ id: "R1" }] } },
+]) {
+  enRevision({ ...rechazada, ...cambio });
+  const r = await liberar(claveRevision);
+  assert.equal(r.status, 409);
+  assert.match((await r.json()).error, /no confirma un cierre sin dinero/);
+  assert.equal(reserva.estado, "revisar");
+}
+// Otra orden o un préstamo distinto no se liberan.
+enRevision(rechazada);
+assert.equal((await liberar(claveDirecta())).status, 409);
+assert.equal(reserva.estado, "revisar");
+assert.equal(acreditaciones, previasLib);
+console.log("PASS liberar orden en revisión: solo cierre sin dinero confirmado por Mercado Pago, sin abonos");

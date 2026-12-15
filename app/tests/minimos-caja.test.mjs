@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { revisarCaja, saldoCobrable } from '../src/lib/reglasCaja.ts';
 const efectivo = importe => ({medio:'efectivo',importe});
-const digital = importe => ({medio:'yape',importe});
+const digital = importe => ({medio:'tarjeta',importe});
 assert.equal(revisarCaja(1099,[digital('10')]).fila,0);
 assert.deepEqual(revisarCaja(1099,[digital('10')]).sugerencias,[999,1099]);
 assert.deepEqual(revisarCaja(1099,[efectivo('10')]).sugerencias,[990]);
@@ -41,3 +41,30 @@ assert.equal(revisarCaja(3000,[transferencia('25'),digital('5')]),null);
 assert.deepEqual(revisarCaja(3000,[transferencia('29.95')]).sugerencias,[2900,3000]);
 assert.deepEqual(revisarCaja(2550,[transferencia('25.45')]).sugerencias,[2550]);
 console.log('PASS transferencia: mínimo de S/ 25, saldo menor y combinación con otros medios');
+
+import { maximoMedio, fueraDeLimite, soles } from '../src/lib/reglasCaja.ts';
+const yape = importe => ({medio:'yape',importe});
+// Yape: Mercado Pago rechazó al crear S/ 1,00–1,10; se adopta S/ 1,50 y máximo S/ 2 000.
+assert.equal(minimoMedio('yape'),150);
+assert.match(revisarCaja(5000,[yape('1.10')]).mensaje,/Yape admite desde S\/ 1,50/);
+assert.match(revisarCaja(5000,[yape('1.49')]).mensaje,/desde S\/ 1,50/);
+assert.equal(revisarCaja(5000,[yape('1.50')]),null);
+assert.match(revisarCaja(149,[yape('1.49')]).mensaje,/menor a S\/ 1,50, mínimo de Yape/);
+const grande = revisarCaja(500000,[yape('2000.01')]);
+assert.match(grande.mensaje,/máximo de Yape es S\/ 2 000,00/);
+assert.deepEqual(grande.sugerencias,[200000]);
+assert.equal(revisarCaja(500000,[yape('2000')]),null);
+// Pagar más de S/ 2 000 combinando dos Yape o Yape y otro medio.
+assert.equal(revisarCaja(300000,[yape('2000'),yape('1000')]),null);
+assert.equal(revisarCaja(300000,[yape('2000'),efectivo('1000')]),null);
+// Sugerencias dentro del rango del medio.
+assert.deepEqual(revisarCaja(205,[yape('2.00')]).sugerencias,[205]);
+// Máximos del resto de medios.
+assert.equal(maximoMedio('transferencia'),1000000);
+assert.match(revisarCaja(2000000,[{medio:'transferencia',importe:'10000.01'}]).mensaje,/máximo de Transferencia es S\/ 10 000,00/);
+assert.match(revisarCaja(4000000,[{medio:'tarjeta',importe:'30000.01'}]).mensaje,/máximo de Tarjeta/);
+assert.equal(maximoMedio('efectivo'),Infinity);
+assert.equal(revisarCaja(4000000,[efectivo('35000')]),null);
+assert.equal(fueraDeLimite('mp',100),null);
+assert.equal(soles(123456789),'S/ 1 234 567,89');
+console.log('PASS límites por medio: mínimo y máximo de Yape, tarjeta y transferencia, sugerencias y combinación');

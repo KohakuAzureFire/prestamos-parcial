@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-import { minimoMedio, revisarCaja } from "@/lib/reglasCaja";
+import { maximoMedio, minimoMedio, revisarCaja } from "@/lib/reglasCaja";
 import { claveTarjeta, esTarjeta } from "@/lib/canalTarjeta";
 import { claveTransferencia, esTransferencia } from "@/lib/canalTransferencia";
 import YapeDirecto from "./YapeDirecto";
@@ -180,7 +180,7 @@ export default function AbonoPrestamo({
         clave: actual?.clave || l.clave,
         importe: actual?.importe || l.importe,
         email:
-          accion === "estado" || accion === "cancelar"
+          accion === "estado" || accion === "cancelar" || accion === "liberar"
             ? undefined
             : email.trim(),
         cotizacion: firma,
@@ -382,9 +382,27 @@ export default function AbonoPrestamo({
       ) : actual?.estado === "ocupada" ? (
         <p>Otro asesor tiene una orden en curso.</p>
       ) : actual?.estado === "revisar" ? (
-        <p>
-          Orden en revisión. Verifica el movimiento antes de volver a cobrar.
-        </p>
+        <div>
+          <p>
+            Orden en revisión de {money(actual.importe)}. Verifica el movimiento antes de volver a cobrar.
+          </p>
+          <p className="page-subtitle">
+            Si en Mercado Pago figura como rechazada o cancelada y no entró dinero, puedes liberarla.
+            El sistema la vuelve a consultar y solo la cierra si Mercado Pago confirma que no hubo cobro.
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={busy}
+            onClick={() => {
+              if (confirm("¿Consultar Mercado Pago y cerrar esta orden de " + money(actual.importe) +
+                " si terminó sin cobro? No registra ningún abono."))
+                void ejecutar("liberar");
+            }}
+          >
+            {busy ? "Consultando…" : "Verificar y liberar orden"}
+          </button>
+        </div>
       ) : actual && esDirecto(actual.clave) ? (
         <div style={{ overflowWrap: "anywhere" }}>
           <h3>Yape directo · {money(actual.importe)}</h3>
@@ -567,11 +585,13 @@ export default function AbonoPrestamo({
                     </label>
                     <label className="form-group">
                       Importe (S/) · Mín. {money(minimoMedio(l.medio) / 100).replace("S/ ", "")}
+                      {Number.isFinite(maximoMedio(l.medio)) && " · Máx. " + money(maximoMedio(l.medio) / 100).replace("S/ ", "")}
                       {l.medio === "efectivo" ? " · 1 decimal" : " · 2 decimales"}
                       <input
                         required
                         className="form-input"
                         inputMode="decimal"
+                        placeholder={(minimoMedio(l.medio) / 100).toFixed(2)}
                         value={l.importe}
                         aria-invalid={problema?.fila === i && !!problema.mensaje}
                         onBlur={() => {

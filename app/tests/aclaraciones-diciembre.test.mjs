@@ -515,4 +515,20 @@ try {
  await assert.rejects(call('caja',{p_prestamo:otraBanca,p_grupo:randomUUID(),p_cotizacion:(await detail(otraBanca)).cotizacion,
   p_lineas:JSON.stringify([{medio:'transferencia',importe:25,referencia:'PAYMANUAL1',clave:randomUUID()}])}),/proveedor/);
  console.log('PASS transferencia verificada: medio registrado, conciliación previa a judicial, idempotencia y sin registro manual');
+ // Orden en revisión liberada tras confirmar un cierre sin dinero: no crea pagos y desbloquea el préstamo.
+ const prestamoRev=await make('93715012',dia,3);
+ const ordenRev={clave:randomUUID(),prestamo:prestamoRev,grupo:randomUUID(),orden:'ORDREV001',importe:1.3,
+  cotizacion:(await detail(prestamoRev)).cotizacion};
+ await mp('crear',ordenRev);
+ await mp('enlazar',{...ordenRev,enlace:'https://www.mercadopago.com.pe/'});
+ assert.equal((await mp('revisar',ordenRev)).estado,'revisar');
+ const nuevaRev={...ordenRev,clave:randomUUID(),orden:'ORDREV002',importe:2,cotizacion:(await detail(prestamoRev)).cotizacion};
+ await assert.rejects(mp('crear',nuevaRev),/Ya existe/);
+ await assert.rejects(mp('cancelar',{...ordenRev,orden:'ORDOTRA'}),/no vinculada/);
+ const liberada=await mp('cancelar',ordenRev);
+ assert.equal(liberada.estado,'cancelada');
+ assert.equal(liberada.pago,null);
+ assert.equal((await detail(prestamoRev)).pagos.length,0);
+ assert.equal((await mp('crear',nuevaRev)).estado,'pendiente');
+ console.log('PASS liberar orden en revisión: sin pago, vínculo exacto y préstamo desbloqueado');
 } finally {await db.close();}
