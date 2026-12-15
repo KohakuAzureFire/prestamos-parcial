@@ -1,6 +1,7 @@
 import { esTarjeta, filtrosTarjeta } from "@/lib/canalTarjeta";
 import { esTransferencia, filtrosTransferencia } from "@/lib/canalTransferencia";
-import { detalleCierre, evento, mercado, verificar } from "@/lib/mpServidor";
+import { fueraDeLimite } from "@/lib/reglasCaja";
+import { detalleCierre, evento, liberar, mercado, verificar } from "@/lib/mpServidor";
 import {
   coincideYape,
   esDirecto,
@@ -50,6 +51,21 @@ export async function POST(req: Request) {
       if (final?.clave === clave) return Response.json(final);
       return error(
         "Mercado Pago no confirmó la cancelación. Consulta el pago antes de volver a cobrar.",
+      );
+    }
+    if (accion === "liberar") {
+      if (!uuid.test(clave)) return error("Orden inválida.");
+      const actual = await evento({ accion: "estado", prestamo, clave }, true);
+      if (!actual || actual.clave !== clave || actual.prestamo !== prestamo)
+        return error("Actualiza el préstamo para ver la orden vigente.");
+      if (actual.estado !== "revisar") return Response.json(actual);
+      if (!actual.orden)
+        return error("La orden no tiene referencia de Mercado Pago. Revisa el historial antes de cobrar.");
+      const final = await liberar(actual);
+      if (final.liberada) return Response.json(final);
+      return error(
+        "Mercado Pago no confirma un cierre sin dinero (" + final.diagnostico.orden +
+          "). Revisa el movimiento en tu panel antes de volver a cobrar.",
       );
     }
     if (accion === "estado") {
@@ -108,8 +124,10 @@ export async function POST(req: Request) {
     const monto = Number(importe).toFixed(2);
     // Comprobar límites solo en la primera creación; un reintento incierto no libera la reserva.
     const previa = await evento({ accion: "estado", prestamo, clave }, true);
-    if (!previa && Number(importe) < 1)
-      return error("El mínimo digital es S/ 1,00.");
+    // Límites por medio. Solo en la primera creación: un reintento conserva la reserva existente.
+    const canal = directo ? "yape" : esTarjeta(clave) ? "tarjeta" : esTransferencia(clave) ? "transferencia" : "mp";
+    const limite = fueraDeLimite(canal, Math.round(Number(importe) * 100));
+    if (!previa && limite) return error(limite);
     if (consulta && previa)
       return error("Actualiza el préstamo para consultar el cobro anterior.");
     if (directo && previa) {

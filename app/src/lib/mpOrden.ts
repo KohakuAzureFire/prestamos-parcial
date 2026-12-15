@@ -77,6 +77,20 @@ export function cancelable(o: Orden) {
   return ["created", "action_required"].includes(o.status) && sinMovimiento(o);
 }
 
+// Para liberar una orden en revisión: Mercado Pago debe informar un cierre definitivo,
+// sin importe cobrado, sin pagos aprobados o en curso y sin reembolsos.
+const finales = ["failed", "rejected", "expired", "canceled", "cancelled"];
+export function cerradaSinDinero(o: Orden) {
+  const pagos = o.transactions?.payments ?? [];
+  return (
+    finales.includes(o.status) &&
+    !(o.status === "failed" && o.config?.online?.retries?.allowed) &&
+    Number(o.total_paid_amount ?? 0) === 0 &&
+    !o.transactions?.refunds?.length &&
+    pagos.every((p) => finales.includes(p.status) && p.status_detail !== "accredited")
+  );
+}
+
 export function evaluar(o: Orden) {
   const pagos = o.transactions?.payments || [];
   const pagados = pagos.filter(

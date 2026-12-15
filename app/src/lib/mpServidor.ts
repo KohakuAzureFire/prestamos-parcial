@@ -4,7 +4,7 @@ import { esTransferencia, pagoPorBanca } from "./canalTransferencia";
 import { createHmac } from "node:crypto";
 import { createClient as anon } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
-import { cancelable, diagnostico, evaluar, type Orden } from "./mpOrden";
+import { cancelable, cerradaSinDinero, diagnostico, evaluar, type Orden } from "./mpOrden";
 
 export async function evento(datos: Record<string, unknown>, sesion = false) {
   const secret = process.env.IDENTITY_SIGNING_SECRET;
@@ -77,6 +77,21 @@ function validarReserva(o: Orden, reserva: Reserva) {
     Number(o.total_amount) !== Number(reserva.importe)
   )
     throw Error("Orden no vinculada.");
+}
+
+// Orden en revisión: se libera solo si Mercado Pago confirma que terminó sin cobrar dinero.
+// Si aún admite pago y no tiene movimiento, primero se cancela en Mercado Pago.
+export async function liberar(reserva: Reserva) {
+  let o = await consultar(reserva.orden);
+  validarReserva(o, reserva);
+  if (cancelable(o)) {
+    await mercado("/" + o.id + "/cancel", undefined, "cancel-" + reserva.clave);
+    o = await consultar(reserva.orden);
+    validarReserva(o, reserva);
+  }
+  if (!cerradaSinDinero(o)) return { liberada: false, diagnostico: diagnostico(o) };
+  const registro = await evento({ accion: "cancelar", orden: o.id, clave: o.external_reference });
+  return { liberada: registro?.estado === "cancelada", ...registro, diagnostico: diagnostico(o) };
 }
 
 // Si el webhook ya cerró la reserva, recuperar el detalle sin volver a liquidarla.
