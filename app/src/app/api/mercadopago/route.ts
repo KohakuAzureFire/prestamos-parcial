@@ -5,6 +5,7 @@ import {
   esDirecto,
   datosValidos,
   ordenDirecta,
+  rechazoYape,
 } from "@/lib/yapeDirecto";
 import { limiteYape } from "@/lib/mpOrden";
 import type { Orden } from "@/lib/mpOrden";
@@ -208,11 +209,7 @@ export async function POST(req: Request) {
       }
       if ([400, 401, 403, 422].includes(res.status) && !o?.id && o) {
         await evento({ accion: "fallo", clave });
-        return error(
-          res.status === 401 || res.status === 403
-            ? "Mercado Pago no autorizó la solicitud. Revisa la cuenta y sus credenciales."
-            : "Mercado Pago rechazó los datos de Yape. Verifica el correo, el celular y genera un nuevo código.",
-        );
+        return error(rechazoYape(res, o));
       }
       return Response.json(actual);
     }

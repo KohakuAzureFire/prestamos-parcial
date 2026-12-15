@@ -136,6 +136,7 @@ const red = async (url, req) => {
   assert.equal(body.processing_mode, "automatic");
   assert.equal(body.transactions.payments[0].payment_method.token, base.token);
   assert.equal(body.payer.phone.number, base.celular);
+  if (modo === "error-api") return Response.json(actual.body, { status: actual.status, headers: {"x-request-id": grupo} });
   if (modo === "timeout") throw Error("timeout");
   if (modo === "webhook") await servidor.verificar(o.id);
   return Response.json(actual);
@@ -271,3 +272,33 @@ console.log("PASS: tarjeta y banca por código, importe independiente de Yape, c
 assert.equal(tarjeta.filtrosTarjeta([{id:"yape",payment_type_id:"debit_card",status:"active"}],5),null);
 assert.equal(tarjeta.filtrosTarjeta([{id:"visa",payment_type_id:"credit_card",status:"active",min_allowed_amount:10}],5),null);
 console.log("PASS tarjeta en PC, filtro del catálogo, QR abierto y confirmación única");
+
+modo = "error-api";
+const antes = acreditaciones;
+const secreto = [base.email, base.token, base.celular, "654321"];
+const avisos = [];
+const warn = console.warn;
+try {
+  console.warn = (...args) => avisos.push(args);
+  for (const [status, body, esperado] of [
+    [400, {errors: [{code: "property_value", details: ["payer.email " + base.email]}]}, /correo.*MP 400 · property_value/],
+    [422, {error: "invalid_properties", cause: [{field: "payer.phone.number"}]}, /celular.*MP 422/],
+    [400, {code: "invalid_total_amount"}, /total enviado/],
+    [401, {message: "Unauthorized"}, /credenciales/],
+    [403, {error: "forbidden"}, /credenciales/],
+    [422, {errors: [{code: base.token, message: secreto.join(" ")}]}, /sin un motivo identificado/],
+  ]) {
+    reserva = null;
+    actual = {status, body};
+    const {error} = await (await enviar()).json();
+    assert.match(error, esperado);
+    assert.ok(error.includes(grupo.slice(0, 8)));
+    assert.equal(reserva.estado, "cancelada");
+    assert.equal(acreditaciones, antes);
+    for (const dato of secreto) assert.ok(!JSON.stringify([error, avisos]).includes(dato));
+  }
+} finally {
+  console.warn = warn;
+}
+assert.equal(avisos.length, 6);
+console.log("PASS: errores de Orders sin datos personales ni acreditaciones");
