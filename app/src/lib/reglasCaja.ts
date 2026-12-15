@@ -3,6 +3,13 @@ export function saldoCobrable(saldo: number) {
   return saldo >= 100 || (saldo >= 0 && saldo % 10 === 0);
 }
 
+// Lo que quede tras un abono debe poder pagarse después: cero, múltiplo de S/ 0,10 (efectivo)
+// o al menos S/ 1,50, el mínimo de Yape. Así no quedan saldos como S/ 1,07 sin medio posible.
+export const RESTO_DIGITAL = 150;
+export function restoCobrable(resto: number) {
+  return resto >= 0 && (resto % 10 === 0 || resto >= RESTO_DIGITAL);
+}
+
 type LineaCaja = { medio: string; importe: string };
 
 // Límites por medio en céntimos. El servidor vuelve a validarlos antes de crear la orden.
@@ -50,12 +57,15 @@ export function revisarCaja(saldo: number, lineas: LineaCaja[]): Problema | null
     if (monto > pendiente) return error("Supera el saldo disponible.");
     if (monto > maximo) return error(fueraDeLimite(medio, monto)! + " Divide el cobro en varios abonos.", [maximo]);
     const resto = pendiente - monto;
-    if (!saldoCobrable(resto)) {
-      // Dejar al menos un sol o liquidar exactamente, sin modificar la deuda.
-      const parcial = efectivo ? Math.floor((pendiente - 100) / 10) * 10 : pendiente - 100;
+    if (!restoCobrable(resto)) {
+      // Dejar un saldo pagable o liquidar exactamente, sin modificar la deuda.
+      const parcial = efectivo
+        ? Math.floor((pendiente - RESTO_DIGITAL) / 10) * 10
+        : pendiente - RESTO_DIGITAL;
       const opciones = [parcial, pendiente].filter(n => n >= minimo && n <= maximo && (!efectivo || n % 10 === 0));
       return error(opciones.length
-        ? "El saldo quedaría por debajo de S/ 1,00 y no se podría pagar en efectivo."
+        ? "Quedaría " + soles(resto) + ", que no se puede pagar en efectivo ni con Yape (mínimo " +
+          soles(RESTO_DIGITAL) + "). Deja un saldo pagable o cancela el total."
         : "Usa un medio digital para cancelar el saldo exacto.", opciones);
     }
     pendiente = resto;
