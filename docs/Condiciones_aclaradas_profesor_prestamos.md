@@ -26,7 +26,7 @@ Consolida el enunciado, las aclaraciones del profesor transmitidas por el estudi
 
 - Inicio muestra los préstamos de la sucursal del asesor con cuotas del mes calendario activo y las cuotas morosas anteriores. El mes de la vista es calendario; el cronograma usa períodos exactos de 30 días.
 - Un préstamo sin cuotas del mes ni atrasos aparece desde el mes de su primer vencimiento, no desde el mes de creación.
-- Cada cuota tiene su propia fila y su propio estado. Un mismo préstamo puede mostrar una cuota antigua morosa y otra vigente o que vence esta semana.
+- **Ajuste al enunciado (17/12):** la cartera muestra **una fila por préstamo**, como dice el punto 2 ("los préstamos morosos en rojo"). El color del préstamo es el de su cuota pendiente más urgente: rojo si alguna está vencida con saldo; si no, amarillo si alguna vence hoy; si no, verde si alguna vence esta semana; si no, vigente. Negro cuando ya no tiene saldo (solo en búsqueda). La fila indica la cuota que define el estado, cuántas cuotas pendientes hay de cada tipo y el saldo pendiente sumado. Cada cuota conserva su propio estado y color dentro de «Ver detalle». Esto sustituye la regla anterior de una fila por cuota.
 - **Aclaración posterior:** las cuotas completamente pagadas se ocultan del inicio, incluidas las del mes activo. Esto sustituye la regla anterior que mantenía visible la cuota mensual pagada. No se borran: siguen en el detalle y en la consulta histórica.
 - Los préstamos totalmente pagados, judiciales y de otras sucursales se recuperan mediante búsqueda exacta por DNI, RUC o código; no aparecen en la cartera inicial ordinaria.
 - En búsqueda de un préstamo no judicial, las filas de cuotas llegan hasta la fecha activa inclusive. En búsqueda judicial se muestra también lo futuro. Esto sustituye el corte anterior de búsqueda al final del mes. El detalle y la impresión conservan el cronograma completo.
@@ -55,7 +55,7 @@ Consolida el enunciado, las aclaraciones del profesor transmitidas por el estudi
 | Vigente fuera de esa semana | Negro | Etiqueta «Vigente». |
 | Cuota completamente pagada | Negro | Se consulta en detalle/historial o búsqueda; se oculta del inicio. |
 
-Las etiquetas ovaladas con texto y color son una decisión visual del proyecto. No se atribuyen literalmente al profesor. Un préstamo puede tener varias filas de colores diferentes. Suspender mora no equivale a cancelar la cuota.
+Las etiquetas ovaladas con texto y color son una decisión visual del proyecto. No se atribuyen literalmente al profesor. En la cartera el préstamo toma el color de su cuota más urgente; en el detalle cada cuota muestra el suyo. Suspender mora no equivale a cancelar la cuota.
 
 ## 3. Mora, abonos, suspensión y redondeo
 
