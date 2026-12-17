@@ -18,7 +18,7 @@ El asesor consulta rápidamente los préstamos de su sucursal y registra présta
 - Menú con Préstamos y Registrar nuevo préstamo, además del cierre de sesión.
 - Registro manual de DNI, RUC 10 o RUC 20, nombres y datos de empresa/representante. El flujo vigente no consulta APIs de verificación ni pide documentos adjuntos.
 - Cronogramas nuevos con intervalos exactos de 30 días calendario. No se mantiene el mismo número de día del mes.
-- Colores por cuota para revisión rápida del asesor, con texto que identifica el estado.
+- Cartera con una fila por préstamo, coloreada según su cuota más urgente, con texto que identifica el estado; colores por cuota en el detalle.
 - Atención en cinco sucursales: Chimbote, Trujillo, Chiclayo, Piura y Tumbes. Asesor y sucursal provienen de la sesión.
 - Los cambios se entregan para revisión antes de aplicar Supabase y Vercel. No se crean operaciones ficticias en producción.
 
@@ -192,4 +192,4 @@ Las reglas provisionales de mora deben contrastarse con el profesor. La migraci�
 
 ## Detalle de cuotas y pagos
 
-Por cuota se muestra vencimiento, importe original, mora generada (pagada más pendiente), total abonado, saldo a pagar y estado. Los abonos incluyen solo lo aplicado a esa cuota hasta la fecha activa. Un abono que solo cubre mora también se identifica como parcial si queda saldo. En la cartera, «Saldo de cuota» muestra solo el total pendiente, que incluye la mora adeudada. El estado conserva la fecha de suspensión cuando corresponde. El desglose se consulta en «Ver detalle».
+Por cuota se muestra vencimiento, importe original, mora generada (pagada más pendiente), total abonado, saldo a pagar y estado. Los abonos incluyen solo lo aplicado a esa cuota hasta la fecha activa. Un abono que solo cubre mora también se identifica como parcial si queda saldo. En la cartera, «Debe a la fecha» suma lo pendiente de las cuotas mostradas del préstamo e indica cuánto es mora. El estado conserva la fecha de suspensión cuando corresponde. El desglose se consulta en «Ver detalle».

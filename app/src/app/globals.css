@@ -265,3 +265,11 @@ h1{font-size:32px!important;font-weight:750!important;letter-spacing:-.045em!imp
 .cartera-table tbody td:first-child { border-left: 4px solid var(--edge,var(--tone)); }
 .cartera-table tbody td:nth-child(8) { min-width: 185px; }
 .cartera-table td small, .final-schedule td small { color: #465569; }
+
+/* Cartera por préstamo: siete columnas que se leen como una frase. */
+.cartera-table.cartera-prestamos{min-width:1080px}
+.cartera-table.cartera-prestamos td{white-space:normal;min-width:0;max-width:none}
+.cartera-table.cartera-prestamos td:nth-child(1),.cartera-table.cartera-prestamos td:nth-child(3),.cartera-table.cartera-prestamos td:nth-child(4),.cartera-table.cartera-prestamos td:nth-child(7){white-space:nowrap}
+.cartera-table.cartera-prestamos td:nth-child(2){min-width:220px;max-width:300px;overflow-wrap:break-word}
+.cartera-table.cartera-prestamos td:nth-child(5){min-width:230px}
+.cartera-table.cartera-prestamos td:nth-child(6){min-width:150px}
