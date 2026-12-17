@@ -31,8 +31,8 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         sender: { email: from, name: "Agencia de Préstamos" },
         to: [{ email: correo }],
-        subject: "Comprobante académico " + p.folio,
-        textContent: "Adjuntamos el comprobante de tu pago. Documento académico sin valor tributario.",
+        subject: "Comprobante de pago " + p.folio,
+        textContent: "Adjuntamos el comprobante de tu pago.",
         attachment: [{ name: p.folio + ".pdf", content }],
       }),
     });
