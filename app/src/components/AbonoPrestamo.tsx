@@ -325,7 +325,7 @@ export default function AbonoPrestamo({
         <div>
           <h2>Registrar pago</h2>
           <p className="page-subtitle">
-            {fechaCorta(fecha)} · Saldo del préstamo: {money(saldo / 100)}
+            {fechaCorta(fecha)} · Saldo del préstamo: <span className="monto">{money(saldo / 100)}</span>
           </p>
         </div>
         <button
@@ -436,7 +436,7 @@ export default function AbonoPrestamo({
           {tarjeta && (
             <>
               <a className="btn btn-primary" href={actual.enlace} target="_blank" rel="noopener noreferrer">
-                Abrir pago con tarjeta en esta PC ↗
+                Abrir pago con tarjeta ↗
               </a>
               <p>El titular ingresa sus datos en Mercado Pago. También puede escanear el QR y pagar desde su celular.</p>
             </>
@@ -677,12 +677,10 @@ export default function AbonoPrestamo({
               )}
               {!actual && (
                 <p className={total > saldo ? "form-error" : "page-subtitle"}>
-                  {total > saldo
-                    ? "Supera la deuda pendiente."
-                    : "Total por cobrar: " +
-                      money(total / 100) +
-                      " · Quedaría: " +
-                      money((saldo - total) / 100)}
+                  {total > saldo ? "Supera la deuda pendiente." : <>
+                    Total por cobrar: <span className="monto">{money(total / 100)}</span>
+                    {" · "}Quedaría: <span className="monto">{money((saldo - total) / 100)}</span>
+                  </>}
                 </p>
               )}
               <div className="loan-actions loan-actions-end">
