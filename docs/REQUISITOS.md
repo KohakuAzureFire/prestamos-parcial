@@ -192,4 +192,4 @@ Las reglas provisionales de mora deben contrastarse con el profesor. La migraci�
 
 ## Detalle de cuotas y pagos
 
-Por cuota se muestra vencimiento, importe original, mora generada (pagada más pendiente), total abonado, saldo a pagar y estado. Los abonos incluyen solo lo aplicado a esa cuota hasta la fecha activa. Un abono que solo cubre mora también se identifica como parcial si queda saldo. En la cartera, «Saldo pendiente» suma el total pendiente de las cuotas mostradas del préstamo, mora adeudada incluida. El estado conserva la fecha de suspensión cuando corresponde. El desglose se consulta en «Ver detalle».
+Por cuota se muestra vencimiento, importe original, mora generada (pagada más pendiente), total abonado, saldo a pagar y estado. Los abonos incluyen solo lo aplicado a esa cuota hasta la fecha activa. Un abono que solo cubre mora también se identifica como parcial si queda saldo. En la cartera, «Debe a la fecha» suma lo pendiente de las cuotas mostradas del préstamo e indica cuánto es mora. El estado conserva la fecha de suspensión cuando corresponde. El desglose se consulta en «Ver detalle».
