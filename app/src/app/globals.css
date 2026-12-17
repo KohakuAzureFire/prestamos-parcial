@@ -265,3 +265,12 @@ h1{font-size:32px!important;font-weight:750!important;letter-spacing:-.045em!imp
 .cartera-table tbody td:first-child { border-left: 4px solid var(--edge,var(--tone)); }
 .cartera-table tbody td:nth-child(8) { min-width: 185px; }
 .cartera-table td small, .final-schedule td small { color: #465569; }
+
+/* Pantallas táctiles: iPhone hace zoom al tocar campos con letra menor a 16px, y los botones necesitan al menos 44px de alto. */
+@media (pointer:coarse){
+ .form-input,input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important;}
+ .btn-sm,.identity-correction{min-height:44px;}
+}
+/* En el celular el botón del menú se desplaza con la barra superior, sin tapar el contenido. */
+@media(max-width:760px){.mobile-menu{position:absolute;width:44px;min-height:44px;padding:0;justify-content:center;align-items:center;}}
+.monto{white-space:nowrap;}
