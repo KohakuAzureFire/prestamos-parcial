@@ -17,7 +17,6 @@ export function generarConstancia(p: Constancia) {
   const medio=medios[p.medio_pago||"efectivo"]||p.medio_pago||"—";
   const doc=p.ruc||p.dni||"—";
   const masked=doc.replace(/^(..)(.+)(..)$/,(_,a,b,c)=>a+"*".repeat(b.length)+c);
-  const nota="USO ACADÉMICO · SIN VALOR TRIBUTARIO";
   const d=new jsPDF({format:ticket?[80,2500]:"a4",compress:true});
   d.setProperties({title:title+" "+folio});
   let y=0;
@@ -110,10 +109,7 @@ export function generarConstancia(p: Constancia) {
     }
     total();
     info();
-    y+=4;
-    bar(y,7,gray);
-    text(nota,40,y+4.7,8,true,"center");
-    return y+11;
+    return y+6;
   }
   if(ticket){
     // Medir primero para que el rollo termine justo después del pie.
@@ -160,7 +156,6 @@ export function generarConstancia(p: Constancia) {
     d.setPage(i);
     if(i>1)text(title+"   /   "+folio,m,15,10,true);
     bar(277,9,gray);
-    text(nota,105,283,10,true,"center");
     text(i+" / "+pages,right-2,283,9,false,"right");
   }
   return d;
