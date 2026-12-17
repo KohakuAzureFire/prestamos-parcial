@@ -6,7 +6,7 @@ import { soles } from "./soles";
 import type { Constancia } from "@/components/ConstanciaPDF";
 
 const navy="#102947", teal="#009f97", gray="#eef3f8", mint="#bff2de";
-export function generarConstancia(p: Constancia, qr:string) {
+export function generarConstancia(p: Constancia) {
   const ticket=p.comprobante!=="Factura";
   const m=ticket?4:14, width=ticket?80:210, right=width-m, area=right-m;
   const title=p.comprobante ? p.comprobante.toUpperCase()+" ELECTRÓNICA" : "CONSTANCIA DE PAGO";
@@ -110,9 +110,7 @@ export function generarConstancia(p: Constancia, qr:string) {
     }
     total();
     info();
-    d.addImage(qr,"PNG",28,y,24,24);
-    text("Verificar en la agencia",40,y+27,7,false,"center");
-    y+=31;
+    y+=4;
     bar(y,7,gray);
     text(nota,40,y+4.7,8,true,"center");
     return y+11;
@@ -156,9 +154,7 @@ export function generarConstancia(p: Constancia, qr:string) {
   y+=7;
   info();
   y+=4;
-  d.addImage(qr,"PNG",m,y,32,32);
-  text("Verificar en la agencia",m+37,y+16,10,true);
-  bar(y+37,.6,teal);
+  bar(y,.6,teal);
   const pages=d.getNumberOfPages();
   for(let i=1;i<=pages;i++){
     d.setPage(i);
