@@ -1,5 +1,3 @@
-import { createRequire } from "node:module";
-import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
 import { generarConstancia } from "@/lib/constanciaPdf";
 import type { Constancia } from "@/components/ConstanciaPDF";
@@ -22,17 +20,7 @@ export async function POST(req: Request) {
   const p = data as Constancia;
   if (error || !p?.folio || p.abierta || !p.partes || p.id !== pago) return fallo(403);
   try {
-    // El QR y el renderizador deben usar la misma instancia de React en Node.
-    const cargar = createRequire(process.cwd()+"/package.json");
-    const {createElement} = cargar("react") as typeof import("react");
-    const {QRCodeSVG} = cargar("qrcode.react") as typeof import("qrcode.react");
-    const {renderToStaticMarkup} = cargar("react-dom/server") as typeof import("react-dom/server");
-    const svg = renderToStaticMarkup(createElement(QRCodeSVG,{
-      value:"https://prestamos-parcial.vercel.app/dashboard/pagos/"+p.id,
-      marginSize:4,size:384
-    }));
-    const qr = await sharp(Buffer.from(svg)).png().toBuffer();
-    const pdf = generarConstancia(p,"data:image/png;base64,"+qr.toString("base64"));
+    const pdf = generarConstancia(p);
     const content = Buffer.from(pdf.output("arraybuffer")).toString("base64");
     const reserva = await db.rpc("reservar_envio",{p_pago:p.id});
     if (reserva.error || reserva.data !== true) return fallo(409);
