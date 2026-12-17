@@ -67,12 +67,10 @@ export function generarConstancia(p: Constancia) {
       for(const parte of p.partes){
         if(!ticket && y>225){d.addPage();y=25;}
         line(medios[parte.medio] || parte.medio,money(parte.importe)
-          +(parte.fecha!==p.fecha_operacion?" · "+fechaCorta(parte.fecha):"")
-          +(parte.referencia?" · "+parte.referencia:""));
+          +(parte.fecha!==p.fecha_operacion?" · "+fechaCorta(parte.fecha):""));
       }
       if(!ticket && y>176){d.addPage();y=25;}
     }
-    if(p.referencia_operacion)line("N.º de operación",p.referencia_operacion);
     line("Asesor",p.asesor);
     if(!ticket)line("Agencia de cobro",p.agencia_cobro);
     if(p.agencia_origen!==p.agencia_cobro)line("Agencia de origen",p.agencia_origen);
